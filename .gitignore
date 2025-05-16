@@ -1,3 +1,20 @@
+# | Pattern         | Matches Type | Depth Affected              | Example Match                       |
+# | --------------- | ------------ | --------------------------- | ----------------------------------- |
+# | filename.ext    | File         | All levels                  | `filename.ext` in any folder        |
+# | /filename.ext   | File         | Root only                   | `filename.ext` in root folder       |
+# | foldername/     | Directory    | All levels                  | Any directory named `foldername`    |
+# | /foldername/    | Directory    | Root only                   | `foldername/` in root only          |
+# | *.log           | File         | All levels                  | Any `.log` file anywhere            |
+# | **/*.log        | File         | All levels (explicit form)  | Any `.log` file at any depth        |
+# | *               | File or dir  | Current level only          | Everything in current directory     |
+# | **              | File or dir  | All directories recursively | Everything, recursively             |
+# | **/foldername/  | Directory    | All levels                  | Any `foldername/` at any depth      |
+# | */foldername/   | Directory    | One level below             | Any `foldername/` one level down    |
+# | foldername/*    | File or dir  | Contents of that folder     | All contents of `foldername/`       |
+# | !filename.ext   | File         | Un-ignore (at all levels)   | Forces Git to include this file     |
+# | !/foldername/   | Directory    | Un-ignore (at all levels)   | Forces Git to include this folder   |
+# | folder/**/temp/ | Directory    | Nested match under folder/  | All `temp/` folders under `folder/` |
+
 # Data
 /data/
 
