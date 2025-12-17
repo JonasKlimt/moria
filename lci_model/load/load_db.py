@@ -1,62 +1,72 @@
+"""""Load LCI database, check for activity name convention, and standardize to wurst format."""
 
 import bw2data as bd
 from wurst import extract_brightway2_databases
 
 def load(db):
     """
-    Load and standardize an LCI database to wurst format.
-    Converts brightway2 databases to wurst format or returns wurst format databases as-is.
-    
-    Parameters
-    ----------
-    db : object
-        The database object to load (brightway Database name string or wurst list/dict).
-    
-    Returns
-    -------
-    list of dict
-        Database in wurst format.
-    
-    Raises
-    ------
-    ValueError
-        If database format is not recognized as brightway or wurst.
+    Standardize database to wurst format.
+
+    Args:
+        db: The database object to load. Can be:
+            - A brightway2 (bw2) Database name string
+                TODO: add handling of bw25 format
+            - A list of dictionaries in wurst format
+    Returns:
+        list: The database in wurst format (list of dictionaries).
+    Raises:
+        ValueError: If the input database format is not recognized as brightway or wurst.
     """
-    format_type = check_lci_format(db)
+    format_type = check_db_format(db)
     
     if format_type == "brightway":
         # extract_brightway2_databases expects a list of database names
         if isinstance(db, str):
-            return extract_brightway2_databases([db])
+            activities = extract_brightway2_databases([db])
         else:
-            return extract_brightway2_databases(db)
+            activities = extract_brightway2_databases(db)
     elif format_type == "wurst":
-        return db
+        activities = db
     else:
         raise ValueError("Input database format not recognized as brightway or wurst.")
+    
+    return activities, format_type
 
 
 
-def check_lci_format(db):
+def check_db_format(db):
     """
-    Check whether an LCI database is brightway or wurst format.
+    Checks if database is in brightway or wurst format.
+
+    Args:
+        db: The database object to check. Can be:
+            - A string representing a brightway database name
+            - A list of dictionaries in wurst format
+    Returns:
+        str: One of the following format identifiers:
+            - "brightway"/"wurst"/"unknown"
+    Raises:
+        No exceptions are raised. Invalid formats return "unknown".
     """
     # 1) brightway: either a bw2 Database instance or a database name string that exists
     try:
         if db in bd.databases:
             return "brightway"
     except Exception:
-        # bd.databases may not be available if brightway not fully configured
-        # catch unexpected attribute errors etc.
         pass
 
     # 2) wurst format: list of dicts with expected keys
     try:
         if isinstance(db, list) and all(isinstance(act, dict) for act in db):
-            # Check for typical wurst keys
+            # Check for typical wurst keys # TODO: improve check
             if all("name" in act and "location" in act for act in db[:5]):
                 return "wurst"
     except Exception:
         pass
 
     return "unknown"
+
+# TODO: add check for inventory name convention
+# should only give back warning message indicating how many activities do not follow convention
+# and list the names of those activities
+# maybe situated above load function as names will be checked after converting to wurst format

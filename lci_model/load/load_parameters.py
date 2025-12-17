@@ -1,3 +1,5 @@
+"""Convert Excel parameter tables into Python dictionaries."""
+
 import pandas as pd
 
 def load_parameter_excel(filepath, sheet_name=0):
@@ -20,7 +22,6 @@ def load_parameter_excel(filepath, sheet_name=0):
         df = pd.read_excel(filepath, sheet_name=sheet_name)
         
         # First column = parameter names
-        # TODO Does this need a fixed name for later processing?
         param_col = df.columns[0]
         
         # Build dictionary
