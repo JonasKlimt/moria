@@ -9,54 +9,47 @@ This is a open-source Python-based parametrized model for generating life cycle 
 ## Project Organization
 
 ```
+├── docs               <- To be developed. So far a default mkdocs project; see www.mkdocs.org for details
+|
+└── lci_model          <- Source code for use in this project.
+    |
+    ├── main.py        <- Stores main function through which package can be used
+    │
+    ├── load/                
+    │   ├── load_db.py                  <- Loads database in bw or ws fromat and converts to ws format
+    │   ├── load_parameters.py          <- Loads parameters (user defined) from excel          
+    │   └── scenarios_to_paramters.py   <- To be developed: will take scenario name and year (from premise)
+    |                                                       to create parameter assumptions
+    |
+    ├── transform/               
+    │   ├── parametrization.py          <- Identifies which activity exchange need to be modified and calls
+    |   |                                  handler functions to modify the exchange     
+    │   └── handlers.py                 <- Stores all functions that are needed to modify exchanges amounts
+    |                                      based on given parameter and it's value
+    |
+    ├── export/               
+    │   └── export_db.py                <- Exports the modified activity database back to its orginal format         
+    |
+    ├── config/                
+    │   ├── parameter_mapping.yml       <- This maps which parameters apply to which activity exchange  
+    |   ├── stage_aliases_mapping.yml   <- This maps the name convention for stages used in the activity names
+    |   ├── parameters_template.xlsx    <- Template for filling assumptions per parameter              
+    │   ├── additional_LCI.xlsx         <- To be created: excel that imports additional activities
+    |   └── scenarios_parameters.yaml   <- This file will define parameter assumptions for scenario-year combinations
+    |                                      passed by premise.  
+    |
+    └──utils/          <- To be developed if necessary
+|
+├── test/              <- Stores various test files
+|
+├── .env               <- To be developed: environment file
+├── .gitignore         <- Stores what goes not on GitHub
 ├── LICENSE            <- Open-source license if one is chosen
 ├── Makefile           <- Makefile with convenience commands like `make data` or `make train`
-├── README.md          <- The top-level README for developers using this project.
-├── data
-│   ├── external       <- Data from third party sources.
-│   ├── interim        <- Intermediate data that has been transformed.
-│   ├── processed      <- The final, canonical data sets for modeling.
-│   └── raw            <- The original, immutable data dump.
-│
-├── docs               <- A default mkdocs project; see www.mkdocs.org for details
-│
-├── models             <- Trained and serialized models, model predictions, or model summaries
-│
-├── notebooks          <- Jupyter notebooks. Naming convention is a number (for ordering),
-│                         the creator's initials, and a short `-` delimited description, e.g.
-│                         `1.0-jqp-initial-data-exploration`.
-│
 ├── pyproject.toml     <- Project configuration file with package metadata for 
 │                         parametrized_lci_model_mineralsupplychain and configuration for tools like black
-│
-├── references         <- Data dictionaries, manuals, and all other explanatory materials.
-│
-├── reports            <- Generated analysis as HTML, PDF, LaTeX, etc.
-│   └── figures        <- Generated graphics and figures to be used in reporting
-│
-├── requirements.txt   <- The requirements file for reproducing the analysis environment, e.g.
-│                         generated with `pip freeze > requirements.txt`
-│
+├── README.md          <- The top-level README for developers using this project.
 ├── setup.cfg          <- Configuration file for flake8
-│
-└── parametrized_lci_model_mineralsupplychain   <- Source code for use in this project.
-    │
-    ├── __init__.py             <- Makes parametrized_lci_model_mineralsupplychain a Python module
-    │
-    ├── config.py               <- Store useful variables and configuration
-    │
-    ├── dataset.py              <- Scripts to download or generate data
-    │
-    ├── features.py             <- Code to create features for modeling
-    │
-    ├── modeling                
-    │   ├── __init__.py 
-    │   ├── predict.py          <- Code to run model inference with trained models          
-    │   └── train.py            <- Code to train models
-    │
-    └── plots.py                <- Code to create visualizations
 ```
 
 --------
-
-# TODO Update file
