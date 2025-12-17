@@ -201,3 +201,9 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# Notebooks'
+notebooks/
+
+# vs code settings
+.vscode/
