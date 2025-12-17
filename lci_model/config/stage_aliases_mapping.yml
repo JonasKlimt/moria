@@ -1,0 +1,21 @@
+# Maps stage aliases to their corresponding name convention in the activity database
+
+stage_aliases:
+  mining:
+    - "[M]"
+    - "[M+"
+  concentration:
+    - "[C]"
+    - "[C+"
+    - "+C]"
+    - "+C+"
+  purification:
+    - "[P]"
+    - "[P+"
+    - "+P]"
+    - "+P+"
+  refining:
+    - "[R]"
+    - "+R]"
+  all:
+    - "[M+C+P+R]"

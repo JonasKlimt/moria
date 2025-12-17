@@ -1,0 +1,18 @@
+# Maps parameters to flows in the activity database
+
+raw materials:
+  - name: "all"
+    stages:
+      - name: "mining"
+        flows:
+          - name: "diesel"
+            parameters:
+              - "parameter 1"
+  - name: "niobium"
+    stages:
+      - name: "all"
+        flows:
+          - name: "lime"
+            parameters:
+              - "parameter 2"
+
