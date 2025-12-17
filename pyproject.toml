@@ -15,7 +15,8 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: BSD 3 Clause License"
 ]
-requires-python = "~=3.12.0"
+# Wurst currently supports Python < 3.12
+requires-python = ">=3.10,<3.12"
 
 [tool.black]
 line-length = 99
@@ -31,5 +32,8 @@ exclude = '''
 profile = "black"
 known_first_party = ["parametrized_lci_model_mineralsupplychain"]
 force_sort_within_sections = true
+
+[tool.flit.module]
+name = "lci_model"
 
 
