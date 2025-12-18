@@ -36,14 +36,18 @@ This is a open-source Python-based parametrized model for generating life cycle 
     |   ├── parameters_template.xlsx    <- Template for filling assumptions per parameter              
     │   ├── additional_LCI.xlsx         <- To be created: excel that imports additional activities
     |   └── scenarios_parameters.yaml   <- This file will define parameter assumptions for scenario-year combinations
-    |                                      passed by premise.  
+    |                                      passed by premise.
+    ├── notebooks/
+    │   ├── example.ipynb               <- Shows how to use this package
+    │   ├── bw_project_setup.ipynb      <- Brightway project setup
+    |   └── wurst_tryout.ipynb          <- Checks if wurst runs properly (issues with latest version)
     |
     └──utils/          <- To be developed if necessary
 |
 ├── test/              <- Stores various test files
 |
-├── .env               <- To be developed: environment file
 ├── .gitignore         <- Stores what goes not on GitHub
+├── environment.yml    <- Can be used to create environment
 ├── LICENSE            <- Open-source license if one is chosen
 ├── Makefile           <- Makefile with convenience commands like `make data` or `make train`
 ├── pyproject.toml     <- Project configuration file with package metadata for 
