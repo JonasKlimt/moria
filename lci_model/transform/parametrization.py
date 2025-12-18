@@ -30,7 +30,7 @@ def matches_stage(activity_name: str, stage_name: str, aliases: Dict[str, List[s
     return stage_name.lower() == "all" or any(alias in activity_name for alias in stage_aliases)
 
 
-def apply_parameter_handlers(activity, exchange, parameter_name, parameter_value): 
+def apply_parameter_handlers(activity, exchange, parameter_name, parameter_value) -> float: 
     """
     Apply the parameter to the exchange using the appropriate handler function.
     PARAMETER_HANDLERS is a dictionary mapping parameter names to functions, defined in handlers.py.

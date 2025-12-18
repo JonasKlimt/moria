@@ -8,16 +8,16 @@ the exchange amount accordingly.
 PARAMETER_HANDLERS = {}
 
 # Decorator to register a parameter handler function. This adds the function to the PARAMETER_HANDLERS dictionary.
-def register_handler(parameter):
+def register_handler(parameter) -> 'function':
     def decorator(func):
         PARAMETER_HANDLERS[parameter] = func
         return func
     return decorator
 
 @register_handler("parameter 1")
-def apply_parameter_1(activity, exchange, parameter_value):
+def apply_parameter_1(activity, exchange, parameter_value) -> float:
     return 0 # placeholder implementation to run tests
 
 @register_handler("parameter 2")
-def apply_parameter_2(activity, exchange, parameter_value):
+def apply_parameter_2(activity, exchange, parameter_value) -> float:
     return 0 # placeholder implementation to run tests

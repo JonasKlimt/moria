@@ -1,11 +1,14 @@
 """This script stores the entry point function to be used when importing the package."""
 
+from typing import Dict, List
+
 from lci_model import apply_parameters, load, load_parameter_excel, export
 
 # specifies that only update_metals is accessible when importing the package
 __all__ = ["update_metals"]
 
-def update_metals(db: str, excel_filepath: str, scenario_name: str = "all"):
+
+def update_metals(db: str, excel_filepath: str, scenario_name: str = "all") -> 'List[Dict] | Dict[str, List[Dict]]':
 	"""
 	Complete parametrization pipeline: load, transform (parametrize and apply parameters), export.
 

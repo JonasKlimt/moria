@@ -1,9 +1,11 @@
 """""Load LCI database, check for activity name convention, and standardize to wurst format."""
 
+from typing import Dict, List
+
 import bw2data as bd
 from wurst import extract_brightway2_databases
 
-def load(db):
+def load(db) -> 'List[Dict] | str':
     """
     Standardize database to wurst format.
 
@@ -34,7 +36,7 @@ def load(db):
 
 
 
-def check_db_format(db):
+def check_db_format(db) -> str:
     """
     Checks if database is in brightway or wurst format.
 

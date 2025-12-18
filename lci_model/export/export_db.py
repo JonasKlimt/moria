@@ -1,10 +1,12 @@
 """Export modified activity data back to its original format."""
 
+from typing import Dict, List
+
 import bw2data as bd
 from wurst import write_brightway2_database
 
 
-def _ensure_categories_field(activities):
+def _ensure_categories_field(activities) -> List[Dict]:
     """
     Ensure all activities have a valid categories field as a tuple.
     This is not given when importing Lai et al. (2025)'s database.
@@ -38,7 +40,7 @@ def _ensure_categories_field(activities):
     return activities
 
 
-def export(activities, original_format, db_name=None):
+def export(activities, original_format, db_name=None) -> 'List[Dict] | None':
     """
     Export the modified activity data back to its original format.
 
