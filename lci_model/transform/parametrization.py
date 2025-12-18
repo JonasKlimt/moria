@@ -79,31 +79,39 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, float])
         
         # For each flow specification, find matching exchanges
         for flow_spec in flows:
-            flow_name = flow_spec.get("name", "").lower()
             material_name = flow_spec.get("material", "")
             stage_name = flow_spec.get("stage", "")
             
-            # Iterate through activities to find matches
-            for activity in activities:
-                activity_name = activity.get("name", "")
+            # Handle both single 'name' and multiple 'names'
+            flow_names = flow_spec.get("names", [])
+            if not flow_names and flow_spec.get("name"):
+                flow_names = [flow_spec.get("name")]
+            
+            # Iterate through each flow name
+            for flow_name in flow_names:
+                flow_name = flow_name.lower()
                 
-                # Check if material and stage match
-                if not matches_material(activity_name, material_name):
-                    continue
-                if not matches_stage(activity_name, stage_name, stage_aliases):
-                    continue
-                
-                # Check exchanges in this activity
-                for exchange in activity.get("exchanges", []):
-                    exchange_name = exchange.get("name", "").lower()
+                # Iterate through activities to find matches
+                for activity in activities:
+                    activity_name = activity.get("name", "")
                     
-                    # Check if flow name matches exchange
-                    if flow_name in exchange_name:
-                        # Apply parameter to this exchange
-                        exchange["amount"] = apply_parameter_handlers(
-                            activity, exchange, parameter_name, param_value
-                        )
-                        modifications += 1
+                    # Check if material and stage match
+                    if not matches_material(activity_name, material_name):
+                        continue
+                    if not matches_stage(activity_name, stage_name, stage_aliases):
+                        continue
+                    
+                    # Check exchanges in this activity
+                    for exchange in activity.get("exchanges", []):
+                        exchange_name = exchange.get("name", "").lower()
+                        
+                        # Check if flow name matches exchange
+                        if flow_name in exchange_name:
+                            # Apply parameter to this exchange
+                            exchange["amount"] = apply_parameter_handlers(
+                                activity, exchange, parameter_name, param_value
+                            )
+                            modifications += 1
     
     print(f"Modified {modifications} exchanges")
     return activities

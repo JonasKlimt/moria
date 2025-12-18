@@ -12,4 +12,14 @@ parameters:
       - material: "niobium"
         stage: "all"
         name: "lime"
+  # energy efficiency:
+  #   flows:
+  #     - material: "all"
+  #       stage: "all"
+  #       name: [
+  #         "electricity",
+  #         "natural gas",
+  #         "diesel",
+  #       ]
+
 
