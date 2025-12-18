@@ -1,0 +1,19 @@
+name: mineral_LCI_model
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - bw2data
+  - bw2io
+  - bw2calc
+  - bw2analyzer
+  - wurst
+  - pyyaml
+  - pandas
+  - openpyxl
+  - pip
+  - pip:
+      - .
+  # optional for development/testing
+  # - pytest
+  # - pytest-mock

@@ -17,6 +17,22 @@ classifiers = [
 ]
 # Wurst currently supports Python < 3.12
 requires-python = ">=3.10,<3.12"
+dependencies = [
+    "bw2data",
+    "bw2io",
+    "bw2calc",
+    "bw2analyzer",
+    "wurst",
+    "pyyaml",
+    "pandas",
+    "openpyxl",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-mock",
+]
 
 [tool.black]
 line-length = 99
