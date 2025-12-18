@@ -28,15 +28,18 @@ This is a open-source Python-based parametrized model for generating life cycle 
     |                                      based on given parameter and it's value
     |
     ├── export/               
-    │   └── export_db.py                <- Exports the modified activity database back to its orginal format         
+    │   └── export_db.py                <- Exports the modified activity database back to its orginal format 
+    |
+    ├── data/
+    │   ├── additional_LCI.xlsx         <- To be created: excel that imports additional activities
+    |   └── scenarios_parameters.yaml   <- This file will define parameter assumptions for scenario-year combinations
+    |                                      passed by premise.    
     |
     ├── config/                
     │   ├── parameter_mapping.yml       <- This maps which parameters apply to which activity exchange  
     |   ├── stage_aliases_mapping.yml   <- This maps the name convention for stages used in the activity names
-    |   ├── parameters_template.xlsx    <- Template for filling assumptions per parameter              
-    │   ├── additional_LCI.xlsx         <- To be created: excel that imports additional activities
-    |   └── scenarios_parameters.yaml   <- This file will define parameter assumptions for scenario-year combinations
-    |                                      passed by premise.
+    |   └── parameters_template.xlsx    <- Template for filling assumptions per parameter              
+
     ├── notebooks/
     │   ├── example.ipynb               <- Shows how to use this package
     │   ├── bw_project_setup.ipynb      <- Brightway project setup
