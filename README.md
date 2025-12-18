@@ -32,7 +32,7 @@ This is a open-source Python-based parametrized model for generating life cycle 
     |
     ├── data/
     │   ├── additional_LCI.xlsx         <- To be created: excel that imports additional activities
-    |   └── scenarios_parameters.yaml   <- This file will define parameter assumptions for scenario-year combinations
+    |   └── scenarios_parameters.yaml   <- To be created: his file will define parameter assumptions for scenario-year combinations
     |                                      passed by premise.    
     |
     ├── config/                
@@ -45,7 +45,7 @@ This is a open-source Python-based parametrized model for generating life cycle 
     │   ├── bw_project_setup.ipynb      <- Brightway project setup
     |   └── wurst_tryout.ipynb          <- Checks if wurst runs properly (issues with latest version)
     |
-    └──utils/          <- To be developed if necessary
+    └──utils/          <- Stores utility functions
 |
 ├── test/              <- Stores various test files
 |
