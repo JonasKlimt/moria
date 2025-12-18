@@ -5,16 +5,11 @@ from pathlib import Path
 from typing import Dict, List
 
 from .handlers import PARAMETER_HANDLERS
+from ..utils.load_utils import load_yaml
 
 CONFIG_DIR = Path(__file__).parent.parent / "config"
 MAPPING_FILE = CONFIG_DIR / "parameter_mapping.yml"
 STAGE_ALIASES = CONFIG_DIR / "stage_aliases_mapping.yml"
-
-
-def load_yaml(filepath: str) -> Dict:
-    """Load parameter-flow mapping from YAML"""
-    with open(filepath, 'r') as f:
-        return yaml.safe_load(f)
 
 
 def load_stage_aliases() -> Dict[str, List[str]]:
