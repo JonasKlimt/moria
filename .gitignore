@@ -203,7 +203,7 @@ cython_debug/
 .pypirc
 
 # Notebooks'
-notebooks/
+# notebooks/
 
 # vs code settings
 .vscode/
