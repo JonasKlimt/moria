@@ -9,9 +9,7 @@ from lci_model.transform.parametrization import (
 )
 
 
-def test_excel_filepath():
-    """Provide the path to the test Excel file"""
-    return r"C:\Users\jonas\OneDrive - Universiteit Leiden\RAWCLIC\parametrized_LCI_model\parametrized_lci_model_mineralsupplychain\tests\test_parameter_template.xlsx"
+TEST_EXCEL_FILEPATH = r"C:\Users\jonas\OneDrive - Universiteit Leiden\RAWCLIC\parametrized_LCI_model\parametrized_lci_model_mineralsupplychain\tests\test_parameter_template.xlsx"
 
 
 class TestLoadYAML:
@@ -48,7 +46,7 @@ class TestApplyParameterMapping:
         bd.projects.set_current('test_paramLCImodel')
         activities, format_type = extract_activity_db("Niobium")
 
-        parameter_values = extract_parameter_excel(test_excel_filepath())
+        parameter_values = extract_parameter_excel(TEST_EXCEL_FILEPATH)
         scenario_params = parameter_values["scenario 1"] # TODO: integrate scenario selection into code. Ideally different versions of the activitiy databases are created per scenario
         
         result = apply_parameters(activities, scenario_params)
