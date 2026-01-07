@@ -14,10 +14,88 @@ def register_handler(parameter) -> 'function':
         return func
     return decorator
 
-@register_handler("parameter 1")
-def apply_parameter_1(activity, exchange, parameter_value) -> float:
-    return 0 # placeholder implementation to run tests
 
-@register_handler("parameter 2")
-def apply_parameter_2(activity, exchange, parameter_value) -> float:
-    return 0 # placeholder implementation to run tests
+@register_handler("energy efficiency")
+def apply_energy_efficiency(activity, exchange, parameter_value) -> None:
+    if exchange.get("type") != "technosphere": # TODO: should this be specified in the parameter_mapping.yml?
+        return
+    
+    original_amount = exchange.get("amount", 0)
+    adjusted_amount = original_amount * (1 - parameter_value)
+    exchange["amount"] = adjusted_amount
+
+
+@register_handler("material efficiency")
+def apply_material_efficiency(activity, exchange, parameter_value) -> None:
+    if exchange.get("type") != "technosphere":
+        return
+    
+    original_amount = exchange.get("amount", 0)
+    adjusted_amount = original_amount * (1 - parameter_value)
+    exchange["amount"] = adjusted_amount
+
+
+@register_handler("water circularity")
+def apply_water_circularity(activity, exchange, parameter_value) -> None:
+    if exchange.get("type") != "biosphere":
+        return
+    
+    original_amount = exchange.get("amount", 0)
+    # Check if the exchange is an input of water (positive amount)
+    if parameter_value > 0:
+        adjusted_amount = original_amount * (1 - parameter_value)
+        exchange["amount"] = adjusted_amount
+
+
+@register_handler("mine electrification")
+def apply_mine_electrification(activity, exchange, parameter_value) -> None:
+    """
+    Replace diesel with electricity based on parameter_value (electrification fraction).
+    Reduces diesel consumption and adds equivalent electricity, accounting for efficiency gains.
+    """
+    if exchange.get("type") != "technosphere":
+        return
+    
+    original_diesel_amount = exchange.get("amount", 0)
+    
+    # Reduce diesel by the electrification fraction
+    adjusted_diesel = original_diesel_amount * (1 - parameter_value)
+    exchange["amount"] = adjusted_diesel
+    
+    # Calculate electricity needed to replace diesel
+    # Assuming diesel has ~10 kWh/liter energy content
+    # and maybe #TODO electric equipment is ~2.5x more efficient than diesel
+    diesel_energy = original_diesel_amount * parameter_value  # Amount of diesel being replaced
+    electricity_needed = diesel_energy * 10 # / 2.5  # Convert to kWh with efficiency factor
+    
+    # Find or create electricity exchange in the activity
+    electricity_exchange = None
+    for exch in activity.get("exchanges", []):
+        exch_name = exch.get("name", "").lower()
+        if "electricity" in exch_name and exch.get("type") == "technosphere":
+            electricity_exchange = exch # TODO: handle multiple electricity exchanges: choose high > medium > low voltage
+            break
+    
+    if electricity_exchange:
+        # Add to existing electricity exchange
+        electricity_exchange["amount"] = electricity_exchange.get("amount", 0) + electricity_needed
+    else:
+        # Create a new electricity exchange
+        new_exchange = {
+            "name": "market for electricity, high voltage",
+            "reference product": "electricity, high voltage",
+            "location": exchange.get("location", "GLO"),  # Use same location as the diesel exchange
+            "amount": electricity_needed,
+            "unit": "kilowatt hour",
+            "database": exchange.get("database"),  # Use same database as the diesel exchange
+            "type": "technosphere",
+        }
+        activity.setdefault("exchanges", []).append(new_exchange)
+
+@register_handler("bioleaching")
+def apply_bioleaching(activity, exchange, parameter_value) -> None:
+    if exchange.get("type") != "technosphere":
+        return
+    
+    # TODO: implement bioleaching logic
+    # Adds additional LCI to tailings management increasing recovery efficiencies

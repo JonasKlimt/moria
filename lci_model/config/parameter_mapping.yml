@@ -1,25 +1,62 @@
 # Maps parameters to flows in the activity database
 
 parameters:
-# test parameter mappings
-  parameter 1:
+
+  energy efficiency:
     flows:
       - material: "all"
-        stage: "mining"
-        name: "diesel"
-  parameter 2:
-    flows:
-      - material: "niobium"
         stage: "all"
-        name: "lime"
-  # energy efficiency:
-  #   flows:
-  #     - material: "all"
-  #       stage: "all"
-  #       name: [
-  #         "electricity",
-  #         "natural gas",
-  #         "diesel",
-  #       ]
+        name: [
+          "heat",
+          "electricity",
+          "natural gas",
+          "diesel",
+          "fuel oil",
+          "gasoline",
+          "petrol",
+          "steam",
+          "compressed air"
+        ]
+
+  material efficiency:
+    flows:
+      - material: "all"
+        stage: "all"
+        name: [
+          "lime",
+          "magensium",
+          "sulfur",
+          "acid",
+          "coal",
+          "coke",
+          "argon",
+          "sodium",
+          "chemical",
+          "chloride",
+          "peroxide",
+          "hydroxide",
+          "ammonia",
+          "ammonium",
+          "hydrogen",
+          "silica",
+          "silicon"
+        ]
+
+  water circularity:
+    flows:
+      - material: "all"
+        stage: ["mining", "concentration"]
+        name: [
+          "water",
+        # TODO: add that some flows can be excluded
+        ]
+
+  mine electrification:
+    flows:
+      - material: "all"
+        stage: ["mining", "concentration"]
+        name: [
+          "diesel",
+        ]
 
 
