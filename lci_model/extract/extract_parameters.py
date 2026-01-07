@@ -3,7 +3,7 @@
 from typing import Dict
 import pandas as pd
 
-def load_parameter_excel(filepath, sheet_name=0) -> Dict[str, Dict[str, float]]:
+def extract_parameter_excel(filepath, sheet_name=0) -> Dict[str, Dict[str, float]]:
     """
     Convert an Excel table into a Python dictionary of scenarios.
     

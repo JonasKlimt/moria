@@ -30,25 +30,25 @@ def matches_stage(activity_name: str, stage_name: str, aliases: Dict[str, List[s
     return stage_name.lower() == "all" or any(alias in activity_name for alias in stage_aliases)
 
 
-def apply_parameter_handlers(activity, exchange, parameter_name, parameter_value) -> float: 
+def apply_parameter_handlers(activity, exchange, parameter_name, parameter_value) -> None: 
     """
     Apply the parameter to the exchange using the appropriate handler function.
+    The handler modifies the activity and exchange in place.
     PARAMETER_HANDLERS is a dictionary mapping parameter names to functions, defined in handlers.py.
 
     Args:
-        activity (Dict): The activity dictionary.
-        exchange (Dict): The exchange dictionary.
+        activity (Dict): The activity dictionary (modified in place).
+        exchange (Dict): The exchange dictionary (modified in place).
         parameter_name (str): The name of the parameter to apply.
         parameter_value (float): The value of the parameter to apply.
     Returns:
-        handler function output (float): The modified exchange amount.
+        None: Modifications are made in place.
     """
     if parameter_name not in PARAMETER_HANDLERS:
         raise ValueError(f"No function defined for parameter: {parameter_name}")
     
     handler = PARAMETER_HANDLERS[parameter_name]
-
-    return handler(activity, exchange, parameter_value)
+    handler(activity, exchange, parameter_value)
 
     
 
@@ -74,44 +74,70 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, float])
         if param_value is None:
             continue
         
+        # Track exchanges already modified for this parameter to avoid duplicate modifications
+        modified_exchanges = set()
+        
         # Get all flows this parameter applies to
         flows = parameter_data.get("flows", [])
         
         # For each flow specification, find matching exchanges
         for flow_spec in flows:
-            material_name = flow_spec.get("material", "")
-            stage_name = flow_spec.get("stage", "")
+            # Handle both single 'material' and multiple 'materials'
+            material_names = flow_spec.get("materials", [])
+            if not material_names and flow_spec.get("material"):
+                material_names = [flow_spec.get("material")]
+            
+            # Handle both single 'stage' and multiple 'stages'
+            stage_names = flow_spec.get("stages", [])
+            if not stage_names:
+                stage_value = flow_spec.get("stage")
+                if stage_value:
+                    # If stage is already a list, use it directly; otherwise wrap it
+                    stage_names = stage_value if isinstance(stage_value, list) else [stage_value]
             
             # Handle both single 'name' and multiple 'names'
             flow_names = flow_spec.get("names", [])
-            if not flow_names and flow_spec.get("name"):
-                flow_names = [flow_spec.get("name")]
+            if not flow_names:
+                name_value = flow_spec.get("name")
+                if name_value:
+                    # If name is already a list, use it directly; otherwise wrap it
+                    flow_names = name_value if isinstance(name_value, list) else [name_value]
             
-            # Iterate through each flow name
-            for flow_name in flow_names:
-                flow_name = flow_name.lower()
-                
-                # Iterate through activities to find matches
-                for activity in activities:
-                    activity_name = activity.get("name", "")
-                    
-                    # Check if material and stage match
-                    if not matches_material(activity_name, material_name):
-                        continue
-                    if not matches_stage(activity_name, stage_name, stage_aliases):
-                        continue
-                    
-                    # Check exchanges in this activity
-                    for exchange in activity.get("exchanges", []):
-                        exchange_name = exchange.get("name", "").lower()
+            # Iterate through each material
+            for material_name in material_names:
+                # Iterate through each stage
+                for stage_name in stage_names:
+                    # Iterate through each flow name
+                    for flow_name in flow_names:
+                        flow_name = flow_name.lower()
                         
-                        # Check if flow name matches exchange
-                        if flow_name in exchange_name:
-                            # Apply parameter to this exchange
-                            exchange["amount"] = apply_parameter_handlers(
-                                activity, exchange, parameter_name, param_value
-                            )
-                            modifications += 1
+                        # Iterate through activities to find matches
+                        for activity_idx, activity in enumerate(activities):
+                            activity_name = activity.get("name", "")
+                            
+                            # Check if material and stage match
+                            if not matches_material(activity_name, material_name):
+                                continue
+                            if not matches_stage(activity_name, stage_name, stage_aliases):
+                                continue
+                        
+                            # Check exchanges in this activity
+                            for exchange_idx, exchange in enumerate(activity.get("exchanges", [])):
+                                exchange_name = exchange.get("name", "").lower()
+                                
+                                # Skip if already modified for this parameter
+                                exchange_key = (activity_idx, exchange_idx)
+                                if exchange_key in modified_exchanges:
+                                    continue
+                                
+                                # Check if flow name matches exchange
+                                if flow_name in exchange_name:
+                                    # Apply parameter to this exchange (modifies in place)
+                                    apply_parameter_handlers(
+                                        activity, exchange, parameter_name, param_value
+                                    )
+                                    modified_exchanges.add(exchange_key)
+                                    modifications += 1
     
     print(f"Modified {modifications} exchanges")
     return activities

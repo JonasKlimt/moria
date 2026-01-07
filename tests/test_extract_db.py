@@ -1,12 +1,12 @@
 import bw2data as bd
 
-from lci_model import load
+from lci_model import extract_activity_db
 
 
-def test_load():
-    """Test that load returns non-empty data"""
+def test_extract():
+    """Test that extract returns non-empty data"""
     bd.projects.set_current('test_paramLCImodel')
-    result, format_type = load("Niobium")
+    result, format_type = extract_activity_db("Niobium")
     assert result is not None
     assert len(result) > 0
     assert format_type == "brightway"

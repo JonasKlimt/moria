@@ -15,25 +15,21 @@ This is a open-source Python-based parametrized model for generating life cycle 
     |
     ├── main.py        <- Stores main function through which package can be used
     │
-    ├── load/                
-    │   ├── load_db.py                  <- Loads database in bw or ws fromat and converts to ws format
-    │   ├── load_parameters.py          <- Loads parameters (user defined) from excel          
-    │   └── scenarios_to_paramters.py   <- To be developed: will take scenario name and year (from premise)
-    |                                                       to create parameter assumptions
+    ├── extract/                
+    │   ├── extract_db.py                  <- Loads database in bw or ws fromat and converts to ws format
+    │   └── extract_parameters.py          <- Loads parameters (user defined) from excel
     |
     ├── transform/               
-    │   ├── parametrization.py          <- Identifies which activity exchange need to be modified and calls
-    |   |                                  handler functions to modify the exchange     
-    │   └── handlers.py                 <- Stores all functions that are needed to modify exchanges amounts
-    |                                      based on given parameter and it's value
+    │   ├── parametrization.py          <- Identifies which activity exchange need to be modified and handler functions to modify the exchange     
+    │   ├── handlers.py                 <- Stores all functions that are needed to modify exchanges amounts based on given parameter and it's value
+    │   └── scenarios_to_parameters.py  <- To be created: This file will generate parameter assumptions based on input from premise (year and scenario) and potentially from other IAM variables given by premise  
     |
-    ├── export/               
+    ├── load/               
     │   └── export_db.py                <- Exports the modified activity database back to its orginal format 
     |
     ├── data/
-    │   ├── additional_LCI.xlsx         <- To be created: excel that imports additional activities
-    |   └── scenarios_parameters.yaml   <- To be created: his file will define parameter assumptions for scenario-year combinations
-    |                                      passed by premise.    
+    │   ├── additional_LCI.xlsx         <- To be created: Excel that imports additional activities
+    |   └── scenarios_parameters.yaml   <- To be created: This file will define parameter assumptions for scenario-year combinations passed by premise.    
     |
     ├── config/                
     │   ├── parameter_mapping.yml       <- This maps which parameters apply to which activity exchange  
@@ -53,8 +49,7 @@ This is a open-source Python-based parametrized model for generating life cycle 
 ├── environment.yml    <- Can be used to create environment
 ├── LICENSE            <- Open-source license if one is chosen
 ├── Makefile           <- Makefile with convenience commands like `make data` or `make train`
-├── pyproject.toml     <- Project configuration file with package metadata for 
-│                         parametrized_lci_model_mineralsupplychain and configuration for tools like black
+├── pyproject.toml     <- Project configuration file with package metadata for parametrized_lci_model_mineralsupplychain and configuration for tools like black
 ├── README.md          <- The top-level README for developers using this project.
 ├── setup.cfg          <- Configuration file for flake8
 ```

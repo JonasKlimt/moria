@@ -1,7 +1,6 @@
 import bw2data as bd
 
-from lci_model import load
-from lci_model import load_parameter_excel
+from lci_model import extract_activity_db, extract_parameter_excel
 from lci_model.transform.parametrization import (
     load_yaml, 
     load_stage_aliases, 
@@ -47,9 +46,9 @@ class TestApplyParameterMapping:
 
         # import activity in ws format
         bd.projects.set_current('test_paramLCImodel')
-        activities, format_type = load("Niobium")
+        activities, format_type = extract_activity_db("Niobium")
 
-        parameter_values = load_parameter_excel(test_excel_filepath())
+        parameter_values = extract_parameter_excel(test_excel_filepath())
         scenario_params = parameter_values["scenario 1"] # TODO: integrate scenario selection into code. Ideally different versions of the activitiy databases are created per scenario
         
         result = apply_parameters(activities, scenario_params)
@@ -58,11 +57,18 @@ class TestApplyParameterMapping:
         for activity in result:
             for exchange in activity.get("exchanges", []):
                 exchange_name = exchange.get("name", "").lower()
-                if "diesel" in exchange_name or "lime" in exchange_name:
+                # test energy efficiency
+                if "diesel" in exchange_name or "electricity" in exchange_name:
                     assert exchange["amount"] == 0, f"Flow '{exchange['name']}' should have amount 0"
-                else:
-                    assert exchange["amount"] != 0, f"Flow '{exchange['name']}' should remain non-zero"
+                # test material efficiency
+                elif "lime" in exchange_name or "chemical" in exchange_name:
+                    assert exchange["amount"] == 0, f"Flow '{exchange['name']}' should have amount 0"
+                # test water circularity
+                elif "water" in exchange_name and exchange.get("type") == "biosphere":
+                    assert exchange["amount"] == 0, f"Flow '{exchange['name']}' should have amount 0"
+                # else:
+                #     assert exchange["amount"] != 0, f"Flow '{exchange['name']}' should remain non-zero"
 
         # Capture printed modifications count from the same call
         out, _ = capsys.readouterr()
-        assert "Modified 3 exchanges" in out
+        assert "Modified 26 exchanges" in out

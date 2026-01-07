@@ -2,7 +2,7 @@
 
 from typing import Dict, List
 
-from lci_model import apply_parameters, load, load_parameter_excel, export
+from lci_model import extract_activity_db, extract_parameter_excel, apply_parameters, export
 
 # specifies that only update_metals is accessible when importing the package
 __all__ = ["update_metals"]
@@ -28,9 +28,9 @@ def update_metals(db: str, excel_filepath: str, scenario_name: str = "all") -> '
 			  brightway (see export function).
 	"""
 	# Convert input database to wurst format if necessary and remember original format
-	activities, original_format = load(db)
-	# Load parameters from Excel file
-	parameters = load_parameter_excel(excel_filepath)
+	activities, original_format = extract_activity_db(db)
+	# Extract parameters from Excel file
+	parameters = extract_parameter_excel(excel_filepath)
 
 	# If a specific scenario is provided, apply only that one
 	if scenario_name != "all":
@@ -43,8 +43,8 @@ def update_metals(db: str, excel_filepath: str, scenario_name: str = "all") -> '
 	else:
 		all_parametrized = {}
 		for scenario in parameters.keys():
-			# Reload fresh copy of activities for each scenario to avoid cumulative changes
-			activities_fresh, _ = load(db)
+			# Re-extract fresh copy of activities for each scenario to avoid cumulative changes
+			activities_fresh, _ = extract_activity_db(db)
 			# Apply parameters for this scenario
 			parametrized_activities = apply_parameters(activities_fresh, parameters[scenario])
 			# Export the parametrized database: For brightway input, this exports each scenario as a separate
