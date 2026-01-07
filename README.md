@@ -1,8 +1,12 @@
 # parametrized_LCI_model_mineralsupplychain
 
-<a target="_blank" href="https://cookiecutter-data-science.drivendata.org/">
-    <img src="https://img.shields.io/badge/CCDS-Project%20template-328F97?logo=cookiecutter" />
-</a>
+![Python](https://img.shields.io/badge/python-3.11-blue.svg)
+![License](https://img.shields.io/badge/license-MIT-green.svg)
+![Tests](https://img.shields.io/badge/tests-passing-brightgreen.svg)
+(TODO add:
+Documentation link
+PyPI version (when package is published)
+DOI badge (for publification))
 
 This is a open-source Python-based parametrized model for generating life cycle inventories for mineral supply chains.
 
