@@ -1,8 +1,9 @@
 # parametrized_LCI_model_mineralsupplychain
 
 ![Python](https://img.shields.io/badge/python-3.11-blue.svg)
-![License](https://img.shields.io/badge/license-MIT-green.svg)
+![License](https://img.shields.io/badge/license-BSD--3--Clause-green.svg)
 ![Tests](https://img.shields.io/badge/tests-passing-brightgreen.svg)
+
 (TODO add:
 Documentation link
 PyPI version (when package is published)
