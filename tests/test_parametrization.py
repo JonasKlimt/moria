@@ -1,4 +1,6 @@
 import bw2data as bd
+import pytest
+import copy
 
 from lci_model import extract_activity_db, extract_parameter_excel
 from lci_model.transform.parametrization import (
@@ -10,6 +12,20 @@ from lci_model.transform.parametrization import (
 
 
 TEST_EXCEL_FILEPATH = r"C:\Users\jonas\OneDrive - Universiteit Leiden\RAWCLIC\parametrized_LCI_model\parametrized_lci_model_mineralsupplychain\tests\test_parameter_template.xlsx"
+
+
+@pytest.fixture(scope="module")
+def base_activities():
+    """Fixture to load activities database once for all tests"""
+    bd.projects.set_current('test_paramLCImodel')
+    activities, format_type = extract_activity_db("Niobium")
+    return activities
+
+
+@pytest.fixture(scope="module")
+def parameter_values():
+    """Fixture to load parameter values once for all tests"""
+    return extract_parameter_excel(TEST_EXCEL_FILEPATH)
 
 
 class TestLoadYAML:
@@ -39,34 +55,103 @@ class TestLoadYAML:
 class TestApplyParameterMapping:
     """Test apply_parameter_mapping with actual YAML data"""
     
-    def test_apply_parameters_to_energy_flow_mining_stage(self, capsys):
-        """Test applying parameter 1 to energy flow in mining stage"""
-
-        # import activity in ws format
-        bd.projects.set_current('test_paramLCImodel')
-        activities, format_type = extract_activity_db("Niobium")
-
-        parameter_values = extract_parameter_excel(TEST_EXCEL_FILEPATH)
-        scenario_params = parameter_values["scenario 1"] # TODO: integrate scenario selection into code. Ideally different versions of the activitiy databases are created per scenario
+    # Define which exchanges to track: list of search keys
+    # For exchanges with type conditions, use tuples: (name_keyword, type_value)
+    EXCHANGE_SEARCH_KEYS = [
+        "diesel",
+        "electricity",
+        "lime",
+        "chemical",
+        ("water", "biosphere"),  # (name_keyword, type_condition)
+    ]
+    
+    @classmethod
+    def _matches_exchange_filter(cls, exchange_name, exchange):
+        """Check if an exchange matches any of the defined search keys"""
+        for key in cls.EXCHANGE_SEARCH_KEYS:
+            if isinstance(key, tuple):
+                # Tuple format: (name_keyword, type_value)
+                name_keyword, type_value = key
+                if name_keyword in exchange_name and exchange.get("type") == type_value:
+                    return True
+            else:
+                # Simple string keyword match
+                if key in exchange_name:
+                    return True
+        return False
+    
+    @pytest.fixture(scope="class")
+    def setup_data(self, base_activities, parameter_values):
+        """Setup fixture that provides original activities, modified results, and original values for each scenario"""
+        data = {}
         
-        result = apply_parameters(activities, scenario_params)
+        for scenario_name in parameter_values.keys():
+            activities = copy.deepcopy(base_activities)
+            
+            # Store original values before modification
+            original_values = {}
+            for i, activity in enumerate(activities):
+                for j, exchange in enumerate(activity.get("exchanges", [])):
+                    exchange_name = exchange.get("name", "").lower()
+                    if self._matches_exchange_filter(exchange_name, exchange):
+                        key = (i, j, exchange.get("name"))
+                        original_values[key] = exchange["amount"]
+            
+            scenario_params = parameter_values[scenario_name]
+            result = apply_parameters(activities, scenario_params)
+            
+            data[scenario_name] = {
+                "result": result,
+                "original_values": original_values
+            }
         
-        # All flows containing 'diesel' or 'lime' should be zero; all others should stay non-zero
-        for activity in result:
-            for exchange in activity.get("exchanges", []):
+        return data
+    
+    def test_apply_parameters_efficiency_gains_scenario(self, setup_data):
+        """Test applying parameters with efficiency gains - all exchanges should be reduced"""
+        result = setup_data["test efficiency gains"]["result"]
+        original_values = setup_data["test efficiency gains"]["original_values"]
+        
+        # Check that modified values are lower than original values
+        for i, activity in enumerate(result):
+            for j, exchange in enumerate(activity.get("exchanges", [])):
                 exchange_name = exchange.get("name", "").lower()
+                key = (i, j, exchange.get("name"))
+                
                 # test energy efficiency
                 if "diesel" in exchange_name or "electricity" in exchange_name:
-                    assert exchange["amount"] == 0, f"Flow '{exchange['name']}' should have amount 0"
+                    if key in original_values:
+                        assert exchange["amount"] < original_values[key], \
+                            f"Flow '{exchange['name']}' should be reduced (was {original_values[key]}, now {exchange['amount']})"
                 # test material efficiency
                 elif "lime" in exchange_name or "chemical" in exchange_name:
-                    assert exchange["amount"] == 0, f"Flow '{exchange['name']}' should have amount 0"
+                    if key in original_values:
+                        assert exchange["amount"] < original_values[key], \
+                            f"Flow '{exchange['name']}' should be reduced (was {original_values[key]}, now {exchange['amount']})"
                 # test water circularity
                 elif "water" in exchange_name and exchange.get("type") == "biosphere":
-                    assert exchange["amount"] == 0, f"Flow '{exchange['name']}' should have amount 0"
-                # else:
-                #     assert exchange["amount"] != 0, f"Flow '{exchange['name']}' should remain non-zero"
+                    if key in original_values:
+                        assert exchange["amount"] < original_values[key], \
+                            f"Flow '{exchange['name']}' should be reduced (was {original_values[key]}, now {exchange['amount']})"
 
-        # Capture printed modifications count from the same call
-        out, _ = capsys.readouterr()
-        assert "Modified 26 exchanges" in out
+    def test_apply_parameters_mine_electrification(self, setup_data):
+        """Test applying parameters with mine electrification - electricity exchanges should increase"""
+        result = setup_data["test mine electrification"]["result"]
+        original_values = setup_data["test mine electrification"]["original_values"]
+        
+        # Check that electricity values are higher than original values
+        for i, activity in enumerate(result):
+            for j, exchange in enumerate(activity.get("exchanges", [])):
+                exchange_name = exchange.get("name", "").lower()
+                key = (i, j, exchange.get("name"))
+                
+                if "electricity" in exchange_name:
+                    if key in original_values:
+                        assert exchange["amount"] > original_values[key], \
+                            f"Flow '{exchange['name']}' should be increased (was {original_values[key]}, now {exchange['amount']})"
+
+    # def test_new_scenario(self, setup_data):
+    #     result = setup_data["scenario_name"]["result"]
+    #     original_values = setup_data["scenario_name"]["original_values"]
+        
+    #     # Your verification logic here
