@@ -54,9 +54,17 @@ parameters:
   mine electrification:
     flows:
       - material: "all"
-        stage: ["mining", "concentration"]
+        stage: ["mining", "concentration"] # This will also affect activities which represent an aggregation of multiple stages. We assume that if diesel is present in the activity, it is used for mining/concentration.
         name: [
           "diesel",
+        ]
+
+  bioleaching:
+    flows:
+      - material: "all"
+        stage: ["mining", "concentration"]
+        name: [
+          "tailing", # TODO: should only target sulfat tailings
         ]
 
 

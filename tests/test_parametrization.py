@@ -82,10 +82,20 @@ class TestApplyParameterMapping:
     
     @pytest.fixture(scope="class")
     def setup_data(self, base_activities, parameter_values):
-        """Setup fixture that provides original activities, modified results, and original values for each scenario"""
-        data = {}
+        """Setup fixture that provides original activities, modified results, and original values for a specific scenario
         
-        for scenario_name in parameter_values.keys():
+        Args:
+            base_activities: Fixture providing the base activities database
+            parameter_values: Fixture providing parameter values for all scenarios
+            
+        Returns:
+            dict: Dictionary with scenario data including 'result' and 'original_values'
+        """
+        def _setup_scenario(scenario_name):
+            """Setup data for a specific scenario"""
+            if scenario_name not in parameter_values:
+                raise ValueError(f"Scenario '{scenario_name}' not found in parameter values. Available: {list(parameter_values.keys())}")
+            
             activities = copy.deepcopy(base_activities)
             
             # Store original values before modification
@@ -100,17 +110,18 @@ class TestApplyParameterMapping:
             scenario_params = parameter_values[scenario_name]
             result = apply_parameters(activities, scenario_params)
             
-            data[scenario_name] = {
+            return {
                 "result": result,
                 "original_values": original_values
             }
         
-        return data
+        return _setup_scenario
     
     def test_apply_parameters_efficiency_gains_scenario(self, setup_data):
         """Test applying parameters with efficiency gains - all exchanges should be reduced"""
-        result = setup_data["test efficiency gains"]["result"]
-        original_values = setup_data["test efficiency gains"]["original_values"]
+        data = setup_data("test efficiency gains")
+        result = data["result"]
+        original_values = data["original_values"]
         
         # Check that modified values are lower than original values
         for i, activity in enumerate(result):
@@ -136,8 +147,9 @@ class TestApplyParameterMapping:
 
     def test_apply_parameters_mine_electrification(self, setup_data):
         """Test applying parameters with mine electrification - electricity exchanges should increase"""
-        result = setup_data["test mine electrification"]["result"]
-        original_values = setup_data["test mine electrification"]["original_values"]
+        data = setup_data("test mine electrification")
+        result = data["result"]
+        original_values = data["original_values"]
         
         # Check that electricity values are higher than original values
         for i, activity in enumerate(result):
@@ -149,6 +161,39 @@ class TestApplyParameterMapping:
                     if key in original_values:
                         assert exchange["amount"] > original_values[key], \
                             f"Flow '{exchange['name']}' should be increased (was {original_values[key]}, now {exchange['amount']})"
+    
+    def test_additional_inventory_import(self, setup_data):
+        """Test applying parameters with bioleaching - bioleaching exchanges should be added"""
+        data = setup_data("test bioleaching")
+        result = data["result"]
+
+        # Verify that "test activity" exists in the database
+        test_activity_found = any(
+            activity.get("name", "").lower() == "test activity"
+            for activity in result
+        )
+        assert test_activity_found, "No activity named 'test activity' found in the database. Please ensure the test data is set up correctly."
+        
+
+    def test_apply_parameters_bioleaching(self, setup_data):
+        """Test applying parameters with bioleaching - bioleaching exchanges should be added"""
+        data = setup_data("test bioleaching")
+        result = data["result"]
+
+        # Check that bioleaching exchanges are present
+        bioleaching_found = False
+        for activity in result:
+            for exchange in activity.get("exchanges", []):
+                exchange_name = exchange.get("name", "").lower()
+                
+                if "test activity" in exchange_name and exchange.get("type") == "technosphere":
+                    bioleaching_found = True
+                    break
+            if bioleaching_found:
+                break
+        
+        assert bioleaching_found, "Bioleaching exchange should be added but was not found"
+
 
     # def test_new_scenario(self, setup_data):
     #     result = setup_data["scenario_name"]["result"]

@@ -4,6 +4,8 @@ Each function corresponds to a specific parameter and implements the logic to ad
 the exchange amount accordingly.
 """
 
+from ..utils.db_modification_utils import add_exchange_to_activity
+
 # Dictionary to hold all parameter handlers, i.e., parameter names mapped to their functions
 PARAMETER_HANDLERS = {}
 
@@ -16,7 +18,7 @@ def register_handler(parameter) -> 'function':
 
 
 @register_handler("energy efficiency")
-def apply_energy_efficiency(activity, exchange, parameter_value) -> None:
+def apply_energy_efficiency(activity, exchange, parameter_value, activities) -> None:
     if exchange.get("type") != "technosphere": # TODO: should this be specified in the parameter_mapping.yml?
         return
     
@@ -26,7 +28,7 @@ def apply_energy_efficiency(activity, exchange, parameter_value) -> None:
 
 
 @register_handler("material efficiency")
-def apply_material_efficiency(activity, exchange, parameter_value) -> None:
+def apply_material_efficiency(activity, exchange, parameter_value, activities) -> None:
     if exchange.get("type") != "technosphere":
         return
     
@@ -36,7 +38,7 @@ def apply_material_efficiency(activity, exchange, parameter_value) -> None:
 
 
 @register_handler("water circularity")
-def apply_water_circularity(activity, exchange, parameter_value) -> None:
+def apply_water_circularity(activity, exchange, parameter_value, activities) -> None:
     if exchange.get("type") != "biosphere":
         return
     
@@ -48,11 +50,14 @@ def apply_water_circularity(activity, exchange, parameter_value) -> None:
 
 
 @register_handler("mine electrification")
-def apply_mine_electrification(activity, exchange, parameter_value) -> None:
+def apply_mine_electrification(activity, exchange, parameter_value, activities) -> None:
     """
     Replace diesel with electricity based on parameter_value (electrification fraction).
     Reduces diesel consumption and adds equivalent electricity, accounting for efficiency gains.
     """
+
+    # TODO: get as much as possible to utils
+
     if exchange.get("type") != "technosphere":
         return
     
@@ -92,10 +97,30 @@ def apply_mine_electrification(activity, exchange, parameter_value) -> None:
         }
         activity.setdefault("exchanges", []).append(new_exchange)
 
+
+#TODO: creat inventory for import and add to dataset
 @register_handler("bioleaching")
-def apply_bioleaching(activity, exchange, parameter_value) -> None:
+def apply_bioleaching(activity, exchange, parameter_value, activities) -> None:
+    """
+    Apply bioleaching parameter to an activity by adding a bioleaching exchange.
+    
+    Args:
+        activity (Dict): The activity to modify.
+        exchange (Dict): The exchange being processed.
+        parameter_value (float): The bioleaching parameter value (fraction of material treated).
+        activities (List[Dict]): The complete database in wurst format.
+    """
     if exchange.get("type") != "technosphere":
         return
     
-    # TODO: implement bioleaching logic
-    # Adds additional LCI to tailings management increasing recovery efficiencies
+    # TODO: Calculate amount of bioleaching
+    
+    # Add the bioleaching exchange to the activity
+    # TODO: Update producer activity name to match actual inventory
+    add_exchange_to_activity(
+        database=activities,
+        activity=activity,
+        producer_activity_name="test activity",
+        amount=parameter_value,
+        location="GLO" # TODO ´: handle specific location if needed
+    )

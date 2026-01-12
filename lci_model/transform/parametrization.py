@@ -30,7 +30,7 @@ def matches_stage(activity_name: str, stage_name: str, aliases: Dict[str, List[s
     return stage_name.lower() == "all" or any(alias in activity_name for alias in stage_aliases)
 
 
-def apply_parameter_handlers(activity, exchange, parameter_name, parameter_value) -> None: 
+def apply_parameter_handlers(activity, exchange, parameter_name, parameter_value, activities) -> None: 
     """
     Apply the parameter to the exchange using the appropriate handler function.
     The handler modifies the activity and exchange in place.
@@ -41,6 +41,7 @@ def apply_parameter_handlers(activity, exchange, parameter_name, parameter_value
         exchange (Dict): The exchange dictionary (modified in place).
         parameter_name (str): The name of the parameter to apply.
         parameter_value (float): The value of the parameter to apply.
+        activities (List[Dict]): The full list of activity dictionaries.
     Returns:
         None: Modifications are made in place.
     """
@@ -48,7 +49,7 @@ def apply_parameter_handlers(activity, exchange, parameter_name, parameter_value
         raise ValueError(f"No function defined for parameter: {parameter_name}")
     
     handler = PARAMETER_HANDLERS[parameter_name]
-    handler(activity, exchange, parameter_value)
+    handler(activity, exchange, parameter_value, activities)
 
     
 
@@ -133,9 +134,7 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, float])
                                 # Check if flow name matches exchange
                                 if flow_name in exchange_name:
                                     # Apply parameter to this exchange (modifies in place)
-                                    apply_parameter_handlers(
-                                        activity, exchange, parameter_name, param_value
-                                    )
+                                    apply_parameter_handlers(activity, exchange, parameter_name, param_value, activities)
                                     modified_exchanges.add(exchange_key)
                                     modifications += 1
     

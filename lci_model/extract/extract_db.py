@@ -27,6 +27,12 @@ def extract_activity_db(db) -> 'List[Dict] | str':
             activities = extract_brightway2_databases([db])
         else:
             activities = extract_brightway2_databases(db)
+
+        # TODO: change this into better approach (see extract_parameter_lcis.ipynb)
+        # This needs to work regardless of the input as ws or bw format
+        additional_activities= extract_brightway2_databases("additional_inventories")
+        activities = activities + additional_activities
+
     elif format_type == "wurst":
         activities = db
     else:
