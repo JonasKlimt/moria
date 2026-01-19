@@ -58,7 +58,7 @@ def _check_db_and_code_fields(activities: List[Dict], db_name: str) -> List[Dict
         
         # Ensure 'code' field is present
         if "code" not in activity or not activity["code"]:
-            # Generate a unique code if missing (e.g., using the activity name)
+            # Generate a unique code if missing
             activity["code"] = ws.filesystem.get_uuid()
     
     return activities

@@ -2,7 +2,7 @@ import bw2data as bd
 import pytest
 import copy
 
-from lci_model import extract_activity_db, extract_parameter_excel
+from lci_model import extract_activity_db, extract_parameter_excel, extract_additional_lcis
 from lci_model.transform.parametrization import (
     load_yaml, 
     load_stage_aliases, 
@@ -17,7 +17,7 @@ TEST_EXCEL_FILEPATH = r"C:\Users\jonas\OneDrive - Universiteit Leiden\RAWCLIC\pa
 @pytest.fixture(scope="module")
 def base_activities():
     """Fixture to load activities database once for all tests"""
-    bd.projects.set_current('test_paramLCImodel')
+    bd.projects.set_current('test_paramLCImodel_bw2')
     activities, format_type = extract_activity_db("Niobium")
     return activities
 
@@ -26,6 +26,12 @@ def base_activities():
 def parameter_values():
     """Fixture to load parameter values once for all tests"""
     return extract_parameter_excel(TEST_EXCEL_FILEPATH)
+
+
+@pytest.fixture(scope="module")
+def background_db():
+    """Background database name used for linking exchanges."""
+    return "ecoinvent-3.10-cutoff"
 
 
 class TestLoadYAML:
@@ -81,7 +87,7 @@ class TestApplyParameterMapping:
         return False
     
     @pytest.fixture(scope="class")
-    def setup_data(self, base_activities, parameter_values):
+    def setup_data(self, base_activities, parameter_values, background_db):
         """Setup fixture that provides original activities, modified results, and original values for a specific scenario
         
         Args:
@@ -108,7 +114,11 @@ class TestApplyParameterMapping:
                         original_values[key] = exchange["amount"]
             
             scenario_params = parameter_values[scenario_name]
-            result = apply_parameters(activities, scenario_params)
+
+            additional_activities = extract_additional_lcis()
+            activities.extend(additional_activities)
+
+            result = apply_parameters(activities, scenario_params, background_db)
             
             return {
                 "result": result,
@@ -182,17 +192,69 @@ class TestApplyParameterMapping:
 
         # Check that bioleaching exchanges are present
         bioleaching_found = False
+        bioleaching_amount = 0
         for activity in result:
             for exchange in activity.get("exchanges", []):
                 exchange_name = exchange.get("name", "").lower()
                 
                 if "test activity" in exchange_name and exchange.get("type") == "technosphere":
                     bioleaching_found = True
+                    bioleaching_amount = exchange.get("amount", 0)
                     break
             if bioleaching_found:
                 break
         
-        assert bioleaching_found, "Bioleaching exchange should be added but was not found"
+        assert bioleaching_found and bioleaching_amount != 0, "Bioleaching exchange should be added and have a non-zero amount"
+
+
+    def test_apply_parameters_reductant_substitution(self, setup_data):
+        """Test applying parameters with reductant substitution - coal exchanges should decrease, hydrogen increase"""
+        data = setup_data("test reductant substitution")
+        result = data["result"]
+        original_values = data["original_values"]
+        
+        # First pass: identify activities with coke and check if they have hydrogen
+        activities_with_coke = set()
+        activities_with_hydrogen = {}
+        
+        for i, activity in enumerate(result):
+            has_coke = False
+            hydrogen_exchanges = []
+            
+            for j, exchange in enumerate(activity.get("exchanges", [])):
+                exchange_name = exchange.get("name", "").lower()
+                if "coke" in exchange_name:
+                    has_coke = True
+                    activities_with_coke.add(i)
+                elif "hydrogen" in exchange_name:
+                    hydrogen_exchanges.append((j, exchange))
+            
+            if has_coke and hydrogen_exchanges:
+                activities_with_hydrogen[i] = hydrogen_exchanges
+        
+        # Assert that hydrogen exchanges exist in activities with coke
+        assert activities_with_hydrogen, "No activities found with both coke and hydrogen exchanges"
+        
+        # Second pass: verify coke decrease and hydrogen increase (only where both exist)
+        for i, activity in enumerate(result):
+            for j, exchange in enumerate(activity.get("exchanges", [])):
+                exchange_name = exchange.get("name", "").lower()
+                key = (i, j, exchange.get("name"))
+                
+                if "coke" in exchange_name:
+                    if key in original_values:
+                        assert exchange["amount"] < original_values[key],  \
+                            f"Flow '{exchange['name']}' should be reduced (was {original_values[key]}, now {exchange['amount']})"
+                elif "hydrogen" in exchange_name:
+                    # Only check hydrogen if it's in an activity that also has coke
+                    if i in activities_with_hydrogen and key in original_values:
+                        assert exchange["amount"] > original_values[key],  \
+                            f"Flow '{exchange['name']}' should be increased (was {original_values[key]}, now {exchange['amount']})"
+                        
+
+
+
+
 
 
     # def test_new_scenario(self, setup_data):

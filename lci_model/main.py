@@ -41,7 +41,7 @@ def update_metals(fg_db: str, bg_db: str, excel_filepath: str, scenario_name: st
 	# If a specific scenario is provided, apply only that one
 	if scenario_name != "all":
 		# Apply parameters for the specified scenario
-		parametrized_activities = apply_parameters(activities, parameters[scenario_name])
+		parametrized_activities = apply_parameters(activities, parameters[scenario_name], bg_db)
 		# Export the parametrized database: For brightway input, this exports back to brightway
 		export(parametrized_activities, bg_db, original_format, db_name=fg_db + "_" + scenario_name)
 		return parametrized_activities
@@ -55,7 +55,7 @@ def update_metals(fg_db: str, bg_db: str, excel_filepath: str, scenario_name: st
 			# Add additional LCIs again
 			activities_fresh.extend(additional_activities)
 			# Apply parameters for this scenario
-			parametrized_activities = apply_parameters(activities_fresh, parameters[scenario])
+			parametrized_activities = apply_parameters(activities_fresh, parameters[scenario], bg_db)
 			# Export the parametrized database: For brightway input, this exports each scenario as a
 			# separate database back to brightway
 			export(parametrized_activities, bg_db, original_format, db_name=fg_db + "_" + scenario)

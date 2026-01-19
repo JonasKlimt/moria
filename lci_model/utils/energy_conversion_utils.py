@@ -14,6 +14,9 @@ ENERGY_DENSITIES_KWH: Dict[str, Dict[str, float]] = {
     },
     "hydrogen": {
         "kilogram": 33.33         # kWh per kg (LHV)
+    },
+    "coal": {
+        "kilogram": 7.0           # kWh per kg (typical bituminous coal)
     }
 }
 
