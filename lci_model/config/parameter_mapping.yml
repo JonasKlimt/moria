@@ -67,4 +67,12 @@ parameters:
           "tailing", # TODO: should only target sulfat tailings
         ]
 
+  reductant substitution:
+    flows:
+      - material: "all"
+        stage: ["purification", "refining"]
+        name: [
+          "coke",
+        ]
+
 

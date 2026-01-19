@@ -3,6 +3,7 @@
 from typing import Dict, List
 
 import bw2data as bd
+import wurst as ws
 from wurst import write_brightway2_database
 
 
@@ -40,12 +41,90 @@ def _ensure_categories_field(activities) -> List[Dict]:
     return activities
 
 
-def export(activities, original_format, db_name=None) -> 'List[Dict] | None':
+def _check_db_and_code_fields(activities: List[Dict], db_name: str) -> List[Dict]:
+    """
+    Ensure all activities have valid database and code fields.
+
+    Args:
+        activities (list): List of activity dictionaries in wurst format.
+        db_name (str): The brightway2 database name to assign to activities missing it.
+    Returns:
+        list: Activities with ensured database and code fields.
+    """
+    for activity in activities:
+        # Ensure 'database' field is present
+        if "database" not in activity or not activity["database"]:
+            activity["database"] = db_name
+        
+        # Ensure 'code' field is present
+        if "code" not in activity or not activity["code"]:
+            # Generate a unique code if missing (e.g., using the activity name)
+            activity["code"] = ws.filesystem.get_uuid()
+    
+    return activities
+
+
+def _find_input_values(activities: List[Dict], bg_db: str) -> List[Dict]:
+    """
+    Ensure all exchanges have valid input fields and are connected to background databases.
+    TODO: Handle biosphere databases as well.
+    
+    Args:
+        activities (list): List of activity dictionaries in wurst format.
+        bg_db (str): The brightway2 background database name.
+    Returns:
+        list: Activities with ensured input fields in exchanges.
+    """
+    bg_db_obj = bd.Database(bg_db)
+    
+    # Build a lookup index: (name, reference_product, location) -> (database, code)
+    # This avoids O(n*m) nested loops when searching through 25,000+ activities
+    lookup_index = {}
+    for act in bg_db_obj:
+        key = (act['name'], act['reference product'], act['location'])
+        lookup_index[key] = (act['database'], act['code'])
+
+    for activity in activities:
+        for exchange in activity.get("exchanges", []):
+            # If exchange already has an input field, skip
+            if "input" in exchange:
+                continue
+
+            # Validate required lookup keys; raise early if missing
+            name = exchange.get("name")
+            ref_product = exchange.get("product")
+            location = exchange.get("location")
+            missing = [
+                key for key, val in (
+                    ("name", name),
+                    ("product", ref_product),
+                    ("location", location),
+                )
+                if not val
+            ]
+            if missing:
+                raise ValueError(
+                    "Exchange missing required fields "
+                    f"{missing} in activity '{activity.get('name', 'unknown')}' "
+                    f"({activity.get('database', '?')}:{activity.get('code', '?')}). "
+                    f"Exchange: {exchange}"
+                )
+
+            # Look up using the indexed dictionary instead of iterating through all activities
+            key = (name, ref_product, location)
+            if key in lookup_index:
+                exchange['input'] = lookup_index[key]
+
+    return activities
+
+
+def export(activities: List[Dict], bg_db: str, original_format: str, db_name: str = None) -> 'List[Dict] | None':
     """
     Export the modified activity data back to its original format.
 
     Args:
         activities (list): The activity data in wurst format (list of dictionaries).
+        bg_db (str): The brightway2 background database name.
         original_format (str): The original format of the input database.
             Must be either "brightway" or "wurst".
         db_name (str, optional): The name of the brightway database to export to.
@@ -74,13 +153,19 @@ def export(activities, original_format, db_name=None) -> 'List[Dict] | None':
         
         # Ensure all activities have valid categories before writing
         activities = _ensure_categories_field(activities)
-        
+
+        # Ensure all activities have valid database and code values 
+        activities = _check_db_and_code_fields(activities, db_name)
+
+        # Ensure all exchanges have valid input fields and are connceted to background databases
+        activities = _find_input_values(activities, bg_db)
+
         # Write the modified activities back to the brightway database
-        write_brightway2_database(activities, db_name)
+        write_brightway2_database(activities, db_name) # TODO: change for write_brightway25_database when wurst is fixed. Package should handle both.
         return None
 
     elif original_format == "wurst":
-        # Return the activities in wurst format (no conversion needed)
+        # Return the activities in wurst format (to be done)
         return activities
 
     else:
