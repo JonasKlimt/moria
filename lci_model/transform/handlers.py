@@ -9,6 +9,7 @@ the exchange amount accordingly.
         exchange (Dict): The exchange being processed.
         activities (List[Dict]): The complete database in wurst format.
         parameter_value (float): The parameter value to apply.
+        bg_db (str): Background database name.
     Returns:
         None: The function modifies the exchange in place.
     
@@ -18,7 +19,11 @@ the exchange amount accordingly.
 
 import wurst as ws
 
-from ..utils.db_modification_utils import add_exchange_to_activity, create_technosphere_exchange
+from ..utils.db_modification_utils import (
+    add_exchange_to_activity,
+    add_market_exchange_from_background,
+    create_technosphere_exchange,
+)
 from ..utils.energy_conversion_utils import convert_energy
 from ..utils.reductant_conversion_utils import convert_reductant
 
@@ -34,7 +39,7 @@ def register_handler(parameter) -> 'function':
 
 
 @register_handler("energy efficiency")
-def apply_energy_efficiency(activity, exchange, activities, parameter_value) -> None:
+def apply_energy_efficiency(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
     Args: (...)
         parameter_value (float): Fractional reduction in energy use (e.g., 0.2 for 20% reduction)
@@ -48,7 +53,7 @@ def apply_energy_efficiency(activity, exchange, activities, parameter_value) -> 
 
 
 @register_handler("material efficiency")
-def apply_material_efficiency(activity, exchange, activities, parameter_value) -> None:
+def apply_material_efficiency(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
     Args: (...)
         parameter_value (float): Fractional reduction in material use (e.g., 0.2 for 20% reduction)
@@ -62,7 +67,7 @@ def apply_material_efficiency(activity, exchange, activities, parameter_value) -
 
 
 @register_handler("water circularity")
-def apply_water_circularity(activity, exchange, activities, parameter_value) -> None:
+def apply_water_circularity(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
     Args: (...)
         parameter_value (float): Fractional reduction in water use (e.g., 0.2 for 20% reduction)
@@ -78,7 +83,7 @@ def apply_water_circularity(activity, exchange, activities, parameter_value) -> 
 
 
 @register_handler("mine electrification")
-def apply_mine_electrification(activity, exchange, activities, parameter_value) -> None:
+def apply_mine_electrification(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
     Reduces diesel consumption and adds equivalent in electricity.
 
@@ -136,7 +141,7 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value) 
 
 
 @register_handler("bioleaching")
-def apply_bioleaching(activity, exchange, activities, parameter_value) -> None:
+def apply_bioleaching(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
     Applies bioleaching parameter to an activity by adding a bioleaching exchange.
 
@@ -157,13 +162,14 @@ def apply_bioleaching(activity, exchange, activities, parameter_value) -> None:
         database=activities,
         activity=activity,
         producer_activity_name="test activity",
+        producer_reference_product="test product",
+        producer_location="GLO",
         amount=amount
-        # TODO: handle locations
     )
 
 
 @register_handler("reductant substitution")
-def apply_reductant_substitution(activity, exchange, activities, parameter_value) -> None:
+def apply_reductant_substitution(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
     Substitutes a fraction of the reductant with an alternative reductant.
     TODO: account for coal represented in weight or energy units.
@@ -188,13 +194,13 @@ def apply_reductant_substitution(activity, exchange, activities, parameter_value
         target_unit="kilogram"
     )
 
-    create_technosphere_exchange(
+    # Add market hydrogen from the background database, preferring location matches and markets
+    add_market_exchange_from_background(
+        bg_db=bg_db,
         activity=activity,
-        name="market for hydrogen, gaseous, low pressure",
-        product="hydrogen, gaseous, low pressure",
+        exchange=exchange,
+        product_name="hydrogen, gaseous, low pressure",
         amount=hydrogen_amount,
-        location="RoW", # TODO: This has to match the entries in the background db (in this case ecoinvent)
-        unit="kilogram"
     )
 
 
