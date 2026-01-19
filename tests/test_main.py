@@ -9,7 +9,7 @@ test_db = "Niobium"
 # Provide the path to the test Excel file
 test_parameter_excel = r"C:\Users\jonas\OneDrive - Universiteit Leiden\RAWCLIC\parametrized_LCI_model\parametrized_lci_model_mineralsupplychain\tests\test_parameter_template.xlsx"
 # Provide name of scenario to test
-test_scenario_name = "scenario 1"
+test_scenario_name = "test efficiency gains"
 
 
 def test_update_metals():
