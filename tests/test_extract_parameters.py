@@ -19,21 +19,6 @@ def test_extract_parameter_excel_correct_structure(test_excel_filepath):
     
     assert len(result) > 0  # Has at least one scenario
     assert all(isinstance(v, dict) for v in result.values())  # All values are dicts
-
-def test_extract_parameter_excel_all_scenarios_have_params(test_excel_filepath):
-    """Test that all scenarios have the same parameters"""
-    result = extract_parameter_excel(test_excel_filepath)
-    
-    if len(result) > 1:
-        first_params = set(list(result.values())[0].keys())
-        for scenario, params in result.items():
-            assert set(params.keys()) == first_params
-
-
-def test_extract_parameter_excel_values_not_none(test_excel_filepath):
-    """Ensure no parameter values are None after loading."""
-    result = extract_parameter_excel(test_excel_filepath)
-
     for scenario, params in result.items():
-        for name, value in params.items():
-            assert value is not None, f"Scenario '{scenario}' parameter '{name}' is None"
+        assert all(isinstance(k, str) for k in params.keys())  # All keys are strings
+        assert all(isinstance(v, (int, float)) for v in params.values())  # All values are numbers

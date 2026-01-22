@@ -189,7 +189,7 @@ def apply_reductant_substitution(activity, exchange, activities, parameter_value
     # Calculate amount of alternative reductant to add
     alternative_amount = original_amount * parameter_value
     hydrogen_amount = convert_reductant(
-        source_reductant="coal", #TODO: switch to coke if necessary
+        source_reductant="coke",
         source_unit="kilogram",
         source_amount=alternative_amount,
         target_reductant="hydrogen",
