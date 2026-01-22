@@ -64,7 +64,7 @@ parameters:
       - material: "all"
         stage: ["mining", "concentration"]
         name: [
-          "tailing", # TODO: should only target sulfat tailings
+          "tailing", # TODO: should only target sulphidic tailings
         ]
 
   reductant substitution:

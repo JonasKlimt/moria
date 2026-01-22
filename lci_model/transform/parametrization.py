@@ -12,25 +12,25 @@ MAPPING_FILE = CONFIG_DIR / "parameter_mapping.yml"
 STAGE_ALIASES = CONFIG_DIR / "stage_aliases_mapping.yml"
 
 
-def load_stage_aliases() -> Dict[str, List[str]]:
+def _load_stage_aliases() -> Dict[str, List[str]]:
     """Load stage aliases from YAML"""
     data = load_yaml(STAGE_ALIASES)
     return data.get("stage_aliases", {})
 
 
-def matches_material(activity_name: str, material_name: str) -> bool:
+def _matches_material(activity_name: str, material_name: str) -> bool:
     """Return True if the activity name contains the material name or if "all" materials are matched."""
     return material_name.lower() == "all" or material_name.lower() in activity_name.lower()
 
 
-def matches_stage(activity_name: str, stage_name: str, aliases: Dict[str, List[str]]) -> bool:
+def _matches_stage(activity_name: str, stage_name: str, aliases: Dict[str, List[str]]) -> bool:
     """Return True if the activity name contains any alias for the given stage."""
     stage_aliases = aliases.get(stage_name.lower(), [])
 
     return stage_name.lower() == "all" or any(alias in activity_name for alias in stage_aliases)
 
 
-def apply_parameter_handlers(activity: dict, exchange: dict, activities: list, parameter_name: str, parameter_value, bg_db: str) -> None: 
+def _apply_parameter_handlers(activity: dict, exchange: dict, activities: list, parameter_name: str, parameter_value, bg_db: str) -> None: 
     """
     Apply the parameter to the exchange using the appropriate handler function.
     The handler modifies the activity and exchange in place.
@@ -45,9 +45,11 @@ def apply_parameter_handlers(activity: dict, exchange: dict, activities: list, p
         bg_db (str): Background database name.
     Returns:
         None: Modifications are made in place.
+    Raises:
+        ValueError: If no handler function is defined for the given parameter name.
     """
     if parameter_name not in PARAMETER_HANDLERS:
-        raise ValueError(f"No function defined for parameter: {parameter_name}")
+        raise ValueError(f"No handler function defined for parameter: {parameter_name}")
     
     handler = PARAMETER_HANDLERS[parameter_name]
     handler(activity, exchange, activities, parameter_value, bg_db)
@@ -66,8 +68,10 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, float],
     Returns:
         List[Dict]: Modified list of activity dictionaries.
     """
+    print("Applying parameters to activities...")
+
     mapping = load_yaml(MAPPING_FILE)
-    stage_aliases = load_stage_aliases()
+    stage_aliases = _load_stage_aliases()
     modifications = 0
     
     # Iterate through each parameter
@@ -119,9 +123,9 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, float],
                             activity_name = activity.get("name", "")
                             
                             # Check if material and stage match
-                            if not matches_material(activity_name, material_name):
+                            if not _matches_material(activity_name, material_name):
                                 continue
-                            if not matches_stage(activity_name, stage_name, stage_aliases):
+                            if not _matches_stage(activity_name, stage_name, stage_aliases):
                                 continue
                         
                             # Check exchanges in this activity
@@ -136,14 +140,13 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, float],
                                 # Check if flow name matches exchange
                                 if flow_name in exchange_name:
                                     # Apply parameter to this exchange (modifies in place)
-                                    apply_parameter_handlers(activity,
+                                    _apply_parameter_handlers(activity,
                                                              exchange, activities,
                                                              parameter_name,
                                                              param_value,
                                                              bg_db)
                                     modified_exchanges.add(exchange_key)
                                     modifications += 1
-    # TODO: implement logic relink additional exchanges
     
     print(f"Modified {modifications} exchanges")
     return activities

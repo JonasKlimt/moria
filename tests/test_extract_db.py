@@ -17,7 +17,6 @@ def test_extract():
     assert format_type == "brightway"
 
 
-# TODO: change this into better approach (see extract_parameter_lcis.ipynb)
 def test_extract_contains_test_activity():
     """Test that Niobium database contains test activity"""
     result, format_type = _extract_niobium()

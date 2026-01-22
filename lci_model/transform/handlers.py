@@ -3,7 +3,8 @@ Parameter handler functions to modify activity exchanges based on parameter valu
 Each function corresponds to a specific parameter and implements the logic to adjust
 the exchange amount accordingly.
 
-    The following arguments are passed to each handler function:
+The following arguments are passed to each handler function:
+
     Args:
         activity (Dict): The activity to modify.
         exchange (Dict): The exchange being processed.
@@ -17,15 +18,13 @@ the exchange amount accordingly.
     Other arguments are standard for all handler functions.
 """
 
-import wurst as ws
-
 from ..utils.db_modification_utils import (
     add_exchange_to_activity,
-    add_market_exchange_from_background,
-    create_technosphere_exchange,
+    add_exchange_from_background
 )
 from ..utils.energy_conversion_utils import convert_energy
 from ..utils.reductant_conversion_utils import convert_reductant
+
 
 # Dictionary to hold all parameter handlers, i.e., parameter names mapped to their functions
 PARAMETER_HANDLERS = {}
@@ -41,7 +40,8 @@ def register_handler(parameter) -> 'function':
 @register_handler("energy efficiency")
 def apply_energy_efficiency(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
-    Args: (...)
+    (...)
+    Args:
         parameter_value (float): Fractional reduction in energy use (e.g., 0.2 for 20% reduction)
     """
     if exchange.get("type") != "technosphere": # TODO: should this be specified in the parameter_mapping.yml?
@@ -55,7 +55,8 @@ def apply_energy_efficiency(activity, exchange, activities, parameter_value, bg_
 @register_handler("material efficiency")
 def apply_material_efficiency(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
-    Args: (...)
+    (...)
+    Args:
         parameter_value (float): Fractional reduction in material use (e.g., 0.2 for 20% reduction)
     """
     if exchange.get("type") != "technosphere":
@@ -69,7 +70,8 @@ def apply_material_efficiency(activity, exchange, activities, parameter_value, b
 @register_handler("water circularity")
 def apply_water_circularity(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
-    Args: (...)
+    (...)
+    Args:
         parameter_value (float): Fractional reduction in water use (e.g., 0.2 for 20% reduction)
     """
     if exchange.get("type") != "biosphere":
@@ -87,7 +89,8 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
     """
     Reduces diesel consumption and adds equivalent in electricity.
 
-    Args: (...)
+    (...)
+    Args:
         parameter_value (float): Fraction of diesel to be replaced by electricity (e.g., 0.3 for 30% replacement)
     """
     if exchange.get("type") != "technosphere":
@@ -130,13 +133,12 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
         electricity_exchange["amount"] = electricity_exchange.get("amount", 0) + electricity_additional
     else:
         # Create a new high voltage electricity exchange
-        create_technosphere_exchange(
+        add_exchange_from_background(
+            bg_db=bg_db,
             activity=activity,
-            name="market for electricity, high voltage",
-            product="electricity, high voltage",
+            exchange=exchange,
+            product_name="electricity, high voltage",
             amount=electricity_additional,
-            location=exchange.get("location", "GLO"),
-            unit="kilowatt hour"
         )
 
 
@@ -145,7 +147,8 @@ def apply_bioleaching(activity, exchange, activities, parameter_value, bg_db) ->
     """
     Applies bioleaching parameter to an activity by adding a bioleaching exchange.
 
-    Args: (...)
+    (...)
+    Args:
         parameter_value (float): The bioleaching parameter value (fraction of tailings treated).
     """
     if exchange.get("type") != "technosphere":
@@ -153,8 +156,6 @@ def apply_bioleaching(activity, exchange, activities, parameter_value, bg_db) ->
     
     # TODO: Calculate amount of bioleaching
     amount = parameter_value
-
-    
 
     # Add the bioleaching exchange to the activity
     # TODO: Update producer activity name to match actual inventory
@@ -174,7 +175,8 @@ def apply_reductant_substitution(activity, exchange, activities, parameter_value
     Substitutes a fraction of the reductant with an alternative reductant.
     TODO: account for coal represented in weight or energy units.
 
-    Args: (...)
+    (...)
+    Args:
         parameter_value (float): Fraction of reductant to substitute (e.g., 0.3 for 30% substitution).
     """
     if exchange.get("type") != "technosphere":
@@ -195,7 +197,7 @@ def apply_reductant_substitution(activity, exchange, activities, parameter_value
     )
 
     # Add market hydrogen from the background database, preferring location matches and markets
-    add_market_exchange_from_background(
+    add_exchange_from_background(
         bg_db=bg_db,
         activity=activity,
         exchange=exchange,

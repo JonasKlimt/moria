@@ -25,6 +25,8 @@ def add_exchange_to_activity(
         producer_reference_product (str): The reference product of the producer activity.
         producer_location (str): The location of the producer activity.
         amount (float): The amount of the exchange.
+    Returns:
+        None (modifies activity in place).
     Raises:
         ValueError: If the producer activity is not found in the database.
     """
@@ -62,40 +64,7 @@ def add_exchange_to_activity(
     activity.setdefault("exchanges", []).append(exchange)
 
 
-def create_technosphere_exchange(
-    activity: Dict,
-    name: str,
-    product: str,
-    amount: float,
-    location: str,
-    unit: str
-) -> None:
-    """
-    Create a new technosphere exchange and add it to an activity.
-
-    Args:
-        activity (Dict): The activity to modify.
-        name (str): The name of the exchange.
-        product (str): The product of the exchange.
-        amount (float): The amount of the exchange.
-        location (str): The location for the exchange.
-        unit (str): The unit of the exchange.
-    """
-    # Create a new exchange
-    new_exchange = {
-        "name": name,
-        "product": product,
-        "location": location,
-        "amount": amount,
-        "unit": unit,
-        "type": "technosphere",
-    }
-
-    # Add the new exchange to the activity
-    activity.setdefault("exchanges", []).append(new_exchange)
-
-
-def add_market_exchange_from_background(
+def add_exchange_from_background(
     bg_db: str,
     activity: Dict,
     exchange: Dict,
@@ -104,9 +73,16 @@ def add_market_exchange_from_background(
 ) -> None:
     """Add a technosphere exchange pointing to a market for the given product in the background DB.
 
-    Prefers providers whose name contains "market" and whose location matches, in order:
-    activity location -> exchange location -> GLO -> RoW.
-    Raises a ValueError if no provider is found.
+    Args:
+        bg_db (str): The name of the background database.
+        activity (Dict): The activity to add the exchange to.
+        exchange (Dict): The exchange to which the new exchange is related.
+        product_name (str): The name of the product for the new exchange.
+        amount (float): The amount for the new exchange.
+    Returns:
+        None
+    Raises:
+        ValueError: If no provider is found for the given product in the background database.
     """
 
     bg = bd.Database(bg_db)

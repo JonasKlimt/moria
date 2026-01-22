@@ -13,7 +13,7 @@ OXYGEN_REMOVAL_FACTORS: Dict[str, Dict[str, float]] = {
     "coal": {
         "kilogram": 1.105,  # 0.85 C × 1.3 kg O/kg C
     },
-    #TODO: add coke if necessary
+    #TODO: add coke
     # differentiate between exchange name "coke" and "coke, coal" etc...
     "hydrogen": {
         "kilogram": 8.0
@@ -21,13 +21,22 @@ OXYGEN_REMOVAL_FACTORS: Dict[str, Dict[str, float]] = {
 }
 
 
-def to_oxygen_removed_kg(
+def _to_oxygen_removed_kg(
     reductant: str,
     unit: str,
     amount: float
 ) -> float:
     """
     Converts a reductant amount to kg of oxygen removed.
+
+    Args:
+        reductant (str): The reductant type (e.g., "coal", "hydrogen").
+        unit (str): The unit of the reductant (e.g., "kilogram").
+        amount (float): The amount of the reductant in the specified unit.
+    Returns:
+        float: The equivalent amount of oxygen removed in kg.
+    Raises:
+        ReductantConversionError: If the reductant/unit combination is unsupported.
     """
     try:
         factor = OXYGEN_REMOVAL_FACTORS[reductant][unit]
@@ -39,13 +48,22 @@ def to_oxygen_removed_kg(
     return amount * factor
 
 
-def from_oxygen_removed_kg(
+def _from_oxygen_removed_kg(
     oxygen_removed_kg: float,
     target_reductant: str,
     target_unit: str
 ) -> float:
     """
     Converts kg of oxygen removed to a target reductant amount.
+
+    Args:
+        oxygen_removed_kg (float): The amount of oxygen removed in kg.
+        target_reductant (str): The target reductant type (e.g., "coal", "hydrogen").
+        target_unit (str): The unit of the target reductant (e.g., "kilogram").
+    Returns:
+        float: The equivalent amount of the target reductant in the specified unit.
+    Raises:
+        ReductantConversionError: If the target reductant/unit combination is unsupported.
     """
     try:
         factor = OXYGEN_REMOVAL_FACTORS[target_reductant][target_unit]
@@ -67,14 +85,23 @@ def convert_reductant(
 ) -> float:
     """
     High-level reductant substitution function.
+
+    Args:
+        source_reductant (str): The source reductant type (e.g., "coal", "hydrogen").
+        source_unit (str): The unit of the source reductant (e.g., "kilogram").
+        source_amount (float): The amount of the source reductant in the specified unit.
+        target_reductant (str): The target reductant type (e.g., "coal", "hydrogen").
+        target_unit (str): The unit of the target reductant (e.g., "kilogram").
+    Returns:
+        float: The equivalent amount of the target reductant in the specified unit.
     """
-    oxygen_removed = to_oxygen_removed_kg(
+    oxygen_removed = _to_oxygen_removed_kg(
         source_reductant,
         source_unit,
         source_amount
     )
 
-    return from_oxygen_removed_kg(
+    return _from_oxygen_removed_kg(
         oxygen_removed,
         target_reductant,
         target_unit
