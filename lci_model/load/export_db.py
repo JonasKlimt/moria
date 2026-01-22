@@ -67,7 +67,6 @@ def _check_db_and_code_fields(activities: List[Dict], db_name: str) -> List[Dict
 def _find_input_values(activities: List[Dict], bg_db: str) -> List[Dict]:
     """
     Ensure all exchanges have valid input fields and are connected to background databases.
-    TODO: Handle biosphere databases as well.
     
     Args:
         activities (list): List of activity dictionaries in wurst format.
@@ -122,6 +121,8 @@ def export(activities: List[Dict], bg_db: str, original_format: str, db_name: st
     """
     Export the modified activity data back to its original format.
 
+    TODO: bw25
+
     Args:
         activities (list): The activity data in wurst format (list of dictionaries).
         bg_db (str): The brightway2 background database name.
@@ -136,7 +137,6 @@ def export(activities: List[Dict], bg_db: str, original_format: str, db_name: st
 
     Raises:
         ValueError: If original_format is "brightway" but db_name is not provided.
-        ValueError: If the original_format is not recognized as "brightway" or "wurst".
     """
     if original_format == "brightway":
         if db_name is None:
@@ -161,15 +161,10 @@ def export(activities: List[Dict], bg_db: str, original_format: str, db_name: st
         activities = _find_input_values(activities, bg_db)
 
         # Write the modified activities back to the brightway database
-        write_brightway2_database(activities, db_name) # TODO: change for write_brightway25_database when wurst is fixed. Package should handle both.
+        write_brightway2_database(activities, db_name)
+        
         return None
 
     elif original_format == "wurst":
         # Return the activities in wurst format (to be done)
         return activities
-
-    else:
-        raise ValueError(
-            f"Original format '{original_format}' not recognized. "
-            "Must be either 'brightway' or 'wurst'."
-        )
