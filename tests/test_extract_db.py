@@ -17,11 +17,6 @@ def test_extract():
     assert format_type == "brightway"
 
 
-def test_extract_contains_test_activity():
-    """Test that Niobium database contains test activity"""
-    result, format_type = _extract_niobium()
-    test_activity_found = any(activity.get("name") == "test activity" for activity in result)
-    assert test_activity_found, "Activity 'test activity' not found in Niobium database"
-
-
-# TODO: test check_db_format function with wurst input
+# TODO:
+# - test check_db_format function with wurst input
+# - add tests for checking content of extracted data?

@@ -13,8 +13,9 @@ OXYGEN_REMOVAL_FACTORS: Dict[str, Dict[str, float]] = {
     "coal": {
         "kilogram": 1.105,  # 0.85 C × 1.3 kg O/kg C
     },
-    #TODO: add coke
-    # differentiate between exchange name "coke" and "coke, coal" etc...
+    "coke": {
+        "kilogram": 1.17,  # 0.90 C × 1.3 kg O/kg C (higher C content than coal)
+    },
     "hydrogen": {
         "kilogram": 8.0
     }
