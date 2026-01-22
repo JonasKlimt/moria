@@ -5,7 +5,7 @@ import copy
 from lci_model import extract_activity_db, extract_parameter_excel, extract_additional_lcis
 from lci_model.transform.parametrization import (
     load_yaml, 
-    load_stage_aliases, 
+    _load_stage_aliases, 
     apply_parameters,
     MAPPING_FILE
 )
@@ -47,7 +47,7 @@ class TestLoadYAML:
 
     def test_load_stage_aliases(self):
         """Test load_stage_aliases function"""
-        result = load_stage_aliases()
+        result = _load_stage_aliases()
         
         # Check it returns a dict
         assert isinstance(result, dict)

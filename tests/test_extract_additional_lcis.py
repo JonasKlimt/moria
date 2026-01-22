@@ -67,7 +67,7 @@ class TestExtractAdditionalLCIs:
             
             # Check required fields
             assert "name" in exchange
-            assert "reference product" in exchange
+            assert "product" in exchange
             assert "unit" in exchange
             assert "amount" in exchange
             assert "location" in exchange
@@ -76,7 +76,7 @@ class TestExtractAdditionalLCIs:
             
             # Check types
             assert isinstance(exchange["name"], str)
-            assert isinstance(exchange["reference product"], str)
+            assert isinstance(exchange["product"], str)
             assert isinstance(exchange["unit"], str)
             assert isinstance(exchange["amount"], (int, float))
             assert isinstance(exchange["location"], str)
