@@ -6,7 +6,7 @@ from typing import Dict
 # --- Energy densities expressed in kWh per unit ---
 ENERGY_DENSITIES_KWH: Dict[str, Dict[str, float]] = {
     "diesel": {
-        "liter": 9.8,       # kWh per liter
+        "liter": 9.8,             # kWh per liter
         "kilogram": 11.8          # kWh per kg
     },
     "electricity": {
@@ -25,9 +25,18 @@ class EnergyConversionError(Exception):
     pass
 
 
-def to_energy_kwh(carrier: str, unit: str, amount: float) -> float:
+def _to_energy_kwh(carrier: str, unit: str, amount: float) -> float:
     """
     Converts a carrier + unit + amount into energy (kWh).
+
+    Args:
+        carrier (str): The energy carrier (e.g., "diesel", "electricity").
+        unit (str): The unit of the carrier (e.g., "liter", "kilowatt hour").
+        amount (float): The amount of the carrier in the specified unit.
+    Returns:
+        float: The equivalent energy in kWh.
+    Raises:
+        EnergyConversionError: If the carrier/unit combination is unsupported.
     """
     try:
         density = ENERGY_DENSITIES_KWH[carrier][unit]
@@ -39,13 +48,22 @@ def to_energy_kwh(carrier: str, unit: str, amount: float) -> float:
     return amount * density
 
 
-def from_energy_kwh(
+def _from_energy_kwh(
     energy_kwh: float,
     target_carrier: str,
     target_unit: str
 ) -> float:
     """
     Converts energy (kWh) into a target carrier + unit.
+
+    Args:
+        energy_kwh (float): The amount of energy in kWh.
+        target_carrier (str): The target energy carrier (e.g., "diesel", "electricity").
+        target_unit (str): The target unit of the carrier (e.g., "liter", "kilowatt hour").
+    Returns:
+        float: The equivalent amount of the target carrier in the specified unit.
+    Raises:
+        EnergyConversionError: If the target carrier/unit combination is unsupported.
     """
     try:
         density = ENERGY_DENSITIES_KWH[target_carrier][target_unit]
@@ -67,14 +85,25 @@ def convert_energy(
 ) -> float:
     """
     High-level conversion function.
+
+    Args:
+        source_carrier (str): The source energy carrier.
+        source_unit (str): The unit of the source carrier.
+        source_amount (float): The amount of the source carrier.
+        target_carrier (str): The target energy carrier.
+        target_unit (str): The unit of the target carrier.
+    Returns:
+        float: The equivalent amount of the target carrier in the specified unit.
+    Raises:
+        EnergyConversionError: If any carrier/unit combination is unsupported.
     """
-    energy_kwh = to_energy_kwh(
+    energy_kwh = _to_energy_kwh(
         source_carrier,
         source_unit,
         source_amount
     )
 
-    return from_energy_kwh(
+    return _from_energy_kwh(
         energy_kwh,
         target_carrier,
         target_unit

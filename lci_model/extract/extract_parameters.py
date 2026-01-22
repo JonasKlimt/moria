@@ -3,6 +3,7 @@
 from typing import Dict
 import pandas as pd
 
+
 def extract_parameter_excel(filepath, sheet_name=0) -> Dict[str, Dict[str, float]]:
     """
     Convert an Excel table into a Python dictionary of scenarios.
@@ -18,6 +19,8 @@ def extract_parameter_excel(filepath, sheet_name=0) -> Dict[str, Dict[str, float
         pd.errors.EmptyDataError: If the Excel file is empty.
         ValueError: If there is an issue reading the Excel file.
     """
+    print(f"Extracting parameters from Excel file: {filepath} (sheet: {sheet_name})")
+    
     try:
         # Read Excel
         df = pd.read_excel(filepath, sheet_name=sheet_name)
@@ -33,11 +36,11 @@ def extract_parameter_excel(filepath, sheet_name=0) -> Dict[str, Dict[str, float
         return scenarios
     
     except FileNotFoundError as e:
-        print(f"File not found: {e}")
+        print(f"Excel parameter file not found: {e}")
         raise
     except pd.errors.EmptyDataError as e:
-        print(f"Excel file is empty: {e}")
+        print(f"Excel parameter file is empty: {e}")
         raise
     except ValueError as e:
-        print(f"Value error while reading Excel file: {e}")
+        print(f"Value error while reading Excel parameter file: {e}")
         raise
