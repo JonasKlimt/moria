@@ -7,7 +7,8 @@ from typing import Dict
 ENERGY_DENSITIES_KWH: Dict[str, Dict[str, float]] = {
     "diesel": {
         "liter": 9.8,             # kWh per liter
-        "kilogram": 11.8          # kWh per kg
+        "kilogram": 11.8,         # kWh per kg
+        "megajoule": 0.27778      # kWh per MJ
     },
     "electricity": {
         "kilowatt hour": 1.0
