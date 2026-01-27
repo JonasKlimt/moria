@@ -88,7 +88,10 @@ def apply_water_circularity(activity, exchange, activities, parameter_value, bg_
 @register_handler("mine electrification")
 def apply_mine_electrification(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
-    Reduces diesel consumption and adds equivalent in electricity.
+    Reduces diesel consumption and adds equivalent in electricity, based on 
+    Balboa-Espinoza, Victor, Juliana Segura-Salazar, Carlos Hunt, Douglas Aitken, and Levi Campos.
+    “Comparative Life Cycle Assessment of Battery-Electric and Diesel Underground Mining Trucks.”
+    Journal of Cleaner Production 425 (November 2023): 139056. https://doi.org/10.1016/j.jclepro.2023.139056.
 
     (...)
     Args:
@@ -102,15 +105,21 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
     adjusted_diesel = original_diesel_amount * (1 - parameter_value)
     exchange["amount"] = adjusted_diesel
     
-    # Calculate electricity needed to replace diesel
-    diesel_energy = original_diesel_amount * parameter_value  # Amount of diesel being replaced
-    electricity_additional = convert_energy(
-        source_carrier="diesel",
-        source_unit="liter",
-        source_amount=diesel_energy,
-        target_carrier="electricity",
-        target_unit="kilowatt hour"
-    )
+    # Amount of diesel being replaced
+    diesel_energy = original_diesel_amount * parameter_value
+    # Convert diesel to liters if necesasary
+    if exchange.get("unit") is not "liter": 
+        diesel_energy_liter = convert_energy( 
+            source_carrier="diesel",
+            source_unit=exchange.get("unit"),
+            source_amount=diesel_energy,
+            target_carrier="diesel",
+            target_unit="liter"
+        )
+
+    # Calculate electricity needed to replace diesel based on: Balboa-Espinoza, et al. (2023)
+    # 72 kWh/eff.h. of operation for electric truck vs 50 L/eff.h. of diesel truck
+    electricity_additional = diesel_energy_liter * 72/50
     
     # Find existing electricity exchange (prefer high voltage over medium voltage)
     exchanges = activity.get("exchanges", [])
@@ -142,15 +151,33 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
             amount=electricity_additional,
         )
 
+    # Add battery electric truck (as proxy) if dataset exists in background database and building machine was used in buring diesel exchange
+    if "building machine" in exchange.get("name", "").lower():
+        try: # only available in premise
+            add_exchange_from_background(
+                bg_db=bg_db,
+                activity=activity,
+                exchange=exchange,
+                product_names="heavy duty truck, battery electric, 60t gross weight, long haul",
+                amount= 1.34e-7 * 72/50 # from ecoinvent 3.12 building machine dataset per liter of diesel, adjusted for electricity use
+            )
+        except ValueError:
+            # Continue if battery electric truck exchange cannot be added
+            pass
+
 
 @register_handler("on-site renewable energy")
 def apply_on_site_renewable_energy(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
     Reduces grid electricity consumption by on-site renewable generation.
+    Renewable energy is assumed to be 50% solar and 50% wind.
+    Energy is stored in batteries, preferring LFP over NMC chemistries.
+    Battery capacity is calculated based on electricity consumption.
 
     (...)
     Args:
         parameter_value (float): Fraction of grid electricity to be replaced by on-site renewables (e.g., 0.3 for 30% replacement)
+
     """
     if exchange.get("type") != "technosphere":
         return
@@ -202,6 +229,88 @@ def apply_on_site_renewable_energy(activity, exchange, activities, parameter_val
     # Adjust only if the newly added battery exchange uses kilograms
     if battery_exchange and battery_exchange.get("unit") == "kilogram":
         adjust_battery_exchange_amount(battery_exchange, battery_capacity)
+
+
+@register_handler("electrification of equipment")
+def apply_electrification_of_equipment(activity, exchange, activities, parameter_value, bg_db) -> None:
+    """
+    Reduces diesel consumption for equipment in purification and refining stages
+    and adds equivalent in electricity.
+    Based on: Balboa-Espinoza, Victor, Juliana Segura-Salazar, Carlos Hunt, Douglas Aitken, and Levi Campos.
+    “Comparative Life Cycle Assessment of Battery-Electric and Diesel Underground Mining Trucks.”
+    Journal of Cleaner Production 425 (November 2023): 139056. https://doi.org/10.1016/j.jclepro.2023.139056.
+
+    (...)
+    Args:
+        parameter_value (float): Fraction of diesel to be replaced by electricity (e.g., 0.3 for 30% replacement)
+    """
+    if exchange.get("type") != "technosphere":
+        return
+    
+    # Calculate new exchange value for diesel
+    original_diesel_amount = exchange.get("amount", 0)
+    adjusted_diesel = original_diesel_amount * (1 - parameter_value)
+    exchange["amount"] = adjusted_diesel
+    
+    # Amount of diesel being replaced
+    diesel_energy = original_diesel_amount * parameter_value
+    # Convert diesel to liters if necesasary
+    if exchange.get("unit") is not "liter": 
+        diesel_energy_liter = convert_energy( 
+            source_carrier="diesel",
+            source_unit=exchange.get("unit"),
+            source_amount=diesel_energy,
+            target_carrier="diesel",
+            target_unit="liter"
+        )
+
+    # Calculate electricity needed to replace diesel based on: Balboa-Espinoza, et al. (2023)
+    # 72 kWh/eff.h. of operation for electric truck vs 50 L/eff.h. of diesel truck
+    electricity_additional = diesel_energy_liter * 72/50
+    
+    # Find existing electricity exchange (prefer high voltage over medium voltage)
+    exchanges = activity.get("exchanges", [])
+    electricity_exchange = None
+    # Prefer high voltage
+    for exch in exchanges:
+        if (exch.get("type") == "technosphere" and 
+            "high voltage" in exch.get("name", "").lower()):
+            electricity_exchange = exch
+            break
+    # Fallback to medium voltage
+    if not electricity_exchange:
+        for exch in exchanges:
+            if (exch.get("type") == "technosphere" and 
+                "medium voltage" in exch.get("name", "").lower()):
+                electricity_exchange = exch
+                break
+    
+    if electricity_exchange:
+        # Add to existing electricity exchange
+        electricity_exchange["amount"] = electricity_exchange.get("amount", 0) + electricity_additional
+    else:
+        # Create a new high voltage electricity exchange
+        add_exchange_from_background(
+            bg_db=bg_db,
+            activity=activity,
+            exchange=exchange,
+            product_names="electricity, high voltage",
+            amount=electricity_additional,
+        )
+
+    # Add battery electric truck (as proxy) if dataset exists in background database and building machine was used in buring diesel exchange
+    if "building machine" in exchange.get("name", "").lower():
+        try: # only available in premise
+            add_exchange_from_background(
+                bg_db=bg_db,
+                activity=activity,
+                exchange=exchange,
+                product_names="heavy duty truck, battery electric, 60t gross weight, long haul",
+                amount= 1.34e-7 * 72/50 # from ecoinvent 3.12 building machine dataset per liter of diesel, adjusted for electricity use
+            )
+        except ValueError:
+            # Continue if battery electric truck exchange cannot be added
+            pass
 
 
 @register_handler("bioleaching")
