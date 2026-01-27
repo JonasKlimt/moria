@@ -251,7 +251,31 @@ class TestApplyParameterMapping:
                         assert exchange["amount"] > original_values[key],  \
                             f"Flow '{exchange['name']}' should be increased (was {original_values[key]}, now {exchange['amount']})"
                         
+    
+    def test_on_site_renewable_energy_generation(self, setup_data):
+        """Test applying parameters with on-site renewable energy generation - renewable electricity exchanges should be added"""
+        data = setup_data("test on-site renewable energy")
+        result = data["result"]
 
+        # Check that renewable electricity exchanges are present
+        renewable_found = False
+        battery_found = False
+        for activity in result:
+            for exchange in activity.get("exchanges", []):
+                exchange_name = exchange.get("name", "").lower()
+                
+                if ("electricity production, photovoltaic" in exchange_name or
+                    "electricity production, wind" in exchange_name) and exchange.get("type") == "technosphere":
+                    renewable_found = True
+                    break
+                if "battery cell" in exchange_name and exchange.get("type") == "technosphere":
+                    battery_found = True
+                    break
+            if renewable_found and battery_found:
+                break
+        
+        assert renewable_found, "Renewable electricity exchanges should be added"
+        assert battery_found, "Battery capacity exchange should be added"
 
 
 

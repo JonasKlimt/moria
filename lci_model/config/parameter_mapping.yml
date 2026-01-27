@@ -59,6 +59,14 @@ parameters:
           "diesel",
         ]
 
+  on-site renewable energy:
+    flows:
+      - material: "all"
+        stage: ["mining", "concentration"]
+        name: [
+          "electricity",
+        ]
+
   bioleaching:
     flows:
       - material: "all"
