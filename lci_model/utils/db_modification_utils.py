@@ -6,6 +6,18 @@ import wurst as ws
 
 from lci_model.extract import extract_additional_lcis
 
+# Cache to avoid repeatedly scanning the background database for the same lookup
+_PROVIDER_CACHE = {}
+# Cache background database content as a list to prevent re-instantiation and full iteration
+_BG_DATASETS_CACHE = {}
+
+
+def _get_bg_datasets(bg_db: str):
+    """Return cached list of background datasets to avoid repeated Database iteration."""
+    if bg_db not in _BG_DATASETS_CACHE:
+        _BG_DATASETS_CACHE[bg_db] = list(bd.Database(bg_db))
+    return _BG_DATASETS_CACHE[bg_db]
+
 
 def add_exchange_to_activity(
     database: List[Dict],
@@ -68,24 +80,38 @@ def add_exchange_from_background(
     bg_db: str,
     activity: Dict,
     exchange: Dict,
-    product_name: str,
-    amount: float
+    product_names: str | List[str] | None = None,
+    producer_names: str | List[str] | None = None,
+    amount: float = 0,
+    provider_cache: Dict | None = None
 ) -> None:
-    """Add a technosphere exchange pointing to a market for the given product in the background DB.
+    """Add a technosphere exchange pointing to a market for the given product(s) or producer(s) in the background DB.
 
     Args:
         bg_db (str): The name of the background database.
         activity (Dict): The activity to add the exchange to.
         exchange (Dict): The exchange to which the new exchange is related.
-        product_name (str): The name of the product for the new exchange.
+        product_names (str | List[str] | None): The name(s) of the product(s) for the new exchange.
+        producer_names (str | List[str] | None): The name(s) of the producer activity(ies) for the new exchange.
         amount (float): The amount for the new exchange.
+        provider_cache (Dict | None): Optional cache to reuse provider lookups and avoid repeated DB scans.
     Returns:
-        None
+        Dict: The newly created exchange dictionary (also appended to the activity).
     Raises:
-        ValueError: If no provider is found for the given product in the background database.
+        ValueError: If no provider is found or if neither product_names nor producer_names is provided.
     """
+    
+    if not product_names and not producer_names:
+        raise ValueError("Either product_names or producer_names must be provided")
 
-    bg = bd.Database(bg_db)
+    cache = provider_cache if provider_cache is not None else _PROVIDER_CACHE
+    datasets = _get_bg_datasets(bg_db)
+    
+    # Convert single names to list for uniform handling
+    if isinstance(product_names, str):
+        product_names = [product_names]
+    if isinstance(producer_names, str):
+        producer_names = [producer_names]
 
     location_priority: List[str] = []
     act_loc = activity.get("location")
@@ -94,34 +120,83 @@ def add_exchange_from_background(
     exch_loc = exchange.get("location")
     if exch_loc:
         location_priority.append(exch_loc)
-    location_priority.extend(["GLO", "RoW"])
+    location_priority.extend(["World", "GLO", "RoW"])
+    # Deduplicate while preserving order to keep cache keys stable
+    seen = set()
+    location_priority = [loc for loc in location_priority if not (loc in seen or seen.add(loc))]
 
-    provider = None
+    cache_key = (
+        bg_db,
+        tuple(product_names) if product_names else None,
+        tuple(producer_names) if producer_names else None,
+        tuple(location_priority),
+    )
+
+    provider = cache.get(cache_key)
     
-    # First pass: try to find market datasets at any of the priority locations
-    for loc in location_priority:
-        for ds in bg:
-            if ds.get("reference product") == product_name and ds.get("location") == loc:
-                if "market" in ds.get("name", "").lower():
-                    provider = ds
+    # Try product names first
+    if product_names:
+        for product_name in product_names:
+            # First pass: try to find market datasets at any of the priority locations
+            for loc in location_priority:
+                if provider:
                     break
-        if provider:
-            break
+                for ds in datasets:
+                    if ds.get("reference product") == product_name and ds.get("location") == loc:
+                        if "market" in ds.get("name", "").lower():
+                            provider = ds
+                            break
+            
+            # Second pass: if no market found, accept any provider at priority locations
+            if not provider:
+                for loc in location_priority:
+                    if provider:
+                        break
+                    for ds in datasets:
+                        if ds.get("reference product") == product_name and ds.get("location") == loc:
+                            provider = ds
+                            break
+
+            if provider:
+                break
     
-    # Second pass: if no market found, accept any provider at priority locations
-    if not provider:
-        for loc in location_priority:
-            for ds in bg:
-                if ds.get("reference product") == product_name and ds.get("location") == loc:
-                    provider = ds
+    # Try producer names if no product found
+    if not provider and producer_names:
+        for producer_name in producer_names:
+            # First pass: try to find market datasets at any of the priority locations
+            for loc in location_priority:
+                if provider:
                     break
+                for ds in datasets:
+                    if producer_name in ds.get("name", "") and ds.get("location") == loc:
+                        if "market" in ds.get("name", "").lower():
+                            provider = ds
+                            break
+            
+            # Second pass: if no market found, accept any provider at priority locations
+            if not provider:
+                for loc in location_priority:
+                    if provider:
+                        break
+                    for ds in datasets:
+                        if producer_name in ds.get("name", "") and ds.get("location") == loc:
+                            provider = ds
+                            break
+            
             if provider:
                 break
 
     if provider is None:
+        search_info = []
+        if product_names:
+            search_info.append(f"products: {product_names}")
+        if producer_names:
+            search_info.append(f"producers: {producer_names}")
         raise ValueError(
-            f"No provider found in background DB '{bg_db}' for product '{product_name}'"
+            f"No provider found in background DB '{bg_db}' for any of the {', '.join(search_info)}"
         )
+
+    cache.setdefault(cache_key, provider)
 
     new_exchange = {
         "name": provider.get("name"),
@@ -135,4 +210,6 @@ def add_exchange_from_background(
     }
 
     activity.setdefault("exchanges", []).append(new_exchange)
+
+    return new_exchange
 
