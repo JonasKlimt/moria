@@ -24,6 +24,11 @@ from ..utils.db_modification_utils import (
 )
 from ..utils.energy_conversion_utils import convert_energy
 from ..utils.reductant_conversion_utils import convert_reductant
+from ..utils.renewables_utils import (
+    renewable_energy_production,
+    battery_capacity_required,
+    adjust_battery_exchange_amount,
+)
 
 
 # Dictionary to hold all parameter handlers, i.e., parameter names mapped to their functions
@@ -47,9 +52,7 @@ def apply_energy_efficiency(activity, exchange, activities, parameter_value, bg_
     if exchange.get("type") != "technosphere": # TODO: should this be specified in the parameter_mapping.yml?
         return
     
-    original_amount = exchange.get("amount", 0)
-    adjusted_amount = original_amount * (1 - parameter_value)
-    exchange["amount"] = adjusted_amount
+    exchange["amount"] = exchange.get("amount", 0) * (1 - parameter_value)
 
 
 @register_handler("material efficiency")
@@ -62,9 +65,7 @@ def apply_material_efficiency(activity, exchange, activities, parameter_value, b
     if exchange.get("type") != "technosphere":
         return
     
-    original_amount = exchange.get("amount", 0)
-    adjusted_amount = original_amount * (1 - parameter_value)
-    exchange["amount"] = adjusted_amount
+    exchange["amount"] = exchange.get("amount", 0) * (1 - parameter_value)
 
 
 @register_handler("water circularity")
@@ -137,9 +138,70 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
             bg_db=bg_db,
             activity=activity,
             exchange=exchange,
-            product_name="electricity, high voltage",
+            product_names="electricity, high voltage",
             amount=electricity_additional,
         )
+
+
+@register_handler("on-site renewable energy")
+def apply_on_site_renewable_energy(activity, exchange, activities, parameter_value, bg_db) -> None:
+    """
+    Reduces grid electricity consumption by on-site renewable generation.
+
+    (...)
+    Args:
+        parameter_value (float): Fraction of grid electricity to be replaced by on-site renewables (e.g., 0.3 for 30% replacement)
+    """
+    if exchange.get("type") != "technosphere":
+        return
+    
+    original_amount = exchange.get("amount", 0)
+    exchange["amount"] = original_amount * (1 - parameter_value)
+    adjusted_amount = original_amount * parameter_value
+
+    # Calculate renewable energy production required
+    renewable_energy_required = renewable_energy_production(
+        electricity_consumed_kwh=adjusted_amount
+    )
+    # Add renewable energy production as a new exchange, 50% solar, 50% wind
+    add_exchange_from_background(
+        bg_db=bg_db,
+        activity=activity,
+        exchange=exchange,
+        producer_names="electricity production, photovoltaic, 570kWp", # Add proper activity
+        amount=renewable_energy_required/2, 
+    )
+    add_exchange_from_background(
+        bg_db=bg_db,
+        activity=activity,
+        exchange=exchange,
+        producer_names="electricity production, wind, 1-3MW turbine, onshore",
+        amount=renewable_energy_required/2,
+    )
+
+    # Calculate battery capacity required
+    battery_capacity = battery_capacity_required(
+        electricity_consumed_kwh=adjusted_amount
+    )
+    # Add battery storage as a new exchange
+    battery_exchange = add_exchange_from_background(
+        bg_db=bg_db,
+        activity=activity,
+        exchange=exchange,
+        producer_names=[ # from premise
+                       "battery capacity, Li-ion, LFP, stationary",
+                       "battery capacity, Li-ion, NMC955, stationary",
+                       "battery capacity, Li-ion, NMC811, stationary",
+                       # from ecoinvent
+                       "battery cell, Li-ion, LFP",
+                       "battery cell, Li-ion, NMC811",
+                       ],
+        amount=battery_capacity,
+    )
+
+    # Adjust only if the newly added battery exchange uses kilograms
+    if battery_exchange and battery_exchange.get("unit") == "kilogram":
+        adjust_battery_exchange_amount(battery_exchange, battery_capacity)
 
 
 @register_handler("bioleaching")
@@ -201,7 +263,7 @@ def apply_reductant_substitution(activity, exchange, activities, parameter_value
         bg_db=bg_db,
         activity=activity,
         exchange=exchange,
-        product_name="hydrogen, gaseous, low pressure",
+        product_names="hydrogen, gaseous, low pressure",
         amount=hydrogen_amount,
     )
 

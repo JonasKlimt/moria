@@ -81,6 +81,12 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, float],
         if param_value is None or param_value == 0:
             continue
         
+        # Take snapshot of all activity exchanges at the START of this parameter
+        # This ensures the parameter only processes exchanges that existed before it started
+        activity_exchanges_snapshot = {}
+        for act_idx, act in enumerate(activities):
+            activity_exchanges_snapshot[act_idx] = list(act.get("exchanges", []))
+        
         # Track exchanges already modified for this parameter to avoid duplicate modifications
         modified_exchanges = set()
         
@@ -128,8 +134,11 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, float],
                             if not _matches_stage(activity_name, stage_name, stage_aliases):
                                 continue
                         
+                            # Use the snapshot taken at parameter start
+                            exchanges_snapshot = activity_exchanges_snapshot[activity_idx]
+                            
                             # Check exchanges in this activity
-                            for exchange_idx, exchange in enumerate(activity.get("exchanges", [])):
+                            for exchange_idx, exchange in enumerate(exchanges_snapshot):
                                 exchange_name = exchange.get("name", "").lower()
                                 
                                 # Skip if already modified for this parameter
