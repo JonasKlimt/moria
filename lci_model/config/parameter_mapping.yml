@@ -67,6 +67,14 @@ parameters:
           "electricity",
         ]
 
+  electrification of equipment:
+    flows:
+      - material: "all"
+        stage: ["purification", "refining"]
+        name: [
+          "diesel"
+        ]
+
   bioleaching:
     flows:
       - material: "all"
