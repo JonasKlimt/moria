@@ -4,6 +4,7 @@ from typing import Dict
 
 
 # --- Energy densities expressed in kWh per unit ---
+# TODO: double check and add references, especially for MJ
 ENERGY_DENSITIES_KWH: Dict[str, Dict[str, float]] = {
     "diesel": {
         "liter": 9.8,             # kWh per liter
@@ -11,13 +12,29 @@ ENERGY_DENSITIES_KWH: Dict[str, Dict[str, float]] = {
         "megajoule": 0.27778      # kWh per MJ
     },
     "electricity": {
-        "kilowatt hour": 1.0
+        "kilowatt hour": 1.0,
+        "megajoule": 0.27778      # kWh per MJ
     },
     "hydrogen": {
         "kilogram": 33.33         # kWh per kg (LHV)
     },
     "coal": {
-        "kilogram": 7.0           # kWh per kg (typical bituminous coal)
+        "kilogram": 7.0,          # kWh per kg (typical bituminous coal)
+        "megajoule": 0.19444      # kWh per MJ
+    },
+    "liquified petroleum gas": {
+        "liter": 6.9,             # kWh per liter
+        "kilogram": 12.8,         # kWh per kg
+        "megajoule": 0.27778      # kWh per MJ
+    },
+    "light fuel oil": {
+        "liter": 10.0,            # kWh per liter
+        "kilogram": 11.5,         # kWh per kg
+        "megajoule": 0.27778      # kWh per MJ
+    },
+    "natural gas": {
+        "cubic meter": 10.5,      # kWh per cubic meter
+        "megajoule": 0.27778      # kWh per MJ
     }
 }
 
