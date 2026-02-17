@@ -263,13 +263,20 @@ class TestApplyParameterMapping:
         for activity in result:
             for exchange in activity.get("exchanges", []):
                 exchange_name = exchange.get("name", "").lower()
-                
-                if ("electricity production, photovoltaic" in exchange_name or
-                    "electricity production, wind" in exchange_name) and exchange.get("type") == "technosphere":
+
+                is_renewable_electricity = (
+                    "electricity production, wind" in exchange_name
+                    or "electricity production, photovoltaic" in exchange_name
+                )
+                is_battery_exchange = (
+                    "battery cell" in exchange_name
+                )
+
+                if is_renewable_electricity and exchange.get("type") == "technosphere":
                     renewable_found = True
-                    break
-                if "battery cell" in exchange_name and exchange.get("type") == "technosphere":
+                if is_battery_exchange and exchange.get("type") == "technosphere":
                     battery_found = True
+                if renewable_found and battery_found:
                     break
             if renewable_found and battery_found:
                 break
@@ -277,8 +284,35 @@ class TestApplyParameterMapping:
         assert renewable_found, "Renewable electricity exchanges should be added"
         assert battery_found, "Battery capacity exchange should be added"
 
+    
+    def test_thermal_process_electrification(self, setup_data):
+        """Test applying parameters with thermal process electrification - heat/fuel exchanges should decrease, electricity should increase"""
+        data = setup_data("test thermal process electrification")
+        result = data["result"]
+        original_values = data["original_values"]
 
+        # Check that heat/fuel exchanges are reduced and electricity is increased
+        heat_fuel_found = False
+        electricity_found = False
 
+        for i, activity in enumerate(result):
+            for j, exchange in enumerate(activity.get("exchanges", [])):
+                exchange_name = exchange.get("name", "").lower()
+                key = (i, j, exchange.get("name"))
+
+                if ("light fuel oil" in exchange_name or "liquefied petroleum gas" in exchange_name) and exchange.get("type") == "technosphere":
+                    if key in original_values:
+                        assert exchange["amount"] < original_values[key],  \
+                            f"Flow '{exchange['name']}' should be reduced (was {original_values[key]}, now {exchange['amount']})"
+                    heat_fuel_found = True
+                elif "electricity" in exchange_name and exchange.get("type") == "technosphere":
+                    if key in original_values:
+                        assert exchange["amount"] > original_values[key],  \
+                            f"Flow '{exchange['name']}' should be increased (was {original_values[key]}, now {exchange['amount']})"
+                    electricity_found = True
+
+        assert heat_fuel_found, "Heat/fuel exchanges should be reduced"
+        assert electricity_found, "Electricity exchanges should be increased"
 
 
     # def test_new_scenario(self, setup_data):

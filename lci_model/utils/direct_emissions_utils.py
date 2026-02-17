@@ -18,7 +18,7 @@ FUEL_EMISSION_FACTORS: Dict[str, Dict[str, float | str]] = {
         "methane, fossil": 0.001,
         "dinitrogen monoxide": 0.0001,
     },
-	"liquified petroleum gas": {
+	"liquefied petroleum gas": {
         "carbon dioxide, fossil": 63.1,
         "methane, fossil": 0.001,
         "dinitrogen monoxide": 0.0001,
