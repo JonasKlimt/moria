@@ -323,21 +323,35 @@ def apply_thermal_process_electrification(activity, exchange, activities, parame
     original_heat_amount = exchange.get("amount", 0)
     adjusted_heat = original_heat_amount * (1 - parameter_value)
     exchange["amount"] = adjusted_heat
+
+    source_product = (exchange.get("product") or exchange.get("reference product") or "").lower()
     
     # If the exchange is not already heat, calculate the heat energy by applying the fuel boiler efficiency
-    if "heat" not in exchange.get("reference product", "").lower():
-        original_heat_amount = exchange.get("amount", 0) * fuel_heat_efficiency
+    heat_amount = original_heat_amount
+    if "heat" not in source_product:
+        heat_amount = original_heat_amount * fuel_heat_efficiency
     # Calculate the amount of heat energy to be replaced by electricity
-    heat_energy = (original_heat_amount * parameter_value) / electric_heat_efficiency
+    heat_energy = (heat_amount * parameter_value) / electric_heat_efficiency
     # Convert heat to kWh if necessary
-    if exchange.get("unit") != "kilowatt hour": 
-        heat_energy_kwh = convert_energy( 
-            source_carrier="heat",
-            source_unit=exchange.get("unit"),
-            source_amount=heat_energy,
-            target_carrier="electricity",
-            target_unit="kilowatt hour"
-        )
+    if exchange.get("unit") != "kilowatt hour":
+        # If the exchange is not heat but fuel, we can assume the reference product (fuel) is the energy carrier and convert directly to kWh.
+        if "heat" not in source_product:
+            heat_energy_kwh = convert_energy( 
+                source_carrier=source_product,
+                source_unit=exchange.get("unit"),
+                source_amount=heat_energy,
+                target_carrier="electricity",
+                target_unit="kilowatt hour"
+            )
+        # If the exchange is already heat, we can convert from megajoule to kilowatt (the energy carrier does not play a role here (electricty given as a placeholder).
+        else:
+            heat_energy_kwh = convert_energy( 
+                source_carrier="electricity",
+                source_unit=exchange.get("unit"),
+                source_amount=heat_energy,
+                target_carrier="electricity",
+                target_unit="kilowatt hour"
+            )
     
     # Find existing electricity exchange (prefer high voltage > medium voltage > low voltage)
     electricity_exchange = find_electricity_exchange(activity)
@@ -359,7 +373,7 @@ def apply_thermal_process_electrification(activity, exchange, activities, parame
     if exchange.get("unit") == "kilogram" and activity.get("exchanges", []):
         reduce_environmental_exchanges(
             activity=activity,
-            fuel=exchange.get("reference product", "").lower(),
+            fuel=source_product,
             amount=heat_energy_kwh,
             unit=exchange.get("unit"),
         )
