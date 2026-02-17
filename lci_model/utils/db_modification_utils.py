@@ -213,3 +213,29 @@ def add_exchange_from_background(
 
     return new_exchange
 
+
+def find_electricity_exchange(activity: Dict) -> Dict | None:
+    """Find an existing electricity exchange in an activity by voltage priority.
+
+    Priority order: high voltage > medium voltage > low voltage.
+
+    Args:
+        activity (Dict): Activity dict containing exchanges.
+
+    Returns:
+        Dict | None: The matching exchange or None if not found.
+    """
+    exchanges = activity.get("exchanges", [])
+
+    def _find_by_voltage(voltage: str) -> Dict | None:
+        for exch in exchanges:
+            if exch.get("type") == "technosphere" and voltage in exch.get("name", "").lower():
+                return exch
+        return None
+
+    return (
+        _find_by_voltage("high voltage")
+        or _find_by_voltage("medium voltage")
+        or _find_by_voltage("low voltage")
+    )
+
