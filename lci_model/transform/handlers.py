@@ -16,11 +16,15 @@ The following arguments are passed to each handler function:
     
     The parameter_value is described in each function's docstring.
     Other arguments are standard for all handler functions.
+
+All references mentioned thoruhgout the script are listed in the documentation (see docs/source/references.rst).
 """
 
+from lci_model.utils.direct_emissions_utils import reduce_environmental_exchanges
 from ..utils.db_modification_utils import (
     add_exchange_to_activity,
-    add_exchange_from_background
+    add_exchange_from_background,
+    find_electricity_exchange
 )
 from ..utils.energy_conversion_utils import convert_energy
 from ..utils.reductant_conversion_utils import convert_reductant
@@ -88,10 +92,8 @@ def apply_water_circularity(activity, exchange, activities, parameter_value, bg_
 @register_handler("mine electrification")
 def apply_mine_electrification(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
-    Reduces diesel consumption and adds equivalent in electricity, based on 
-    Balboa-Espinoza, Victor, Juliana Segura-Salazar, Carlos Hunt, Douglas Aitken, and Levi Campos.
-    “Comparative Life Cycle Assessment of Battery-Electric and Diesel Underground Mining Trucks.”
-    Journal of Cleaner Production 425 (November 2023): 139056. https://doi.org/10.1016/j.jclepro.2023.139056.
+    Reduces diesel consumption and adds equivalent in electricity.
+    Based on Balboa-Espinoza et al. (2023).
 
     (...)
     Args:
@@ -121,22 +123,8 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
     # 72 kWh/eff.h. of operation for electric truck vs 50 L/eff.h. of diesel truck
     electricity_additional = diesel_energy_liter * 72/50
     
-    # Find existing electricity exchange (prefer high voltage over medium voltage)
-    exchanges = activity.get("exchanges", [])
-    electricity_exchange = None
-    # Prefer high voltage
-    for exch in exchanges:
-        if (exch.get("type") == "technosphere" and 
-            "high voltage" in exch.get("name", "").lower()):
-            electricity_exchange = exch
-            break
-    # Fallback to medium voltage
-    if not electricity_exchange:
-        for exch in exchanges:
-            if (exch.get("type") == "technosphere" and 
-                "medium voltage" in exch.get("name", "").lower()):
-                electricity_exchange = exch
-                break
+    # Find existing electricity exchange (prefer high voltage > medium voltage > low voltage)
+    electricity_exchange = find_electricity_exchange(activity)
     
     if electricity_exchange:
         # Add to existing electricity exchange
@@ -164,6 +152,15 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
         except ValueError:
             # Continue if battery electric truck exchange cannot be added
             pass
+
+    # Reduce biosphere exchanges (i.e., emissions) if diesel exchange is given in weight not energy units, and if the activity has biosphere exchanges to reduce
+    if exchange.get("unit") == "kilogram" and activity.get("exchanges", []):
+        reduce_environmental_exchanges(
+            activity=activity,
+            fuel="diesel",
+            amount=diesel_energy,
+            unit=exchange.get("unit"),
+        )
 
 
 @register_handler("on-site renewable energy")
@@ -234,11 +231,8 @@ def apply_on_site_renewable_energy(activity, exchange, activities, parameter_val
 @register_handler("electrification of equipment")
 def apply_electrification_of_equipment(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
-    Reduces diesel consumption for equipment in purification and refining stages
-    and adds equivalent in electricity.
-    Based on: Balboa-Espinoza, Victor, Juliana Segura-Salazar, Carlos Hunt, Douglas Aitken, and Levi Campos.
-    “Comparative Life Cycle Assessment of Battery-Electric and Diesel Underground Mining Trucks.”
-    Journal of Cleaner Production 425 (November 2023): 139056. https://doi.org/10.1016/j.jclepro.2023.139056.
+    Reduces diesel consumption for equipment in purification and refining stages and adds equivalent in electricity.
+    Based on Balboa-Espinoza et al. (2023) for trucks, and assumed to be similar for other equipment in the absence of specific data.
 
     (...)
     Args:
@@ -268,22 +262,8 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
     # 72 kWh/eff.h. of operation for electric truck vs 50 L/eff.h. of diesel truck
     electricity_additional = diesel_energy_liter * 72/50
     
-    # Find existing electricity exchange (prefer high voltage over medium voltage)
-    exchanges = activity.get("exchanges", [])
-    electricity_exchange = None
-    # Prefer high voltage
-    for exch in exchanges:
-        if (exch.get("type") == "technosphere" and 
-            "high voltage" in exch.get("name", "").lower()):
-            electricity_exchange = exch
-            break
-    # Fallback to medium voltage
-    if not electricity_exchange:
-        for exch in exchanges:
-            if (exch.get("type") == "technosphere" and 
-                "medium voltage" in exch.get("name", "").lower()):
-                electricity_exchange = exch
-                break
+    # Find existing electricity exchange (prefer high voltage > medium voltage > low voltage)
+    electricity_exchange = find_electricity_exchange(activity)
     
     if electricity_exchange:
         # Add to existing electricity exchange
@@ -311,6 +291,78 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
         except ValueError:
             # Continue if battery electric truck exchange cannot be added
             pass
+
+    # Reduce biosphere exchanges (i.e., emissions) if diesel exchange is given in weight not energy units, and if the activity has biosphere exchanges to reduce
+    if exchange.get("unit") == "kilogram" and activity.get("exchanges", []):
+        reduce_environmental_exchanges(
+            activity=activity,
+            fuel="diesel",
+            amount=diesel_energy,
+            unit=exchange.get("unit"),
+        )
+
+
+@register_handler("thermal process electrification")
+def apply_thermal_process_electrification(activity, exchange, activities, parameter_value, bg_db) -> None:
+    """
+    Applies thermal process electrification parameter to an activity by replacing heat with electricity.
+    This applies to fuel boilers being subsituted by electric boilers (99% efficiency) and furnace start-up or auxiliar heat processes
+    powered by LPG/LFO substituted by electric resistance furnaces (99% efficiency) (Frauenhofer ISI, 2024).
+
+    (...)
+    Args:
+        parameter_value (float): Fraction of heat to be replaced by electricity (e.g., 0.3 for 30% replacement)
+    """
+    electric_heat_efficiency = 0.99 # electric boilers and resistance furnaces are assumed to be 99% efficient (Frauenhofer ISI, 2024)
+    fuel_heat_efficiency = 0.82 # fuel boilers are assumed to be 82% efficient (Schoeneberger et al., 2022)
+    
+    if exchange.get("type") != "technosphere":
+        return
+    
+    # Calculate new exchange value for heat
+    original_heat_amount = exchange.get("amount", 0)
+    adjusted_heat = original_heat_amount * (1 - parameter_value)
+    exchange["amount"] = adjusted_heat
+    
+    # If the exchange is not already heat, calculate the heat energy by applying the fuel boiler efficiency
+    if "heat" not in exchange.get("reference product", "").lower():
+        original_heat_amount = exchange.get("amount", 0) * fuel_heat_efficiency
+    # Calculate the amount of heat energy to be replaced by electricity
+    heat_energy = (original_heat_amount * parameter_value) / electric_heat_efficiency
+    # Convert heat to kWh if necessary
+    if exchange.get("unit") != "kilowatt hour": 
+        heat_energy_kwh = convert_energy( 
+            source_carrier="heat",
+            source_unit=exchange.get("unit"),
+            source_amount=heat_energy,
+            target_carrier="electricity",
+            target_unit="kilowatt hour"
+        )
+    
+    # Find existing electricity exchange (prefer high voltage > medium voltage > low voltage)
+    electricity_exchange = find_electricity_exchange(activity)
+    
+    if electricity_exchange:
+        # Add to existing electricity exchange
+        electricity_exchange["amount"] = electricity_exchange.get("amount", 0) + heat_energy_kwh
+    else:
+        # Create a new high voltage electricity exchange
+        add_exchange_from_background(
+            bg_db=bg_db,
+            activity=activity,
+            exchange=exchange,
+            product_names="electricity, high voltage",
+            amount=heat_energy_kwh,
+        )
+
+    # Reduce biosphere exchanges (i.e., emissions) if heat source exchange is given in weight not energy units, and if the activity has biosphere exchanges to reduce
+    if exchange.get("unit") == "kilogram" and activity.get("exchanges", []):
+        reduce_environmental_exchanges(
+            activity=activity,
+            fuel=exchange.get("reference product", "").lower(),
+            amount=heat_energy_kwh,
+            unit=exchange.get("unit"),
+        )
 
 
 @register_handler("bioleaching")

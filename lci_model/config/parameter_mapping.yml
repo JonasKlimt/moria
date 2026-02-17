@@ -75,6 +75,15 @@ parameters:
           "diesel"
         ]
 
+  thermal process electrification:
+    flows:
+      - material: "all"
+        stage: "all"
+        name: [
+          "light fuel oil",
+          "liquefied petroleum gas"
+        ]
+
   bioleaching:
     flows:
       - material: "all"
