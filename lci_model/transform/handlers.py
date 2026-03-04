@@ -20,6 +20,9 @@ The following arguments are passed to each handler function:
 All references mentioned thoruhgout the script are listed in the documentation (see docs/source/references.rst).
 """
 
+from pathlib import Path
+from functools import lru_cache
+
 from lci_model.utils.direct_emissions_utils import reduce_environmental_exchanges
 from ..utils.db_modification_utils import (
     add_exchange_to_activity,
@@ -27,12 +30,26 @@ from ..utils.db_modification_utils import (
     find_electricity_exchange
 )
 from ..utils.energy_conversion_utils import convert_energy
+from ..utils.load_utils import load_yaml
 from ..utils.reductant_conversion_utils import convert_reductant
 from ..utils.renewables_utils import (
     renewable_energy_production,
     battery_capacity_required,
     adjust_battery_exchange_amount,
 )
+
+# Function to retrieve model variables from the YAML configuration file
+@lru_cache(maxsize=None) # to reduce repeated file reads, we can cache the model variables loaded from the YAML file
+def model_var(key: str) -> float:
+    model_variables_path = Path(__file__).resolve().parents[1] / "config" / "model_variables.yml"
+    config = load_yaml(str(model_variables_path)) or {}
+    model_variables = config.get("model", {})
+    if key not in model_variables:
+        raise KeyError(f"Missing model variable '{key}' in model_variables.yml")
+    baseline = model_variables[key].get("baseline")
+    if baseline is None:
+        raise ValueError(f"Missing baseline for model variable '{key}' in model_variables.yml")
+    return baseline
 
 
 # Dictionary to hold all parameter handlers, i.e., parameter names mapped to their functions
@@ -75,6 +92,7 @@ def apply_material_efficiency(activity, exchange, activities, parameter_value, b
 @register_handler("water circularity")
 def apply_water_circularity(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
+    # TODO: should come with increase E demand for water treatment
     (...)
     Args:
         parameter_value (float): Fractional reduction in water use (e.g., 0.2 for 20% reduction)
@@ -93,7 +111,6 @@ def apply_water_circularity(activity, exchange, activities, parameter_value, bg_
 def apply_mine_electrification(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
     Reduces diesel consumption and adds equivalent in electricity.
-    Based on Balboa-Espinoza et al. (2023).
 
     (...)
     Args:
@@ -119,9 +136,8 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
             target_unit="liter"
         )
 
-    # Calculate electricity needed to replace diesel based on: Balboa-Espinoza, et al. (2023)
-    # 72 kWh/eff.h. of operation for electric truck vs 50 L/eff.h. of diesel truck
-    electricity_additional = diesel_energy_liter * 72/50
+    # Calculate electricity needed to replace diesel
+    electricity_additional = diesel_energy_liter * model_var("MINING_TRUCKS_DIESEL_TO_ELECTRICITY")
     
     # Find existing electricity exchange (prefer high voltage > medium voltage > low voltage)
     electricity_exchange = find_electricity_exchange(activity)
@@ -147,7 +163,7 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
                 activity=activity,
                 exchange=exchange,
                 product_names="heavy duty truck, battery electric, 60t gross weight, long haul",
-                amount= 1.34e-7 * 72/50 # from ecoinvent 3.12 building machine dataset per liter of diesel, adjusted for electricity use
+                amount=1.34e-7 * model_var("MINING_TRUCKS_DIESEL_TO_ELECTRICITY") # from ecoinvent 3.12 building machine dataset per liter of diesel, adjusted for electricity use # TODO get rid of hardcoding
             )
         except ValueError:
             # Continue if battery electric truck exchange cannot be added
@@ -212,7 +228,7 @@ def apply_on_site_renewable_energy(activity, exchange, activities, parameter_val
         bg_db=bg_db,
         activity=activity,
         exchange=exchange,
-        producer_names=[ # from premise
+        producer_names=[ # from premise # TODO: not really necessary? LFP will always be available in bg db
                        "battery capacity, Li-ion, LFP, stationary",
                        "battery capacity, Li-ion, NMC955, stationary",
                        "battery capacity, Li-ion, NMC811, stationary",
@@ -232,7 +248,7 @@ def apply_on_site_renewable_energy(activity, exchange, activities, parameter_val
 def apply_electrification_of_equipment(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
     Reduces diesel consumption for equipment in purification and refining stages and adds equivalent in electricity.
-    Based on Balboa-Espinoza et al. (2023) for trucks, and assumed to be similar for other equipment in the absence of specific data.
+    Mining truck diesel to electricity conversion factor is assumed to be similar for other equipment in the absence of specific data.
 
     (...)
     Args:
@@ -258,9 +274,8 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
             target_unit="liter"
         )
 
-    # Calculate electricity needed to replace diesel based on: Balboa-Espinoza, et al. (2023)
-    # 72 kWh/eff.h. of operation for electric truck vs 50 L/eff.h. of diesel truck
-    electricity_additional = diesel_energy_liter * 72/50
+    # Calculate electricity needed to replace diesel
+    electricity_additional = diesel_energy_liter * model_var("MINING_TRUCKS_DIESEL_TO_ELECTRICITY")
     
     # Find existing electricity exchange (prefer high voltage > medium voltage > low voltage)
     electricity_exchange = find_electricity_exchange(activity)
@@ -286,7 +301,7 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
                 activity=activity,
                 exchange=exchange,
                 product_names="heavy duty truck, battery electric, 60t gross weight, long haul",
-                amount= 1.34e-7 * 72/50 # from ecoinvent 3.12 building machine dataset per liter of diesel, adjusted for electricity use
+                amount=1.34e-7 * model_var("MINING_TRUCKS_DIESEL_TO_ELECTRICITY") # from ecoinvent 3.12 building machine dataset per liter of diesel, adjusted for electricity use # TODO get rid of hardcoding
             )
         except ValueError:
             # Continue if battery electric truck exchange cannot be added
@@ -313,8 +328,8 @@ def apply_thermal_process_electrification(activity, exchange, activities, parame
     Args:
         parameter_value (float): Fraction of heat to be replaced by electricity (e.g., 0.3 for 30% replacement)
     """
-    electric_heat_efficiency = 0.99 # electric boilers and resistance furnaces are assumed to be 99% efficient (Frauenhofer ISI, 2024)
-    fuel_heat_efficiency = 0.82 # fuel boilers are assumed to be 82% efficient (Schoeneberger et al., 2022)
+    electric_heat_efficiency = model_var("ELECTRIC_HEAT_EFFICIENCY")
+    fuel_heat_efficiency = model_var("FUEL_HEAT_EFFICIENCY")
     
     if exchange.get("type") != "technosphere":
         return
