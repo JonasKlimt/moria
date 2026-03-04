@@ -1,0 +1,15 @@
+# Defines baseline values for all variables that are used in the model. #TODO: Values for sensitivity analysis can potentially be added?
+
+model: # TODO: add comments and implement into handlers.py
+
+  MINING_TRUCKS_DIESEL_TO_ELECTRICITY:
+    baseline: 1.44
+    comment: 72 kWh/eff.h. of operation for electric truck vs 50 L/eff.h. of diesel truck (Balboa-Espinoza et al., 2023).
+
+  ELECTRIC_HEAT_EFFICIENCY:
+    baseline: 0.99
+    comment: Electric boilers and resistance furnaces are assumed to be 99% efficient (Frauenhofer ISI, 2024).
+
+  FUEL_HEAT_EFFICIENCY:
+    baseline: 0.82
+    comment: Fuel boilers are assumed to be 82% efficient (Schoeneberger et al., 2022).
