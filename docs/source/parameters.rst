@@ -197,6 +197,27 @@ We assume here that thermal processes that can be fully electrified are boilers 
   - \"liquefied petroleum gas\"
 
 
+Tailings Management
+~~~~~~~~~~~~~~~~~~~
+
+**Handler:** ``apply_tailings_management()``
+
+Manages tailings by replacing them with backfilled material, reducing the volume of tailings that need to be stored or disposed of.
+We assume only backfilling as an alternative tailings management strategy as identified in KLimt et al., 2025 (see :doc:`references`).
+
+- **Parameter Value**: Fraction of tailings to be managed with backfilling
+- **Effect**: Reduces tailings exchange by multiplying by (1 - parameter_value), and adds equivalent of tailings managed by backfilling.
+
+- **Expected parameter name in parameter excels:** "tailings management"
+- **Applies to:**
+
+  - Mining and concentration stages
+  - All raw materials/minerals/metals
+
+- **Exchanges modified (if exchange name contains):**
+
+  - \"sulfidic tailings\"
+
 Bioleaching
 ~~~~~~~~~~~
 
