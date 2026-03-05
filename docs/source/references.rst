@@ -2,8 +2,6 @@ References
 ==========
 
 This page lists the bibliographic references used throughout the code and documentation.
-Use the author-year short form (e.g., “Balboa-Espinoza et al., 2023”) in code comments,
-docstrings, and docs.
 
 
 References
@@ -26,8 +24,13 @@ IPCC, 2006
     IPCC Guidlines for National Greenhouse Gas Inventories - Chapter 2. 2006.
     https://www.ipcc-nggip.iges.or.jp/public/2006gl/pdf/2_Volume2/V2_2_Ch2_Stationary_Combustion.pdf.
 
+Klimt et al., 2025
+    https://doi.org/10.21203/rs.3.rs-8222189/v1
+    # TODO: add full reference when published
+
 Schoeneberger et al., 2022
     Schoeneberger, Carrie, Jingyi Zhang, Colin McMillan, Jennifer B. Dunn, and Eric Masanet.
     “Electrification Potential of U.S. Industrial Boilers and Assessment of the GHG Emissions Impact.”
     Advances in Applied Energy 5 (February 2022): 100089.
     https://doi.org/10.1016/j.adapen.2022.100089.
+

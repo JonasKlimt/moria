@@ -100,4 +100,12 @@ parameters:
           "coke",
         ]
 
+  tailings management:
+    flows:
+      - material: "all"
+        stage: ["mining", "concentration"]
+        name: [
+          "sulfidic tailings",
+        ]
+
 
