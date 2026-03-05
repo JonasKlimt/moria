@@ -349,6 +349,39 @@ def apply_thermal_process_electrification(activity, exchange, activities, parame
         )
 
 
+@register_handler("tailings management")
+def apply_tailings_management(activity, exchange, activities, parameter_value, bg_db) -> None:
+    """
+    Applies tailings management parameter to an activity by changing the tailings management practice
+    from impoundment to backfilling. This only applies to sulfidic tailings.
+    # TODO: check if recycled water flows are considered? -> increased water circularity?
+
+    (...)
+    Args:
+        parameter_value (float): Fraction of tailings management pratices to be changed.
+    """
+    if exchange.get("type") != "technosphere":
+        return
+    
+    # Adjust tailings amount
+    original_tailings_amount = exchange.get("amount", 0)
+    adjusted_tailings = original_tailings_amount * (1 - parameter_value)
+    exchange["amount"] = adjusted_tailings
+
+    # Calculate new tailings amount to be managed with backfilling
+    backfilled_tailings = original_tailings_amount * parameter_value
+
+    # Add new tailings management exchange to the activity
+    add_exchange_to_activity(
+        database=activities,
+        activity=activity,
+        producer_activity_name="treatment of sulfidic tailings, generic, backfilling",
+        producer_reference_product="sulfidic tailings, generic",
+        producer_location="GLO",
+        amount=backfilled_tailings
+    )
+
+
 @register_handler("bioleaching")
 def apply_bioleaching(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
