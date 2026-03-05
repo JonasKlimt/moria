@@ -32,11 +32,7 @@ from ..utils.db_modification_utils import (
 from ..utils.energy_conversion_utils import convert_energy
 from ..utils.load_utils import load_yaml
 from ..utils.reductant_conversion_utils import convert_reductant
-from ..utils.renewables_utils import (
-    renewable_energy_production,
-    battery_capacity_required,
-    adjust_battery_exchange_amount,
-)
+
 
 # Function to retrieve model variables from the YAML configuration file
 @lru_cache(maxsize=None) # to reduce repeated file reads, we can cache the model variables loaded from the YAML file
@@ -290,9 +286,6 @@ def apply_thermal_process_electrification(activity, exchange, activities, parame
     Args:
         parameter_value (float): Fraction of heat to be replaced by electricity (e.g., 0.3 for 30% replacement)
     """
-    electric_heat_efficiency = model_var("ELECTRIC_HEAT_EFFICIENCY")
-    fuel_heat_efficiency = model_var("FUEL_HEAT_EFFICIENCY")
-    
     if exchange.get("type") != "technosphere":
         return
     
@@ -306,9 +299,9 @@ def apply_thermal_process_electrification(activity, exchange, activities, parame
     # If the exchange is not already heat, calculate the heat energy by applying the fuel boiler efficiency
     heat_amount = original_heat_amount
     if "heat" not in source_product:
-        heat_amount = original_heat_amount * fuel_heat_efficiency
+        heat_amount = original_heat_amount * model_var("FUEL_HEAT_EFFICIENCY")
     # Calculate the amount of heat energy to be replaced by electricity
-    heat_energy = (heat_amount * parameter_value) / electric_heat_efficiency
+    heat_energy = (heat_amount * parameter_value) / model_var("ELECTRIC_HEAT_EFFICIENCY")
     # Convert heat to kWh if necessary
     if exchange.get("unit") != "kilowatt hour":
         # If the exchange is not heat but fuel, we can assume the reference product (fuel) is the energy carrier and convert directly to kWh.
