@@ -253,36 +253,27 @@ class TestApplyParameterMapping:
                         
     
     def test_on_site_renewable_energy_generation(self, setup_data):
-        """Test applying parameters with on-site renewable energy generation - renewable electricity exchanges should be added"""
+        """Test applying parameters with on-site renewable energy generation."""
         data = setup_data("test on-site renewable energy")
         result = data["result"]
 
-        # Check that renewable electricity exchanges are present
-        renewable_found = False
-        battery_found = False
+        target_name = "electricity production, renewable energy system, on-site, with lfp battery storage"
+
+        matching_amounts = []
         for activity in result:
             for exchange in activity.get("exchanges", []):
                 exchange_name = exchange.get("name", "").lower()
+                if target_name in exchange_name and exchange.get("type") == "technosphere":
+                    matching_amounts.append(exchange.get("amount", 0))
 
-                is_renewable_electricity = (
-                    "electricity production, wind" in exchange_name
-                    or "electricity production, photovoltaic" in exchange_name
-                )
-                is_battery_exchange = (
-                    "battery cell" in exchange_name
-                )
-
-                if is_renewable_electricity and exchange.get("type") == "technosphere":
-                    renewable_found = True
-                if is_battery_exchange and exchange.get("type") == "technosphere":
-                    battery_found = True
-                if renewable_found and battery_found:
-                    break
-            if renewable_found and battery_found:
-                break
-        
-        assert renewable_found, "Renewable electricity exchanges should be added"
-        assert battery_found, "Battery capacity exchange should be added"
+        assert matching_amounts, (
+            "Expected additional inventory exchange "
+            "'electricity production, renewable energy system, on-site, with LFP battery storage' "
+            "to be added."
+        )
+        assert any(amount != 0 for amount in matching_amounts), (
+            "Expected at least one matching exchange amount to be non-zero."
+        )
 
     
     def test_thermal_process_electrification(self, setup_data):

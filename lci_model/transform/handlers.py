@@ -183,9 +183,6 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
 def apply_on_site_renewable_energy(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
     Reduces grid electricity consumption by on-site renewable generation.
-    Renewable energy is assumed to be 50% solar and 50% wind.
-    Energy is stored in batteries, preferring LFP over NMC chemistries.
-    Battery capacity is calculated based on electricity consumption.
 
     (...)
     Args:
@@ -199,49 +196,14 @@ def apply_on_site_renewable_energy(activity, exchange, activities, parameter_val
     exchange["amount"] = original_amount * (1 - parameter_value)
     adjusted_amount = original_amount * parameter_value
 
-    # Calculate renewable energy production required
-    renewable_energy_required = renewable_energy_production(
-        electricity_consumed_kwh=adjusted_amount
-    )
-    # Add renewable energy production as a new exchange, 50% solar, 50% wind
-    add_exchange_from_background(
-        bg_db=bg_db,
+    add_exchange_to_activity(
+        database=activities,
         activity=activity,
-        exchange=exchange,
-        producer_names="electricity production, photovoltaic, 570kWp", # Add proper activity
-        amount=renewable_energy_required/2, 
+        producer_activity_name="electricity production, renewable energy system, on-site, with LFP battery storage",
+        producer_reference_product="electricity, high voltage",
+        producer_location="GLO",
+        amount=adjusted_amount
     )
-    add_exchange_from_background(
-        bg_db=bg_db,
-        activity=activity,
-        exchange=exchange,
-        producer_names="electricity production, wind, 1-3MW turbine, onshore",
-        amount=renewable_energy_required/2,
-    )
-
-    # Calculate battery capacity required
-    battery_capacity = battery_capacity_required(
-        electricity_consumed_kwh=adjusted_amount
-    )
-    # Add battery storage as a new exchange
-    battery_exchange = add_exchange_from_background(
-        bg_db=bg_db,
-        activity=activity,
-        exchange=exchange,
-        producer_names=[ # from premise # TODO: not really necessary? LFP will always be available in bg db
-                       "battery capacity, Li-ion, LFP, stationary",
-                       "battery capacity, Li-ion, NMC955, stationary",
-                       "battery capacity, Li-ion, NMC811, stationary",
-                       # from ecoinvent
-                       "battery cell, Li-ion, LFP",
-                       "battery cell, Li-ion, NMC811",
-                       ],
-        amount=battery_capacity,
-    )
-
-    # Adjust only if the newly added battery exchange uses kilograms
-    if battery_exchange and battery_exchange.get("unit") == "kilogram":
-        adjust_battery_exchange_amount(battery_exchange, battery_capacity)
 
 
 @register_handler("electrification of equipment")
