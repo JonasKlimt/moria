@@ -2,7 +2,7 @@ References
 ==========
 
 This page lists the bibliographic references used throughout the code and documentation.
-
+# TODO: Bring references in same citation style.
 
 References
 ----------
@@ -12,6 +12,12 @@ Balboa-Espinoza et al., 2023
   "Comparative Life Cycle Assessment of Battery-Electric and Diesel Underground Mining Trucks."
   *Journal of Cleaner Production* 425 (November 2023): 139056.
   https://doi.org/10.1016/j.jclepro.2023.139056
+
+Calvo et al., 2016
+    Calvo, Guiomar, Gavin Mudd, Alicia Valero, and Antonio Valero.
+    “Decreasing Ore Grades in Global Metallic Mining: A Theoretical Issue or a Global Reality?”
+    Resources 5, no. 4 (2016): 4.
+    https://doi.org/10.3390/resources5040036.
 
 Frauenhofer ISI, 2024
     Fraunhofer ISI.
@@ -28,9 +34,41 @@ Klimt et al., 2025
     https://doi.org/10.21203/rs.3.rs-8222189/v1
     # TODO: add full reference when published
 
+Manjong et al., 2021
+    Manjong, Nelson Bunyui, Lorenzo Usai, Odne Stokke Burheim, and Anders Hammer Strømman.
+    “Life Cycle Modelling of Extraction and Processing of Battery Minerals—A Parametric Approach.”
+    Batteries 7, no. 3 (2021): 3.
+    https://doi.org/10.3390/batteries7030057.
+
+Norgate and Jahanshahi, 2006
+    Norgate, T. and S. Jahanshahi.
+    Energy and greenhouse gas implications of deteriorating quality ore reserves.
+    Melbourne, Australia: CSIRO Metals/Centre for Sustainable Resource Processing. 2006.
+
 Schoeneberger et al., 2022
     Schoeneberger, Carrie, Jingyi Zhang, Colin McMillan, Jennifer B. Dunn, and Eric Masanet.
     “Electrification Potential of U.S. Industrial Boilers and Assessment of the GHG Emissions Impact.”
     Advances in Applied Energy 5 (February 2022): 100089.
     https://doi.org/10.1016/j.adapen.2022.100089.
 
+Van der Voet et al., 2016
+    Van der Voet, Ester, Lauran Van Oers, Miranda Verboon, and Koen Kuipers.
+    “Environmental Implications of Future Demand Scenarios for Metals: Methodology and Application to the Case of Seven Major Metals.”
+    Journal of Industrial Ecology 23, no. 1 (2019): 141–55
+    https://doi.org/10.1111/jiec.12722.
+
+Valero and Valero, 2014
+    Valero, A.; Valero, A.
+    "The exergy replacement cost of Mineral Wealth. In Thanatia: The Destiny Of The Earth’s Mineral Resources—A Thermodynamic Cradle-to-Cradle Assessment."
+    World Scientific Publishing Co. Pte. Ltd.: Singapore, 2014; pp. 351–367
+    ISBN 9814273937.
+
+Valero et al., 2011
+    Valero, A.; Valero, A.; Domínguez, A.
+    "Trends of Exergy Costs and Ore Grade in Global Mining."
+    Society for Mining, Metallurgy & Exploration: Littleton, CO, USA, 2011.    
+
+Northey et al., 2014
+    Northey, S., S. Mohr, G. Mudd, Z. Weng, and D. Giurco. 2014.
+    Modelling future copper ore grade decline based on a detailed assessment of copper resources and mining.
+    Resources, Conservation and Recycling 83: 190–201.
