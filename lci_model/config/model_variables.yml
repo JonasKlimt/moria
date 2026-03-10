@@ -1,6 +1,7 @@
 # Defines baseline values for all variables that are used in the model. #TODO: Values for sensitivity analysis can potentially be added?
+# For full reference list, see docs/source/references.rst
 
-model: # TODO: add comments and implement into handlers.py
+model: # TODO: create a non-shared file that contains premise datapoints which can only be requested with ecoinvent license?
 
   MINING_TRUCKS_DIESEL_TO_ELECTRICITY:
     baseline: 1.44
@@ -13,3 +14,51 @@ model: # TODO: add comments and implement into handlers.py
   FUEL_HEAT_EFFICIENCY:
     baseline: 0.82
     comment: Fuel boilers are assumed to be 82% efficient (Schoeneberger et al., 2022).
+
+  COPPER_ORE_GRADE_ENERGY_RELATION:
+    baseline:
+      a: 15.63
+      b: -0.529
+    comment: "Based on E = 15.63 * G ^ (-0.529) with E (MJ/kg ore) and G (%) for the mining and concentration stages (from Van der Voet et al., 2016; based on Northey et al.,2014)"
+
+  NICKEL_SULFIDES_ORE_GRADE_ENERGY_RELATION:
+    baseline:
+      a: 20.0
+      b: -0.5
+    comment: "Based on E = 198.22 * G ^ (-0.406) with E (MJ/kg ore) and G (%) for the mining and concentration stages (from Van der Voet et al., 2016; based on Norgate and Jahanshahi, 2006)"
+
+  NICKEL_LATERITE_ORE_GRADE_ENERGY_RELATION:
+    baseline:
+      a: 30.0
+      b: -0.5
+    comment: "Based on with E = 194.9 * G ^ (-0.494) with E (MJ/kg ore) and G (%) for the mining and concentration stages (from Van der Voet et al., 2016; based on Norgate and Jahanshahi, 2006)"
+
+  LITHIUM_SPODUMENE_ORE_GRADE_ENERGY_RELATION:
+    baseline:
+      a: 3.58
+      b: -0.5
+    comment: "Based on E = 3.58 * G ^ (-0.5) with E (MJ/kg Li) and G (%) for the mining and concentration stages (from Manjong et al., 2021; based on Valero and Valero, 2014)"
+
+  LEAD_ORE_GRADE_ENERGY_RELATION:
+    baseline:
+      a: 75.42
+      b: -1.0
+    comment: "Based on E = 75.42 * G ^ (-1)  with E (MJ/kg ore) and G (%) for mining and concentration stages (from Van der Voet et al., 2016; based on Valero and Valero, 2014)"
+
+  ZINC_ORE_GRADE_ENERGY_RELATION:
+    baseline:
+      a: 47.15
+      b: -0.786
+    comment: "Based on E = 47.15 * G ^ (-0.786) with E (MJ/kg Zn) and G (%) for the mining and concentration stages (from Calvo et al., 2016)"
+
+  GOLD_ORE_GRADE_ENERGY_RELATION:
+    baseline:
+      a: 169.63
+      b: -0.275
+    comment: "Based on E = 169.63 * G ^ (-0.275) with E (MJ/kg Au) and G (%) for the mining, concentration and purification stages (from Calvo et al., 2016)"
+
+  MANGANESE_ORE_GRADE_ENERGY_RELATION:
+    baseline:
+      a: 143.7
+      b: -1.0
+    comment: "Based on E = 143.7 * G ^ (-1) with E (MJ/kg Mn) and G (%) for the mining and concentration stages (from Manjong et al., 2021; based on Valero et al., 2011)"

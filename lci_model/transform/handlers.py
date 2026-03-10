@@ -22,6 +22,7 @@ All references mentioned thoruhgout the script are listed in the documentation (
 
 from pathlib import Path
 from functools import lru_cache
+import inspect
 
 from lci_model.utils.direct_emissions_utils import reduce_environmental_exchanges
 from ..utils.db_modification_utils import (
@@ -31,21 +32,25 @@ from ..utils.db_modification_utils import (
 )
 from ..utils.energy_conversion_utils import convert_energy
 from ..utils.load_utils import load_yaml
+from ..utils.ore_grade_utils import calculate_ore_grade_scaling
 from ..utils.reductant_conversion_utils import convert_reductant
 
 
 # Function to retrieve model variables from the YAML configuration file
 @lru_cache(maxsize=None) # to reduce repeated file reads, we can cache the model variables loaded from the YAML file
-def model_var(key: str) -> float:
+def model_var(key: str) -> float | tuple[float, float]:
+    """Return model baseline value for key as float or (a, b) tuple when baseline is a mapping."""
     model_variables_path = Path(__file__).resolve().parents[1] / "config" / "model_variables.yml"
     config = load_yaml(str(model_variables_path)) or {}
     model_variables = config.get("model", {})
-    if key not in model_variables:
-        raise KeyError(f"Missing model variable '{key}' in model_variables.yml")
     baseline = model_variables[key].get("baseline")
-    if baseline is None:
-        raise ValueError(f"Missing baseline for model variable '{key}' in model_variables.yml")
-    return baseline
+
+    if isinstance(baseline, dict):
+        a = baseline.get("a")
+        b = baseline.get("b")
+        return float(a), float(b)
+    
+    return float(baseline)
 
 
 # Dictionary to hold all parameter handlers, i.e., parameter names mapped to their functions
@@ -54,9 +59,61 @@ PARAMETER_HANDLERS = {}
 # Decorator to register a parameter handler function. This adds the function to the PARAMETER_HANDLERS dictionary.
 def register_handler(parameter) -> 'function':
     def decorator(func):
-        PARAMETER_HANDLERS[parameter] = func
+        accepts_default = "parameter_default_value" in inspect.signature(func).parameters
+
+        def wrapper(activity, exchange, activities, parameter_value, bg_db, parameter_default_value=None):
+            if accepts_default:
+                return func(
+                    activity,
+                    exchange,
+                    activities,
+                    parameter_value,
+                    bg_db,
+                    parameter_default_value=parameter_default_value,
+                )
+            return func(activity, exchange, activities, parameter_value, bg_db)
+
+        PARAMETER_HANDLERS[parameter] = wrapper
         return func
     return decorator
+
+
+def _apply_ore_grade(exchange, parameter_value, parameter_default_value, ORE_GRADE_ENERGY_RELATION):
+    """
+    Scales exchanges based on ore grade energy relationship (energy = a * (ore grade ^ b)).
+    Exchanges are multiplied with the relative change in energy demand based on the absolute change of ore grade.
+
+    Args:
+        parameter_value (float): Scenario ore grade value.
+        parameter_default_value (float): Default ore grade value.
+    """
+    # Fetch ore grade to energy equation variables
+    a, b = model_var(ORE_GRADE_ENERGY_RELATION)
+
+    # Calculate exchange amount change based on ore grade change
+    relative_change = calculate_ore_grade_scaling(a, b, parameter_value, parameter_default_value)
+    exchange["amount"] = exchange.get("amount", 0) * relative_change
+
+def _register_ore_grade_handlers() -> None:
+    """Register ore-grade handlers from relation-key mapping to avoid repetitive boilerplate."""
+    relation_keys = {
+        "ore grade copper": "COPPER_ORE_GRADE_ENERGY_RELATION",
+        "ore grade nickel sulfides": "NICKEL_SULFIDES_ORE_GRADE_ENERGY_RELATION",
+        "ore grade nickel laterite": "NICKEL_LATERITE_ORE_GRADE_ENERGY_RELATION",
+        "ore grade lithium spodumene": "LITHIUM_SPODUMENE_ORE_GRADE_ENERGY_RELATION",
+        "ore grade lead": "LEAD_ORE_GRADE_ENERGY_RELATION",
+        "ore grade zinc": "ZINC_ORE_GRADE_ENERGY_RELATION",
+        "ore grade gold": "GOLD_ORE_GRADE_ENERGY_RELATION",
+        "ore grade manganese": "MANGANESE_ORE_GRADE_ENERGY_RELATION",
+    }
+
+    for parameter_name, relation_key in relation_keys.items():
+        @register_handler(parameter_name)
+        def _handler(activity, exchange,acivities, parameter_value, bg_db, parameter_default_value=None, _relation_key=relation_key) -> None:
+            _apply_ore_grade(exchange, parameter_value, parameter_default_value, _relation_key)
+
+
+_register_ore_grade_handlers()
 
 
 @register_handler("energy efficiency")
@@ -66,7 +123,7 @@ def apply_energy_efficiency(activity, exchange, activities, parameter_value, bg_
     Args:
         parameter_value (float): Fractional reduction in energy use (e.g., 0.2 for 20% reduction)
     """
-    if exchange.get("type") != "technosphere": # TODO: should this be specified in the parameter_mapping.yml?
+    if exchange.get("type") != "technosphere": # TODO: should this be specified in the parameter_mapping.yml? YES, minimize hardcoding.
         return
     
     exchange["amount"] = exchange.get("amount", 0) * (1 - parameter_value)
@@ -156,7 +213,7 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
             activity=activity,
             producer_activity_name="electricity, used in battery electric building machine",
             producer_reference_product="electricity, high voltage",
-            location="GLO",
+            producer_location="GLO",
             amount=electricity_additional,
         )
     else:
@@ -250,7 +307,7 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
             activity=activity,
             producer_activity_name="electricity, used in battery electric building machine",
             producer_reference_product="electricity, high voltage",
-            location="GLO",
+            producer_location="GLO",
             amount=electricity_additional,
         )
     else:
