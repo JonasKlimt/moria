@@ -18,6 +18,7 @@ The following arguments are passed to each handler function:
     Other arguments are standard for all handler functions.
 
 All references mentioned thoruhgout the script are listed in the documentation (see docs/source/references.rst).
+Parameters are grouped according to the classification in Klimt et al. (2026).
 """
 
 from pathlib import Path
@@ -78,6 +79,8 @@ def register_handler(parameter) -> 'function':
     return decorator
 
 
+############################################ Ore Grade ############################################
+
 def _apply_ore_grade(exchange, parameter_value, parameter_default_value, ORE_GRADE_ENERGY_RELATION):
     """
     Scales exchanges based on ore grade energy relationship (energy = a * (ore grade ^ b)).
@@ -98,7 +101,7 @@ def _register_ore_grade_handlers() -> None:
     """Register ore-grade handlers from relation-key mapping to avoid repetitive boilerplate."""
     relation_keys = {
         "ore grade copper": "COPPER_ORE_GRADE_ENERGY_RELATION",
-        "ore grade nickel sulfides": "NICKEL_SULFIDES_ORE_GRADE_ENERGY_RELATION",
+        "ore grade nickel sulfide": "NICKEL_SULFIDES_ORE_GRADE_ENERGY_RELATION",
         "ore grade nickel laterite": "NICKEL_LATERITE_ORE_GRADE_ENERGY_RELATION",
         "ore grade lithium spodumene": "LITHIUM_SPODUMENE_ORE_GRADE_ENERGY_RELATION",
         "ore grade lead": "LEAD_ORE_GRADE_ENERGY_RELATION",
@@ -116,49 +119,7 @@ def _register_ore_grade_handlers() -> None:
 _register_ore_grade_handlers()
 
 
-@register_handler("energy efficiency")
-def apply_energy_efficiency(activity, exchange, activities, parameter_value, bg_db) -> None:
-    """
-    (...)
-    Args:
-        parameter_value (float): Fractional reduction in energy use (e.g., 0.2 for 20% reduction)
-    """
-    if exchange.get("type") != "technosphere": # TODO: should this be specified in the parameter_mapping.yml? YES, minimize hardcoding.
-        return
-    
-    exchange["amount"] = exchange.get("amount", 0) * (1 - parameter_value)
-
-
-@register_handler("material efficiency")
-def apply_material_efficiency(activity, exchange, activities, parameter_value, bg_db) -> None:
-    """
-    (...)
-    Args:
-        parameter_value (float): Fractional reduction in material use (e.g., 0.2 for 20% reduction)
-    """
-    if exchange.get("type") != "technosphere":
-        return
-    
-    exchange["amount"] = exchange.get("amount", 0) * (1 - parameter_value)
-
-
-@register_handler("water circularity")
-def apply_water_circularity(activity, exchange, activities, parameter_value, bg_db) -> None:
-    """
-    # TODO: should come with increase E demand for water treatment
-    (...)
-    Args:
-        parameter_value (float): Fractional reduction in water use (e.g., 0.2 for 20% reduction)
-    """
-    if exchange.get("type") != "biosphere":
-        return
-    
-    original_amount = exchange.get("amount", 0)
-    # Check if the exchange is an input of water (positive amount)
-    if parameter_value > 0:
-        adjusted_amount = original_amount * (1 - parameter_value)
-        exchange["amount"] = adjusted_amount
-
+############################################ New Technology ############################################
 
 @register_handler("mine electrification")
 def apply_mine_electrification(activity, exchange, activities, parameter_value, bg_db) -> None:
@@ -224,33 +185,6 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
             amount=diesel_energy,
             unit=exchange.get("unit"),
         )
-
-
-@register_handler("on-site renewable energy")
-def apply_on_site_renewable_energy(activity, exchange, activities, parameter_value, bg_db) -> None:
-    """
-    Reduces grid electricity consumption by on-site renewable generation.
-
-    (...)
-    Args:
-        parameter_value (float): Fraction of grid electricity to be replaced by on-site renewables (e.g., 0.3 for 30% replacement)
-
-    """
-    if exchange.get("type") != "technosphere":
-        return
-    
-    original_amount = exchange.get("amount", 0)
-    exchange["amount"] = original_amount * (1 - parameter_value)
-    adjusted_amount = original_amount * parameter_value
-
-    add_exchange_to_activity(
-        database=activities,
-        activity=activity,
-        producer_activity_name="electricity production, renewable energy system, on-site, with LFP battery storage",
-        producer_reference_product="electricity, high voltage",
-        producer_location="GLO",
-        amount=adjusted_amount
-    )
 
 
 @register_handler("electrification of equipment")
@@ -454,6 +388,36 @@ def apply_bioleaching(activity, exchange, activities, parameter_value, bg_db) ->
     )
 
 
+############################################ Process Efficiency ############################################
+
+@register_handler("energy efficiency")
+def apply_energy_efficiency(activity, exchange, activities, parameter_value, bg_db) -> None:
+    """
+    (...)
+    Args:
+        parameter_value (float): Fractional reduction in energy use (e.g., 0.2 for 20% reduction)
+    """
+    if exchange.get("type") != "technosphere": # TODO: should this be specified in the parameter_mapping.yml? YES, minimize hardcoding.
+        return
+    
+    exchange["amount"] = exchange.get("amount", 0) * (1 - parameter_value)
+
+
+@register_handler("material efficiency")
+def apply_material_efficiency(activity, exchange, activities, parameter_value, bg_db) -> None:
+    """
+    (...)
+    Args:
+        parameter_value (float): Fractional reduction in material use (e.g., 0.2 for 20% reduction)
+    """
+    if exchange.get("type") != "technosphere":
+        return
+    
+    exchange["amount"] = exchange.get("amount", 0) * (1 - parameter_value)
+
+
+############################################ Material Inputs ############################################
+
 @register_handler("reductant substitution")
 def apply_reductant_substitution(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
@@ -491,4 +455,48 @@ def apply_reductant_substitution(activity, exchange, activities, parameter_value
     )
 
 
+@register_handler("water circularity")
+def apply_water_circularity(activity, exchange, activities, parameter_value, bg_db) -> None:
+    """
+    # TODO: should come with increase E demand for water treatment
+    (...)
+    Args:
+        parameter_value (float): Fractional reduction in water use (e.g., 0.2 for 20% reduction)
+    """
+    if exchange.get("type") != "biosphere":
+        return
     
+    original_amount = exchange.get("amount", 0)
+    # Check if the exchange is an input of water (positive amount)
+    if parameter_value > 0:
+        adjusted_amount = original_amount * (1 - parameter_value)
+        exchange["amount"] = adjusted_amount
+
+
+############################################ Energy Inputs ############################################
+
+@register_handler("on-site renewable energy")
+def apply_on_site_renewable_energy(activity, exchange, activities, parameter_value, bg_db) -> None:
+    """
+    Reduces grid electricity consumption by on-site renewable generation.
+
+    (...)
+    Args:
+        parameter_value (float): Fraction of grid electricity to be replaced by on-site renewables (e.g., 0.3 for 30% replacement)
+
+    """
+    if exchange.get("type") != "technosphere":
+        return
+    
+    original_amount = exchange.get("amount", 0)
+    exchange["amount"] = original_amount * (1 - parameter_value)
+    adjusted_amount = original_amount * parameter_value
+
+    add_exchange_to_activity(
+        database=activities,
+        activity=activity,
+        producer_activity_name="electricity production, renewable energy system, on-site, with LFP battery storage",
+        producer_reference_product="electricity, high voltage",
+        producer_location="GLO",
+        amount=adjusted_amount
+    )
