@@ -1,6 +1,9 @@
 # Maps parameters to flows in the activity database
+# Parameters sorted accordign to Klimt et al. (2026)
 
 parameters:
+
+############### Ore Grade ################
 
   ore grade copper:
     flows:
@@ -50,6 +53,53 @@ parameters:
         stage: ["mining", "concentration"]
         name: "all"
 
+
+############# New Technology ##############
+
+  mine electrification:
+    flows:
+      - material: "all"
+        stage: ["mining", "concentration"] # This will also affect activities which represent an aggregation of multiple stages. We assume that if diesel is present in the activity, it is used for mining/concentration.
+        name: [
+          "diesel",
+        ]
+  
+    electrification of equipment:
+    flows:
+      - material: "all"
+        stage: ["purification", "refining"]
+        name: [
+          "diesel"
+        ]
+
+  thermal process electrification:
+    flows:
+      - material: "all"
+        stage: "all"
+        name: [
+          "light fuel oil",
+          "liquefied petroleum gas"
+        ]
+
+  bioleaching:
+    flows:
+      - material: "all"
+        stage: ["mining", "concentration"]
+        name: [
+          "tailing", # TODO: should only target sulphidic tailings
+        ]
+
+  tailings management:
+    flows:
+      - material: "all"
+        stage: ["mining", "concentration"]
+        name: [
+          "sulfidic tailings",
+        ]
+
+
+########### Process Efficiency ############
+
   energy efficiency:
     flows:
       - material: "all"
@@ -90,6 +140,9 @@ parameters:
           "silicon"
         ]
 
+
+############# Material Inputs ##############
+
   water circularity:
     flows:
       - material: "all"
@@ -97,47 +150,6 @@ parameters:
         name: [
           "water",
         # TODO: add that some flows can be excluded
-        ]
-
-  mine electrification:
-    flows:
-      - material: "all"
-        stage: ["mining", "concentration"] # This will also affect activities which represent an aggregation of multiple stages. We assume that if diesel is present in the activity, it is used for mining/concentration.
-        name: [
-          "diesel",
-        ]
-
-  on-site renewable energy:
-    flows:
-      - material: "all"
-        stage: ["mining", "concentration"]
-        name: [
-          "electricity",
-        ]
-
-  electrification of equipment:
-    flows:
-      - material: "all"
-        stage: ["purification", "refining"]
-        name: [
-          "diesel"
-        ]
-
-  thermal process electrification:
-    flows:
-      - material: "all"
-        stage: "all"
-        name: [
-          "light fuel oil",
-          "liquefied petroleum gas"
-        ]
-
-  bioleaching:
-    flows:
-      - material: "all"
-        stage: ["mining", "concentration"]
-        name: [
-          "tailing", # TODO: should only target sulphidic tailings
         ]
 
   reductant substitution:
@@ -148,10 +160,13 @@ parameters:
           "coke",
         ]
 
-  tailings management:
+
+############## Energy Inputs ###############
+
+  on-site renewable energy:
     flows:
       - material: "all"
         stage: ["mining", "concentration"]
         name: [
-          "sulfidic tailings",
+          "electricity",
         ]
