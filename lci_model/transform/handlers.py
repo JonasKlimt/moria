@@ -131,13 +131,11 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
             target_carrier="diesel",
             target_unit="liter"
         )
-
     # Calculate electricity needed to replace diesel
     electricity_additional = diesel_energy_liter * model_var("MINING_TRUCKS_DIESEL_TO_ELECTRICITY")
     
     # Find existing electricity exchange (prefer high voltage > medium voltage > low voltage)
     electricity_exchange = find_electricity_exchange(activity)
-    
     if electricity_exchange:
         # Add to existing electricity exchange
         electricity_exchange["amount"] = electricity_exchange.get("amount", 0) + electricity_additional
@@ -151,22 +149,18 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
             amount=electricity_additional,
         )
 
-    # Add battery electric truck (as proxy) if dataset exists in background database and building machine was used in buring diesel exchange
+    # Add battery electric building machine dataset as proxy from additional_inventories.xlsx
     if "building machine" in exchange.get("name", "").lower():
-        try: # only available in premise
-            add_exchange_from_background(
-                bg_db=bg_db,
-                activity=activity,
-                exchange=exchange,
-                product_names="heavy duty truck, battery electric, 60t gross weight, long haul",
-                amount=1.34e-7 * model_var("MINING_TRUCKS_DIESEL_TO_ELECTRICITY") # from ecoinvent 3.12 building machine dataset per liter of diesel, adjusted for electricity use # TODO get rid of hardcoding
-            )
-        except ValueError:
-            # Continue if battery electric truck exchange cannot be added
-            pass
-
-    # Reduce biosphere exchanges (i.e., emissions) if diesel exchange is given in weight not energy units, and if the activity has biosphere exchanges to reduce
-    if exchange.get("unit") == "kilogram" and activity.get("exchanges", []):
+        add_exchange_to_activity(
+            database=activities,
+            activity=activity,
+            producer_activity_name="electricity, used in battery electric building machine",
+            producer_reference_product="electricity, high voltage",
+            location="GLO",
+            amount=electricity_additional,
+        )
+    else:
+        # Reduce biosphere exchanges (i.e., emissions) from diesel combustion
         reduce_environmental_exchanges(
             activity=activity,
             fuel="diesel",
@@ -231,13 +225,11 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
             target_carrier="diesel",
             target_unit="liter"
         )
-
     # Calculate electricity needed to replace diesel
     electricity_additional = diesel_energy_liter * model_var("MINING_TRUCKS_DIESEL_TO_ELECTRICITY")
     
     # Find existing electricity exchange (prefer high voltage > medium voltage > low voltage)
     electricity_exchange = find_electricity_exchange(activity)
-    
     if electricity_exchange:
         # Add to existing electricity exchange
         electricity_exchange["amount"] = electricity_exchange.get("amount", 0) + electricity_additional
@@ -251,22 +243,18 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
             amount=electricity_additional,
         )
 
-    # Add battery electric truck (as proxy) if dataset exists in background database and building machine was used in buring diesel exchange
+    # Add battery electric building machine dataset as proxy from additional_inventories.xlsx
     if "building machine" in exchange.get("name", "").lower():
-        try: # only available in premise
-            add_exchange_from_background(
-                bg_db=bg_db,
-                activity=activity,
-                exchange=exchange,
-                product_names="heavy duty truck, battery electric, 60t gross weight, long haul",
-                amount=1.34e-7 * model_var("MINING_TRUCKS_DIESEL_TO_ELECTRICITY") # from ecoinvent 3.12 building machine dataset per liter of diesel, adjusted for electricity use # TODO get rid of hardcoding
-            )
-        except ValueError:
-            # Continue if battery electric truck exchange cannot be added
-            pass
-
-    # Reduce biosphere exchanges (i.e., emissions) if diesel exchange is given in weight not energy units, and if the activity has biosphere exchanges to reduce
-    if exchange.get("unit") == "kilogram" and activity.get("exchanges", []):
+        add_exchange_to_activity(
+            database=activities,
+            activity=activity,
+            producer_activity_name="electricity, used in battery electric building machine",
+            producer_reference_product="electricity, high voltage",
+            location="GLO",
+            amount=electricity_additional,
+        )
+    else:
+        # Reduce biosphere exchanges (i.e., emissions) from diesel combustion
         reduce_environmental_exchanges(
             activity=activity,
             fuel="diesel",
