@@ -2,6 +2,54 @@
 
 parameters:
 
+  ore grade copper:
+    flows:
+      - material: "copper"
+        stage: ["mining", "concentration"]
+        name: "all"
+
+  ore grade nickel sulfide:
+    flows:
+      - material: "nickel sulfide"
+        stage: ["mining", "concentration"]
+        name: "all"
+
+  ore grade nickel laterite:
+    flows:
+    - material: "nickel laterite"
+      stage: ["mining", "concentration"]
+      name: "all"
+
+  ore grade lithium spodumene:
+    flows:
+      - material: "lithium spodumene"
+        stage: ["mining", "concentration"]
+        name: "all"
+
+  ore grade lead:
+    flows:
+      - material: "lead"
+        stage: ["mining", "concentration"]
+        name: "all"
+
+  ore grade zinc:
+    flows:
+      - material: "zinc"
+        stage: ["mining", "concentration"]
+        name: "all"
+
+  ore grade gold:
+    flows:
+      - material: "gold"
+        stage: ["mining", "concentration", "purification"]
+        name: "all"
+
+  ore grade manganese:
+    flows:
+      - material: "manganese"
+        stage: ["mining", "concentration"]
+        name: "all"
+
   energy efficiency:
     flows:
       - material: "all"
@@ -107,5 +155,3 @@ parameters:
         name: [
           "sulfidic tailings",
         ]
-
-

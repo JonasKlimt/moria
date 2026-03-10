@@ -9,6 +9,7 @@ from lci_model.transform.parametrization import (
     apply_parameters,
     MAPPING_FILE
 )
+from lci_model.transform import handlers as parameter_handlers
 
 
 TEST_EXCEL_FILEPATH = r"C:\Users\jonas\OneDrive - Universiteit Leiden\RAWCLIC\parametrized_LCI_model\parametrized_lci_model_mineralsupplychain\tests\test_parameter_template.xlsx"
@@ -304,6 +305,35 @@ class TestApplyParameterMapping:
 
         assert heat_fuel_found, "Heat/fuel exchanges should be reduced"
         assert electricity_found, "Electricity exchanges should be increased"
+
+
+def test_apply_parameters_passes_default_to_handler():
+    """Verify default value is passed from extracted parameters to handlers."""
+    captured = {}
+
+    def _test_handler(activity, exchange, activities, parameter_value, bg_db, parameter_default_value=None):
+        captured["value"] = parameter_value
+        captured["default"] = parameter_default_value
+
+    original_handler = parameter_handlers.PARAMETER_HANDLERS.get("energy efficiency")
+    parameter_handlers.PARAMETER_HANDLERS["energy efficiency"] = _test_handler
+
+    try:
+        activities = [{
+            "name": "test activity [M]",
+            "exchanges": [{"name": "diesel", "amount": 1.0, "type": "technosphere"}],
+        }]
+        parameter_values = {
+            "energy efficiency": {"value": 0.2, "default": 0.1},
+        }
+
+        apply_parameters(activities, parameter_values, "test-bg")
+
+        assert captured["value"] == 0.2
+        assert captured["default"] == 0.1
+    finally:
+        if original_handler is not None:
+            parameter_handlers.PARAMETER_HANDLERS["energy efficiency"] = original_handler
 
 
     # def test_new_scenario(self, setup_data):

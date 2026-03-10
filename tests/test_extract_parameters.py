@@ -21,4 +21,14 @@ def test_extract_parameter_excel_correct_structure(test_excel_filepath):
     assert all(isinstance(v, dict) for v in result.values())  # All values are dicts
     for scenario, params in result.items():
         assert all(isinstance(k, str) for k in params.keys())  # All keys are strings
-        assert all(isinstance(v, (int, float)) for v in params.values())  # All values are numbers
+        assert all(isinstance(v, dict) for v in params.values())
+        assert all("value" in v and "default" in v for v in params.values())
+
+
+def test_extract_parameter_excel_includes_default_value(test_excel_filepath):
+    """Test that each parameter contains a default value key from the default column."""
+    result = extract_parameter_excel(test_excel_filepath)
+
+    for _, params in result.items():
+        for _, values in params.items():
+            assert "default" in values
