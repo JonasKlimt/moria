@@ -74,11 +74,29 @@ Norgate and Jahanshahi, 2006
     Energy and greenhouse gas implications of deteriorating quality ore reserves.
     Melbourne, Australia: CSIRO Metals/Centre for Sustainable Resource Processing. 2006.
 
+Ozawa et al., 2019
+    Akito Ozawa, Yuki Kudoh, Naomi Kitagawa, Ryoji Muramatsu,
+    Life cycle CO2 emissions from power generation using hydrogen energy carriers,
+    International Journal of Hydrogen Energy, 2019,
+    https://doi.org/10.1016/j.ijhydene.2019.02.230.
+
+Sacchi et al., 2022
+    Sacchi, R., Terlouw, T., Siala, K., Dirnaichner, A., Bauer, C., Cox, B., Mutel, C., Daioglou, V., & Luderer, G. (2022).
+    PRospective EnvironMental Impact asSEment (premise): A streamlined approach to producing databases for prospective life cycle assessment using integrated assessment models.
+    Renewable and Sustainable Energy Reviews, 160, 112311.
+    https://doi.org/10.1016/j.rser.2022.112311
+
 Schoeneberger et al., 2022
     Schoeneberger, Carrie, Jingyi Zhang, Colin McMillan, Jennifer B. Dunn, and Eric Masanet.
     “Electrification Potential of U.S. Industrial Boilers and Assessment of the GHG Emissions Impact.”
     Advances in Applied Energy 5 (February 2022): 100089.
     https://doi.org/10.1016/j.adapen.2022.100089.
+
+Terlouw et al., 2025
+    Terlouw, T., Moretti, C., Harpprecht, C., Sacchi, R., McKenna, R., & Bauer, C. (2025).
+    Global greenhouse gas emissions mitigation potential of existing and planned hydrogen projects.
+    Nature Energy, 1–13.
+    https://doi.org/10.1038/s41560-025-01892-9
 
 Van der Voet et al., 2016
     Van der Voet, Ester, Lauran Van Oers, Miranda Verboon, and Koen Kuipers.
