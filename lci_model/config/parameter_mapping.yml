@@ -72,13 +72,26 @@ parameters:
           "diesel"
         ]
 
-  thermal process electrification:
+  low T heat electrification:
     flows:
       - material: "all"
         stage: "all"
         name: [
           "light fuel oil",
           "liquefied petroleum gas"
+        ]
+
+  high T heat generation via H2:
+    flows:
+      - material: "all"
+        stage: "all"
+        name: [
+          "heat, district or industrial, natural gas",
+          "natural gas, high pressure",
+          "natural gas, low pressure",
+          "natural gas, liquefied",
+          "heavy fuel oil",
+          #TODO: what to do with heat and power co-generation?
         ]
 
   bioleaching:

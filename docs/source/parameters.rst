@@ -257,8 +257,8 @@ This parameter uses the same logic as mine electrification but applies to diesel
   - \"diesel\"
 
 
-Thermal Process Electrification
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Low T Heat Electrification
+~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 **Handler:** ``apply_thermal_process_electrification()``
 
@@ -268,7 +268,7 @@ We assume here that thermal processes that can be fully electrified are boilers 
 - **Parameter Value**: Fraction of thermal energy to be electrified (e.g., 0.5 for 50% electrification)
 - **Effect**: Reduces heat/fuel exchange by multiplying by (1 - parameter_value), and adds equivalent electricity based on efficiency conversions (99% for electric heating vs 82% for fuel boilers)
 
-- **Expected parameter name in parameter excels:** "thermal process electrification"
+- **Expected parameter name in parameter excels:** "low T heat electrification"
 - **Applies to:**
 
   - All stages (mining, concentration, purification, refining)
@@ -279,6 +279,32 @@ We assume here that thermal processes that can be fully electrified are boilers 
   - \"light fuel oil\"
   - \"liquefied petroleum gas\"
 
+
+High T Heat Generation via Hydrogen
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Handler:** ``apply_high_t_heat_generation_via_h2()``
+
+Replaces high temperature heat from fossil sources with heat from hydrogen combustion. 
+We assume that the hydrogen heat generation technology is a hydrogen-fired gas turbine as assumed in Terlouw et al. (2025). The inventory is either taken from the background database if it is premise or added as a new inventory adapted from premise 2.3.7 (Sacchi et al., 2022), which is based on parameters provided by Ozawa et al. (2019) (see :doc:`references`).
+The inventory can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`.
+If the fossil fuel heat carrier is a direct exchange in weight in the activity, then the hydrogen equivalent is in weight is added as an exchange and direct emissions from fossil fuel combustion are reduced.
+
+- **Parameter Value**: Fraction of high T heat supplied by fossil energy carriers to be replaced by hydrogen (e.g., 0.3 for 30% replacement)
+- **Effect**: Reduces high T heat exchange by multiplying by (1 - parameter_value), and adds equivalent heat from hydrogen combustion.
+
+- **Expected parameter name in parameter excels:** "high T heat generation via H2"
+- **Applies to:**
+
+  - All stages (mining, concentration, purification, refining)
+  - All raw materials/minerals/metals
+
+- **Exchanges modified (if exchange name contains):**
+    - \"heat, district or industrial, natural gas\",
+    - \"natural gas, high pressure\",
+    - \"natural gas, low pressure\",
+    - \"natural gas, liquefied\",
+    - \"heavy fuel oil\",
 
 Bioleaching
 ~~~~~~~~~~~

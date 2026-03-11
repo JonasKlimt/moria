@@ -43,6 +43,40 @@ class EnergyConversionError(Exception):
     pass
 
 
+def infer_carrier_from_source_product(
+    source_product: str,
+    raise_on_missing: bool = True
+) -> str | None:
+    """Infer an energy carrier key from a source product string.
+
+    The returned value is one of the keys in ENERGY_DENSITIES_KWH when a
+    case-insensitive substring match is found (e.g., "market for electricity"
+    -> "electricity"). To avoid ambiguous short matches, longer carrier names
+    are checked first.
+
+    Args:
+        source_product (str): Product string to inspect.
+        raise_on_missing (bool): If True, raise EnergyConversionError when no
+            carrier can be inferred. If False, return None.
+    Returns:
+        str | None: Matched carrier key or None when no match is found.
+    Raises:
+        EnergyConversionError: If raise_on_missing=True and no carrier matches.
+    """
+    product_lower = (source_product or "").lower()
+
+    for carrier in sorted(ENERGY_DENSITIES_KWH.keys(), key=len, reverse=True):
+        if carrier in product_lower:
+            return carrier
+
+    if raise_on_missing:
+        raise EnergyConversionError(
+            f"No supported carrier found in source product: '{source_product}'"
+        )
+
+    return None
+
+
 def _to_energy_kwh(carrier: str, unit: str, amount: float) -> float:
     """
     Converts a carrier + unit + amount into energy (kWh).

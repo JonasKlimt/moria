@@ -31,7 +31,7 @@ from ..utils.db_modification_utils import (
     add_exchange_from_background,
     find_electricity_exchange
 )
-from ..utils.energy_conversion_utils import convert_energy
+from ..utils.energy_conversion_utils import convert_energy, infer_carrier_from_source_product
 from ..utils.load_utils import load_yaml
 from ..utils.ore_grade_utils import calculate_ore_grade_scaling
 from ..utils.reductant_conversion_utils import convert_reductant
@@ -257,13 +257,14 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
         )
 
 
-@register_handler("thermal process electrification")
-def apply_thermal_process_electrification(activity, exchange, activities, parameter_value, bg_db) -> None:
+@register_handler("low T heat electrification")
+def apply_low_t_heat_electrification(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
-    Applies thermal process electrification parameter to an activity by replacing heat with electricity.
+    Applies low T heat electrification parameter to an activity by replacing heat with electricity.
     This applies to fuel boilers being subsituted by electric boilers (99% efficiency) and furnace start-up or auxiliar heat processes
     powered by LPG/LFO substituted by electric resistance furnaces (99% efficiency) (Frauenhofer ISI, 2024).
 
+        # TODO: there is also natural gas boilers
     (...)
     Args:
         parameter_value (float): Fraction of heat to be replaced by electricity (e.g., 0.3 for 30% replacement)
@@ -276,41 +277,31 @@ def apply_thermal_process_electrification(activity, exchange, activities, parame
     adjusted_heat = original_heat_amount * (1 - parameter_value)
     exchange["amount"] = adjusted_heat
 
-    source_product = (exchange.get("product") or exchange.get("reference product") or "").lower()
+    source_product = infer_carrier_from_source_product(exchange.get("name", ""))
     
-    # If the exchange is not already heat, calculate the heat energy by applying the fuel boiler efficiency
+    # If the exchange is not presented in energy units (i.e., heat), calculate the heat energy by applying the fuel boiler efficiency
     heat_amount = original_heat_amount
-    if "heat" not in source_product:
+    if "heat" not in exchange.get("name", "").lower():
         heat_amount = original_heat_amount * model_var("FUEL_HEAT_EFFICIENCY")
+
     # Calculate the amount of heat energy to be replaced by electricity
     heat_energy = (heat_amount * parameter_value) / model_var("ELECTRIC_HEAT_EFFICIENCY")
-    # Convert heat to kWh if necessary
-    if exchange.get("unit") != "kilowatt hour":
-        # If the exchange is not heat but fuel, we can assume the reference product (fuel) is the energy carrier and convert directly to kWh.
-        if "heat" not in source_product:
-            heat_energy_kwh = convert_energy( 
-                source_carrier=source_product,
-                source_unit=exchange.get("unit"),
-                source_amount=heat_energy,
-                target_carrier="electricity",
-                target_unit="kilowatt hour"
-            )
-        # If the exchange is already heat, we can convert from megajoule to kilowatt (the energy carrier does not play a role here (electricty given as a placeholder).
-        else:
-            heat_energy_kwh = convert_energy( 
-                source_carrier="electricity",
-                source_unit=exchange.get("unit"),
-                source_amount=heat_energy,
-                target_carrier="electricity",
-                target_unit="kilowatt hour"
-            )
+
+    # Convert heat to electricity
+    electric_energy = convert_energy( 
+        source_carrier=source_product,
+        source_unit=exchange.get("unit"),
+        source_amount=heat_energy,
+        target_carrier="electricity",
+        target_unit="kilowatt hour"
+    )
     
     # Find existing electricity exchange (prefer high voltage > medium voltage > low voltage)
     electricity_exchange = find_electricity_exchange(activity)
     
     if electricity_exchange:
         # Add to existing electricity exchange
-        electricity_exchange["amount"] = electricity_exchange.get("amount", 0) + heat_energy_kwh
+        electricity_exchange["amount"] = electricity_exchange.get("amount", 0) + electric_energy
     else:
         # Create a new high voltage electricity exchange
         add_exchange_from_background(
@@ -318,7 +309,7 @@ def apply_thermal_process_electrification(activity, exchange, activities, parame
             activity=activity,
             exchange=exchange,
             product_names="electricity, high voltage",
-            amount=heat_energy_kwh,
+            amount=electric_energy,
         )
 
     # Reduce biosphere exchanges (i.e., emissions) if heat source exchange is given in weight not energy units, and if the activity has biosphere exchanges to reduce
@@ -326,10 +317,77 @@ def apply_thermal_process_electrification(activity, exchange, activities, parame
         reduce_environmental_exchanges(
             activity=activity,
             fuel=source_product,
-            amount=heat_energy_kwh,
+            amount=heat_energy,
             unit=exchange.get("unit"),
         )
 
+@register_handler("high T heat generation via H2")
+def apply_high_t_heat_generation_via_h2(activity, exchange, activities, parameter_value, bg_db) -> None:
+    """
+    Applies high T heat generation via H2 parameter to an activity by replacing heat from fossil sources with heat from hydrogen.
+
+    (...)
+    Args:
+        parameter_value (float): Fraction of heat to be replaced by hydrogen (e.g., 0.3 for 30% replacement)
+    """
+    if exchange.get("type") != "technosphere":
+        return
+    
+    # Calculate new exchange value for heat
+    original_heat_amount = exchange.get("amount", 0)
+    adjusted_heat = original_heat_amount * (1 - parameter_value)
+    exchange["amount"] = adjusted_heat # TODO: put this in one function that can be called?
+
+    # If the exchange unit is in energy
+    if exchange.get("unit") == "megajoule": 
+        try:
+            # If premise is used as a bg db then an activity like the following will be available
+            add_exchange_from_background(
+                bg_db=bg_db,
+                activity=activity,
+                exchange=exchange,
+                producer_names="heat production, from hydrogen",
+                amount=original_heat_amount * parameter_value,
+            )
+        except ValueError: 
+            # If no activity was found in the bg db, we add the exchange from additional imported inventories 
+            add_exchange_to_activity(
+                database=activities,
+                activity=activity,
+                producer_activity_name="heat production, from hydrogen-fired one gigawatt gas turbine",
+                producer_reference_product="heat, district or industrial, hydrogen",
+                producer_location="GLO",
+                amount=original_heat_amount * parameter_value,
+            )
+
+    # If the exchange unit is in weight
+    elif exchange.get("unit") == "kilogram":
+
+        source_product = infer_carrier_from_source_product(exchange.get("name", ""))
+
+        # Calculate the H2 equivalent
+        hydrogen_equivalent = convert_energy(
+            source_carrier=source_product,
+            source_unit=exchange.get("unit"),
+            source_amount=original_heat_amount * parameter_value,
+            target_carrier="hydrogen",
+            target_unit="kilogram"
+        )
+        # Add H2 as an exchange
+        add_exchange_from_background(
+            bg_db=bg_db,
+            activity=activity,
+            exchange=exchange,
+            producer_names="hydrogen, gaseous, low pressure",
+            amount=hydrogen_equivalent,
+        )
+        # Reduce envrionmental emissions from fossil fuel combustion
+        reduce_environmental_exchanges(
+            activity=activity,
+            fuel=source_product,
+            amount=original_heat_amount * parameter_value,
+            unit=exchange.get("unit"),
+        )
 
 @register_handler("tailings management")
 def apply_tailings_management(activity, exchange, activities, parameter_value, bg_db) -> None:
