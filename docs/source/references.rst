@@ -7,6 +7,12 @@ This page lists the bibliographic references used throughout the code and docume
 References
 ----------
 
+Adrianto et al., 2023
+    Adrianto, L. R., Ciacci, L., Pfister, S., & Hellweg, S. (2023).
+    Toward sustainable reprocessing and valorization of sulfidic copper tailings: Scenarios and prospective LCA.
+    Science of the Total Environment, 871, 162038.
+    https://doi.org/10.1016/j.scitotenv.2023.162038
+
 Balboa-Espinoza et al., 2023
   Balboa-Espinoza, Victor, Juliana Segura-Salazar, Carlos Hunt, Douglas Aitken, and Levi Campos.
   "Comparative Life Cycle Assessment of Battery-Electric and Diesel Underground Mining Trucks."
@@ -19,20 +25,43 @@ Calvo et al., 2016
     Resources 5, no. 4 (2016): 4.
     https://doi.org/10.3390/resources5040036.
 
+Dai et al., 2018
+    Dai, Q., Kelly, J. C., Dunn, J., & Benavides, P. T. (2018).
+    Update of bill-of-materials and cathode materials production for lithium-ion batteries in the GREET model.
+    Argonne National Laboratory
+
 Frauenhofer ISI, 2024
     Fraunhofer ISI.
     Direct Electrification of Industrial Process Heat. An Assessment of Technologies, Potentials and Future Prospects for the EU.
     Study on Behalf of Agora Industry. 2024.
     https://www.agora-industry.org/fileadmin/Projects/2023/2023-20_IND_Electrification_Industrial_Heat/A-IND_329_04_Electrification_Industrial_Heat_WEB.pdf.
 
+Harpprecht et al., 2021
+    Harpprecht, C., van Oers, L., Northey, S. A., Yang, Y., & Steubing, B. (2021).
+    Environmental impacts of key metals’ supply and low-carbon technologies are likely to decrease in the future.
+    Journal of Industrial Ecology, 25(6), 1543–1559.
+    https://doi.org/10.1111/jiec.13181
+
 IPCC, 2006
     Interngovernmental Panel on Climate Change (IPCC).
     IPCC Guidlines for National Greenhouse Gas Inventories - Chapter 2. 2006.
     https://www.ipcc-nggip.iges.or.jp/public/2006gl/pdf/2_Volume2/V2_2_Ch2_Stationary_Combustion.pdf.
 
+Istrate et al., 2024
+    Istrate, R., Mas-Fons, A., Beylot, A., Northey, S., Vaidya, K., Sonnemann, G., Kleijn, R., & Steubing, B. (2024).
+    Decarbonizing lithium-ion battery primary raw materials supply chain.
+    Joule, 8(11), 2992–3016.
+    https://doi.org/10.1016/j.joule.2024.10.003
+
 Klimt et al., 2025
     https://doi.org/10.21203/rs.3.rs-8222189/v1
     # TODO: add full reference when published
+
+Magdalena et al., 2021
+    Magdalena, R., Valero, A., Palacios, J.-L., & Valero, A. (2021).
+    Mining energy consumption as a function of ore grade decline: The case of lead and zinc.
+    Journal of Sustainable Mining, 20(2), 109–121.
+    https://doi.org/10.46873/2300-3960.1060
 
 Manjong et al., 2021
     Manjong, Nelson Bunyui, Lorenzo Usai, Odne Stokke Burheim, and Anders Hammer Strømman.
