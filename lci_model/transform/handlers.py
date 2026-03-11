@@ -84,12 +84,15 @@ def register_handler(parameter) -> 'function':
 def _apply_ore_grade(exchange, parameter_value, parameter_default_value, ORE_GRADE_ENERGY_RELATION):
     """
     Scales exchanges based on ore grade energy relationship (energy = a * (ore grade ^ b)).
-    Exchanges are multiplied with the relative change in energy demand based on the absolute change of ore grade.
+    Exchange inputs are multiplied with the relative change in energy demand based on the absolute change of ore grade.
 
     Args:
         parameter_value (float): Scenario ore grade value.
         parameter_default_value (float): Default ore grade value.
     """
+    if exchange.get("type") == "production":
+        return
+
     # Fetch ore grade to energy equation variables
     a, b = model_var(ORE_GRADE_ENERGY_RELATION)
 
