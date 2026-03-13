@@ -32,6 +32,11 @@ ENERGY_DENSITIES_KWH: Dict[str, Dict[str, float]] = {
         "kilogram": 11.5,         # kWh per kg
         "megajoule": 0.27778      # kWh per MJ
     },
+    "heavy fuel oil": {
+        "liter": 11.0,            # kWh per liter
+        "kilogram": 12.0,         # kWh per kg
+        "megajoule": 0.27778      # kWh per MJ
+    },
     "natural gas": {
         "cubic meter": 10.5,      # kWh per cubic meter
         "megajoule": 0.27778      # kWh per MJ

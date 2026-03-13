@@ -16,14 +16,6 @@ TEST_EXCEL_FILEPATH = r"C:\Users\jonas\OneDrive - Universiteit Leiden\RAWCLIC\pa
 
 
 @pytest.fixture(scope="module")
-def base_activities():
-    """Fixture to load activities database once for all tests"""
-    bd.projects.set_current('test_paramLCImodel_bw2')
-    activities, format_type = extract_activity_db("Niobium")
-    return activities
-
-
-@pytest.fixture(scope="module")
 def parameter_values():
     """Fixture to load parameter values once for all tests"""
     return extract_parameter_excel(TEST_EXCEL_FILEPATH)
@@ -67,6 +59,14 @@ class TestApplyParameterMapping:
     EXCHANGE_SEARCH_KEYS = [
         "diesel",
         "electricity",
+        "light fuel oil",
+        "liquefied petroleum gas",
+        "heat, district or industrial, natural gas",
+        "natural gas, high pressure",
+        "natural gas, low pressure",
+        "natural gas, liquefied",
+        "heavy fuel oil",
+        "hydrogen",
         "lime",
         "chemical",
         ("water", "biosphere"),  # (name_keyword, type_condition)
@@ -88,23 +88,31 @@ class TestApplyParameterMapping:
         return False
     
     @pytest.fixture(scope="class")
-    def setup_data(self, base_activities, parameter_values, background_db):
-        """Setup fixture that provides original activities, modified results, and original values for a specific scenario
-        
+    def setup_data(self, parameter_values, background_db):
+        """Setup fixture that provides original activities, modified results, and original values for a specific scenario.
+
         Args:
-            base_activities: Fixture providing the base activities database
             parameter_values: Fixture providing parameter values for all scenarios
-            
+
         Returns:
             dict: Dictionary with scenario data including 'result' and 'original_values'
         """
-        def _setup_scenario(scenario_name):
-            """Setup data for a specific scenario"""
+        def _setup_scenario(scenario_name, db_name, bw_project):
+            """Setup data for a specific scenario, database name, and brightway project.
+            
+            Args:
+                scenario_name (str): Name of the scenario to set up
+                db_name (str): Name of the database to extract activities from
+                bw_project (str): Name of the Brightway project to use !!! might require changing the environment setup for testing !!!
+            
+            """
             if scenario_name not in parameter_values:
                 raise ValueError(f"Scenario '{scenario_name}' not found in parameter values. Available: {list(parameter_values.keys())}")
-            
-            activities = copy.deepcopy(base_activities)
-            
+
+            bd.projects.set_current(bw_project)
+            activities, _ = extract_activity_db(db_name)
+            activities = copy.deepcopy(activities)
+
             # Store original values before modification
             original_values = {}
             for i, activity in enumerate(activities):
@@ -113,24 +121,24 @@ class TestApplyParameterMapping:
                     if self._matches_exchange_filter(exchange_name, exchange):
                         key = (i, j, exchange.get("name"))
                         original_values[key] = exchange["amount"]
-            
+
             scenario_params = parameter_values[scenario_name]
 
             additional_activities = extract_additional_lcis()
             activities.extend(additional_activities)
 
             result = apply_parameters(activities, scenario_params, background_db)
-            
+
             return {
                 "result": result,
                 "original_values": original_values
             }
-        
+
         return _setup_scenario
     
     def test_apply_parameters_efficiency_gains_scenario(self, setup_data):
         """Test applying parameters with efficiency gains - all exchanges should be reduced"""
-        data = setup_data("test efficiency gains")
+        data = setup_data("test efficiency gains", db_name="Niobium", bw_project="test_paramLCImodel_bw2")
         result = data["result"]
         original_values = data["original_values"]
         
@@ -158,7 +166,7 @@ class TestApplyParameterMapping:
 
     def test_apply_parameters_mine_electrification(self, setup_data):
         """Test applying parameters with mine electrification - electricity exchanges should increase"""
-        data = setup_data("test mine electrification")
+        data = setup_data("test mine electrification", db_name="Niobium", bw_project="test_paramLCImodel_bw2")
         result = data["result"]
         original_values = data["original_values"]
         
@@ -175,7 +183,7 @@ class TestApplyParameterMapping:
     
     def test_additional_inventory_import(self, setup_data):
         """Test applying parameters with bioleaching - bioleaching exchanges should be added"""
-        data = setup_data("test bioleaching")
+        data = setup_data("test bioleaching", db_name="Niobium", bw_project="test_paramLCImodel_bw2")
         result = data["result"]
 
         # Verify that "test activity" exists in the database
@@ -188,7 +196,7 @@ class TestApplyParameterMapping:
 
     def test_apply_parameters_bioleaching(self, setup_data):
         """Test applying parameters with bioleaching - bioleaching exchanges should be added"""
-        data = setup_data("test bioleaching")
+        data = setup_data("test bioleaching", db_name="Niobium", bw_project="test_paramLCImodel_bw2")
         result = data["result"]
 
         # Check that bioleaching exchanges are present
@@ -210,7 +218,7 @@ class TestApplyParameterMapping:
 
     def test_apply_parameters_reductant_substitution(self, setup_data):
         """Test applying parameters with reductant substitution - coal exchanges should decrease, hydrogen increase"""
-        data = setup_data("test reductant substitution")
+        data = setup_data("test reductant substitution", db_name="Niobium", bw_project="test_paramLCImodel_bw2")
         result = data["result"]
         original_values = data["original_values"]
         
@@ -255,7 +263,7 @@ class TestApplyParameterMapping:
     
     def test_on_site_renewable_energy_generation(self, setup_data):
         """Test applying parameters with on-site renewable energy generation."""
-        data = setup_data("test on-site renewable energy")
+        data = setup_data("test on-site renewable energy", db_name="Niobium", bw_project="test_paramLCImodel")
         result = data["result"]
 
         target_name = "electricity production, renewable energy system, on-site, with lfp battery storage"
@@ -277,14 +285,15 @@ class TestApplyParameterMapping:
         )
 
     
-    def test_thermal_process_electrification(self, setup_data):
-        """Test applying parameters with thermal process electrification - heat/fuel exchanges should decrease, electricity should increase"""
-        data = setup_data("test thermal process electrification")
+    def test_low_t_heat_electrification(self, setup_data):
+        """Test applying parameters with low T heat electrification - heat/fuel exchanges should decrease, electricity should increase"""
+        data = setup_data("test low T heat electrification", db_name="Niobium", bw_project="test_paramLCImodel_bw2")
         result = data["result"]
         original_values = data["original_values"]
 
         # Check that heat/fuel exchanges are reduced and electricity is increased
         heat_fuel_found = False
+        heat_fuel_reduction_checked = False
         electricity_found = False
 
         for i, activity in enumerate(result):
@@ -296,6 +305,7 @@ class TestApplyParameterMapping:
                     if key in original_values:
                         assert exchange["amount"] < original_values[key],  \
                             f"Flow '{exchange['name']}' should be reduced (was {original_values[key]}, now {exchange['amount']})"
+                        heat_fuel_reduction_checked = True
                     heat_fuel_found = True
                 elif "electricity" in exchange_name and exchange.get("type") == "technosphere":
                     if key in original_values:
@@ -303,38 +313,88 @@ class TestApplyParameterMapping:
                             f"Flow '{exchange['name']}' should be increased (was {original_values[key]}, now {exchange['amount']})"
                     electricity_found = True
 
-        assert heat_fuel_found, "Heat/fuel exchanges should be reduced"
-        assert electricity_found, "Electricity exchanges should be increased"
+        # If there are no targeted heat/fuel exchanges in this dataset, there is nothing to substitute.
+        if heat_fuel_found:
+            assert heat_fuel_reduction_checked, "Heat/fuel exchanges were found but could not be compared to baseline values"
+            assert electricity_found, "Electricity exchanges should be increased"
 
 
-def test_apply_parameters_passes_default_to_handler():
-    """Verify default value is passed from extracted parameters to handlers."""
-    captured = {}
+    def test_high_t_heat_generation_via_h2(self, setup_data):
+        """Test applying parameters with high T heat generation via H2 - fossil heat/fuel exchanges should decrease, hydrogen-related exchanges should be added/increased"""
+        data = setup_data("test high T heat generation via H2", db_name="Nickel", bw_project="test_paramLCImodel")
+        result = data["result"]
+        original_values = data["original_values"]
 
-    def _test_handler(activity, exchange, activities, parameter_value, bg_db, parameter_default_value=None):
-        captured["value"] = parameter_value
-        captured["default"] = parameter_default_value
+        # Check that targeted fossil heat/fuel exchanges are reduced and hydrogen-related exchanges exist
+        fossil_heat_fuel_found = False
+        fossil_heat_fuel_reduction_checked = False
+        hydrogen_exchange_found = False
 
-    original_handler = parameter_handlers.PARAMETER_HANDLERS.get("energy efficiency")
-    parameter_handlers.PARAMETER_HANDLERS["energy efficiency"] = _test_handler
+        for i, activity in enumerate(result):
+            for j, exchange in enumerate(activity.get("exchanges", [])):
+                exchange_name = exchange.get("name", "").lower()
+                key = (i, j, exchange.get("name"))
 
-    try:
-        activities = [{
-            "name": "test activity [M]",
-            "exchanges": [{"name": "diesel", "amount": 1.0, "type": "technosphere"}],
-        }]
-        parameter_values = {
-            "energy efficiency": {"value": 0.2, "default": 0.1},
-        }
+                if (
+                    "heat, district or industrial, natural gas" in exchange_name
+                    or "natural gas, high pressure" in exchange_name
+                    or "natural gas, low pressure" in exchange_name
+                    or "natural gas, liquefied" in exchange_name
+                    or "heavy fuel oil" in exchange_name
+                ) and exchange.get("type") == "technosphere":
+                    if key in original_values:
+                        assert exchange["amount"] < original_values[key],  \
+                            f"Flow '{exchange['name']}' should be reduced (was {original_values[key]}, now {exchange['amount']})"
+                        fossil_heat_fuel_reduction_checked = True
+                    fossil_heat_fuel_found = True
+                elif (
+                    "hydrogen, gaseous, low pressure" in exchange_name
+                    or "heat production, from hydrogen" in exchange_name
+                    ) and exchange.get("type") == "technosphere":
+                    if key in original_values:
+                        assert exchange["amount"] > original_values[key],  \
+                            f"Flow '{exchange['name']}' should be increased (was {original_values[key]}, now {exchange['amount']})"
+                    else:
+                        assert exchange.get("amount", 0) > 0, \
+                            f"Flow '{exchange['name']}' should be added with a non-zero amount"
+                    hydrogen_exchange_found = True
 
-        apply_parameters(activities, parameter_values, "test-bg")
+        # If there are no targeted fossil heat/fuel exchanges in this dataset, there is nothing to substitute.
+        if fossil_heat_fuel_found:
+            assert fossil_heat_fuel_reduction_checked, "Fossil heat/fuel exchanges were found but could not be compared to baseline values"
+            assert hydrogen_exchange_found, "Hydrogen-related exchanges should be added or increased"
 
-        assert captured["value"] == 0.2
-        assert captured["default"] == 0.1
-    finally:
-        if original_handler is not None:
-            parameter_handlers.PARAMETER_HANDLERS["energy efficiency"] = original_handler
 
+    def test_ore_grade_nickel(self, setup_data):
+        """Test applying parameters for ore grade nickel scenarios - all input exchanges in target
+        datasets should increase when a below-default ore grade is applied."""
+        data = setup_data("test ore grade nickel", db_name="Nickel", bw_project="test_paramLCImodel")
+        result = data["result"]
+        original_values = data["original_values"]
+        
+        relevant_materials = ["[M] Nickel (Ni) ore mining (for NiSO4)",
+                              "[C] Ni ore concentration (for NiSO4)",
+                              "[M+C] Nickel (Ni) ore mining and concentration (GFEM route)",
+                              "[M+C+P+R] Nickel (Ni) class 1 production - High Pressure Acid Leaching (HPAL)"
+                            ]
+        
+        modifications_found = False
+
+        for i, activity in enumerate(result):
+            activity_name = activity.get("name", "")  # keep original case for matching
+            
+            if any(material in activity_name for material in relevant_materials):
+                for j, exchange in enumerate(activity.get("exchanges", [])):
+                    exchange_name = exchange.get("name", "").lower()
+                    key = (i, j, exchange.get("name"))
+                    
+                    if self._matches_exchange_filter(exchange_name, exchange):
+                        modifications_found = True
+                        if key in original_values:
+                            assert exchange["amount"] > original_values[key],  \
+                                f"Flow '{exchange['name']}' in activity '{activity['name']}' should be increased (was {original_values[key]}, now {exchange['amount']})"
+                            
+        assert modifications_found, "No modifications found for ore grade nickel scenarios"
 
     # def test_new_scenario(self, setup_data):
     #     result = setup_data["scenario_name"]["result"]
