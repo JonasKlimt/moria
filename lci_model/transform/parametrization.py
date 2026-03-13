@@ -123,8 +123,10 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, Any], b
         for flow_spec in flows:
             # Handle both single 'material' and multiple 'materials'
             material_names = flow_spec.get("materials", [])
-            if not material_names and flow_spec.get("material"):
-                material_names = [flow_spec.get("material")]
+            if not material_names:
+                material_value = flow_spec.get("material")
+                if material_value:
+                    material_names = material_value if isinstance(material_value, list) else [material_value]
             
             # Handle both single 'stage' and multiple 'stages'
             stage_names = flow_spec.get("stages", [])

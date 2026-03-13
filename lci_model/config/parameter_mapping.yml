@@ -13,13 +13,13 @@ parameters:
 
   ore grade nickel sulfide:
     flows:
-      - material: "nickel sulfide"
+      - material: ["nickel sulfide", "Nickel (Ni) ore mining and concentration (for Ni Class 1)", "Nickel (Ni) ore mining and concentration (GFEM route)", ]
         stage: ["mining", "concentration"]
         name: "all"
 
   ore grade nickel laterite:
-    flows:
-    - material: "nickel laterite"
+    flows: # TODO: below in extra yaml file: here only named: nickel laterites, and then another file spcefies naming convention for the LCIs
+    - material: ["nickel laterite", "Nickel (Ni) class 1 production - High Pressure Acid Leaching (HPAL)", "Nickel (Ni) ore mining and concentration (for NiO)", "Nickel (Ni) ore mining and concentration (for FeNi)", "Nickel (Ni) ore mining and concentration (for NPI)", "Nickel (Ni) ore mining and concentration (LEM route)", "Ferronickel (FeNi) production - Smelting", "Nickel (Ni) ore mining (for FeNi)", "Ferronickel (FeNi) production", "Nickel (Ni) ore mining (for NiSO4)", "[C] Ni ore concentration (for NiSO4)" ]
       stage: ["mining", "concentration"]
       name: "all"
 
