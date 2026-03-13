@@ -81,7 +81,7 @@ def add_exchange_from_background(
     activity: Dict,
     exchange: Dict,
     product_names: str | List[str] | None = None,
-    producer_names: str | List[str] | None = None,
+    producer_names: str | List[str] | None = None, # TODO: change into activity and exchange name
     amount: float = 0,
     provider_cache: Dict | None = None
 ) -> None:
