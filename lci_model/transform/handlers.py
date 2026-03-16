@@ -265,6 +265,7 @@ def apply_low_t_heat_electrification(activity, exchange, activities, parameter_v
     powered by LPG/LFO substituted by electric resistance furnaces (99% efficiency) (Frauenhofer ISI, 2024).
 
         # TODO: there is also natural gas boilers
+        # TODO: should the boiler itself be considered (i.e., adding an add LCI which is electric boiler and resistance furnace)?
     (...)
     Args:
         parameter_value (float): Fraction of heat to be replaced by electricity (e.g., 0.3 for 30% replacement)
@@ -474,6 +475,16 @@ def apply_material_efficiency(activity, exchange, activities, parameter_value, b
     if exchange.get("type") != "technosphere":
         return
     
+    exchange["amount"] = exchange.get("amount", 0) * (1 - parameter_value)
+
+
+@register_handler("recovery efficiency")
+def apply_recovery_efficiency(activity, exchange, activities, parameter_value, bg_db) -> None:
+    """
+    (...)
+    Args:
+        parameter_value (float): Fractional increase in recovery efficiency (e.g., 0.2 for 20% increase), reduces input exchange amounts
+    """
     exchange["amount"] = exchange.get("amount", 0) * (1 - parameter_value)
 
 

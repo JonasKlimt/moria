@@ -416,6 +416,27 @@ Reduces material use in technosphere exchanges through improved efficiency measu
   - \"silicon\"
 
 
+Recovery Efficiency
+~~~~~~~~~~~~~~~~~~~
+
+**Handler:** ``apply_recovery_efficiency()``
+
+Reduces energy use in technosphere exchanges through improved efficiency measures.
+
+- **Parameter Value**: Fractional reduction (e.g., 0.2 for 20% improvment of recovery efficiency)
+- **Effect**: Multiplies exchange amount by (1 - parameter_value)
+
+- **Expected parameter name in parameter excels:** "recovery efficiency"
+- **Applies to:**
+
+  - All stages (mining, concentration, purification, refining)
+  - All raw materials/minerals/metals
+
+- **Exchanges modified (if exchange name contains):**
+
+  - all
+
+
 Material Inputs
 ^^^^^^^^^^^^^^^
 

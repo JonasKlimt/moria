@@ -153,6 +153,12 @@ parameters:
           "silicon"
         ]
 
+  recovery efficiency:
+    flows:
+      - material: "all"
+        stage: "all"
+        name: "all"
+
 
 ############# Material Inputs ##############
 
