@@ -16,8 +16,14 @@ Adrianto et al., 2023
 Balboa-Espinoza et al., 2023
   Balboa-Espinoza, Victor, Juliana Segura-Salazar, Carlos Hunt, Douglas Aitken, and Levi Campos.
   "Comparative Life Cycle Assessment of Battery-Electric and Diesel Underground Mining Trucks."
-  *Journal of Cleaner Production* 425 (November 2023): 139056.
+  Journal of Cleaner Production 425 (November 2023): 139056.
   https://doi.org/10.1016/j.jclepro.2023.139056
+
+Berger et al., 2026
+    Berger, M. (2026).
+    Harmonized calculations methods for product carbon footprints and life cycle assessments in the mining and metals industry.
+    The International Journal of Life Cycle Assessment, 31(1), 28.
+    https://doi.org/10.1007/s11367-026-02596-2 
 
 Calvo et al., 2016
     Calvo, Guiomar, Gavin Mudd, Alicia Valero, and Antonio Valero.
@@ -30,17 +36,41 @@ Dai et al., 2018
     Update of bill-of-materials and cathode materials production for lithium-ion batteries in the GREET model.
     Argonne National Laboratory
 
+Di Maria et al., 2024
+    Di Maria, A., Khoshkhoo, M., Sand, A., & Van Acker, K. (2024).
+    Towards sustainable resource valorization: A life cycle sustainability assessment of metals recovery from sulfidic mining residues in Sweden.
+    Resources, Conservation and Recycling, 204, 107513.
+    https://doi.org/10.1016/j.resconrec.2024.107513
+
+Dornig et al., 2024
+    Dornig, C., Hanke, G., & Antrekowitsch, J. (2024).
+    Utilization of Charcoal Obtained from Woody Biomass in Metallurgical Processes Based on Solid–Gas Reactions.
+    Metals, 14(5), 592.
+    https://doi.org/10.3390/met14050592
+
 Frauenhofer ISI, 2024
     Fraunhofer ISI.
     Direct Electrification of Industrial Process Heat. An Assessment of Technologies, Potentials and Future Prospects for the EU.
     Study on Behalf of Agora Industry. 2024.
     https://www.agora-industry.org/fileadmin/Projects/2023/2023-20_IND_Electrification_Industrial_Heat/A-IND_329_04_Electrification_Industrial_Heat_WEB.pdf.
 
+Gul et al., 2021
+    Gul, E., Riva, L., Nielsen, H. K., Yang, H., Zhou, H., Yang, Q., Skreiberg, Ø., Wang, L., Barbanera, M., Zampilli, M., Bartocci, P., & Fantozzi, F. (2021).
+    Substitution of coke with pelletized biocarbon in the European and Chinese steel industries: An LCA analysis.
+    Applied Energy, 304, 117644.
+    https://doi.org/10.1016/j.apenergy.2021.117644
+
 Harpprecht et al., 2021
     Harpprecht, C., van Oers, L., Northey, S. A., Yang, Y., & Steubing, B. (2021).
     Environmental impacts of key metals’ supply and low-carbon technologies are likely to decrease in the future.
     Journal of Industrial Ecology, 25(6), 1543–1559.
     https://doi.org/10.1111/jiec.13181
+
+Harvey et al., 2022
+    Harvey, J.-P., Courchesne, W., Vo, M. D., Oishi, K., Robelin, C., Mahue, U., Leclerc, P., & Al-Haiek, A. (2022).
+    Greener reactants, renewable energies and environmental impact mitigation strategies in pyrometallurgical processes: A review.
+    MRS Energy & Sustainability, 9(2), 212–247.
+    https://doi.org/10.1557/s43581-022-00042-y
 
 IPCC, 2006
     Interngovernmental Panel on Climate Change (IPCC).
@@ -80,6 +110,12 @@ Ozawa et al., 2019
     International Journal of Hydrogen Energy, 2019,
     https://doi.org/10.1016/j.ijhydene.2019.02.230.
 
+Roy et al., 2026
+    Sophia Roy, Ketan Vaidya, Jean-Philippe Harvey, Louis Fradette (2026).
+    Projecting Environmental Improvements in Mineral Processing Pathways: the Case of Cathode Active Material Production,
+    PREPRINT (Version 1) available at Research Square
+    https://doi.org/10.21203/rs.3.rs-8787596/v1
+
 Sacchi et al., 2022
     Sacchi, R., Terlouw, T., Siala, K., Dirnaichner, A., Bauer, C., Cox, B., Mutel, C., Daioglou, V., & Luderer, G. (2022).
     PRospective EnvironMental Impact asSEment (premise): A streamlined approach to producing databases for prospective life cycle assessment using integrated assessment models.
@@ -91,6 +127,18 @@ Schoeneberger et al., 2022
     “Electrification Potential of U.S. Industrial Boilers and Assessment of the GHG Emissions Impact.”
     Advances in Applied Energy 5 (February 2022): 100089.
     https://doi.org/10.1016/j.adapen.2022.100089.
+
+Sommerfeld and Friedrich, 2021
+    Sommerfeld, M., & Friedrich, B. (2021).
+    Replacing Fossil Carbon in the Production of Ferroalloys with a Focus on Bio-Based Carbon: A Review.
+    Minerals, 11(11), Article 11.
+    https://doi.org/10.3390/min11111286
+
+Surup et al., 2020
+    Surup, G. R., Trubetskaya, A., & Tangstad, M. (2020).
+    Charcoal as an Alternative Reductant in Ferroalloy Production: A Review.
+    Processes, 8(11), 1432.
+    https://doi.org/10.3390/pr8111432
 
 Terlouw et al., 2025
     Terlouw, T., Moretti, C., Harpprecht, C., Sacchi, R., McKenna, R., & Bauer, C. (2025).
