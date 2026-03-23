@@ -306,15 +306,17 @@ If the fossil fuel heat carrier is a direct exchange in weight in the activity, 
     - \"natural gas, liquefied\",
     - \"heavy fuel oil\",
 
-Bioleaching
-~~~~~~~~~~~
+Tailings Bioleaching
+~~~~~~~~~~~~~~~~~~~~~
 
-**Handler:** ``apply_bioleaching()``
+**Handler:** ``apply_tailings_bioleaching()``
 
-Applies bioleaching treatment to tailings in mining and concentration stages as an alternative processing method.
+Applies bioleaching treatment to sulfidic tailings in mining and concentration stages as an alternative processing method. The inventory for bioleaching is based on data from Di Maria et al. (2024) and can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`. 
+The multifunctionality of the co-products from the bioleaching process are handeled via subsitution as recommended by the ICMM (Berger, 2026).
+We assume only backfilling and bioleaching as an alternative tailings management strategy as identified in Klimt et al. (2025) (see :doc:`references`).
 
 - **Parameter Value**: Fraction of tailings to be treated with bioleaching
-- **Expected parameter name in parameter excels:** "bioleaching"
+- **Expected parameter name in parameter excels:** "tailings bioleaching"
 - **Applies to:**
 
   - Mining and concentration stages
@@ -325,18 +327,18 @@ Applies bioleaching treatment to tailings in mining and concentration stages as 
   - \"tailing\" (targeting sulphidic tailings)
 
 
-Tailings Management
-~~~~~~~~~~~~~~~~~~~
+Tailings Backfilling
+~~~~~~~~~~~~~~~~~~~~
 
-**Handler:** ``apply_tailings_management()``
+**Handler:** ``apply_tailings_backfilling()``
 
 Replaces tailings impoundment of sulfidic tailings with backfilling the tailings. The inventory for backfilling is based on Adrianto et al. (2023) and can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`. 
-We assume only backfilling as an alternative tailings management strategy as identified in KLimt et al., 2025 (see :doc:`references`).
+We assume only backfilling and bioleaching as an alternative tailings management strategy as identified in Klimt et al. (2025) (see :doc:`references`).
 
 - **Parameter Value**: Fraction of tailings to be managed with backfilling
 - **Effect**: Reduces tailings exchange by multiplying by (1 - parameter_value), and adds equivalent of tailings managed by backfilling.
 
-- **Expected parameter name in parameter excels:** "tailings management"
+- **Expected parameter name in parameter excels:** "tailings backfilling"
 - **Applies to:**
 
   - Mining and concentration stages
@@ -461,17 +463,21 @@ Reduces water use in biosphere exchanges through improved water recycling and ci
   - \"water\"
 
 
-Reductant Substitution
-~~~~~~~~~~~~~~~~~~~~~~
+Biobased Reductant
+~~~~~~~~~~~~~~~~~~
 
-**Handler:** ``apply_reductant_substitution()``
+**Handler:** ``apply_biobased_reductant()``
 
-Substitutes a fraction of the primary reductant (coke) with hydrogen in purification and refining processes.
+Substitutes a fraction of the reductant (either coal or coke) with a bio-based alternative in purification and refining processes.
+Bio-based reductants can be a viable alternative to coal or coal derived reducants, but needs additional treatment to imporove properties to function as an alternative (Harvey et al., 2022). 
+Different treatment options are available to tailor bio-based reductants to the specific requirements of the pyrometallurgical processes (Surup et al., 2023).
+Here we use an inventory of a pelletized biocarbon reductant, produced to replace coke, from Gul et al. (2021) (see :doc:`references`), which can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>` (including some additional information on modelling choices).
+We use the inventory not only to subsitiute coke but also coal, where it fucntions as a proxy inventory representing generic treatment steps that have to be applied to bio-based reductants to make them suitable for use in pyrometallurgical processes.
 
-- **Parameter Value**: Fraction of reductant to substitute (e.g., 0.3 for 30% substitution of coke with hydrogen)
-- **Effect**: Reduces coke exchange by multiplying by (1 - parameter_value), and adds equivalent hydrogen based on energy content conversion
+- **Parameter Value**: Fraction of reductant to substitute (e.g., 0.3 for 30% substitution of coke/coal)
+- **Effect**: Reduces coke/coal exchange by multiplying by (1 - parameter_value), and adds equivalent bio-based reductant without changing direct emissions from the activity.
 
-- **Expected parameter name in parameter excels:** "reductant substitution"
+- **Expected parameter name in parameter excels:** "biobased reductant"
 - **Applies to:**
 
   - Purification and refining stages
@@ -480,6 +486,32 @@ Substitutes a fraction of the primary reductant (coke) with hydrogen in purifica
 - **Exchanges modified (if exchange name contains):**
 
   - \"coke\"
+  - \"coal\"
+
+
+Hydrogen Reductant
+~~~~~~~~~~~~~~~~~~
+
+**Handler:** ``apply_hydrogen_reductant()``
+
+Substitutes a fraction of the reductant (either coal or coke) with hydrogen in purification and refining processes.
+This parameter does not apply to any reductant (as the "biobased reducant" parameter does), because most reducing processes rely on solid reducing agents and need adjustment for hydrogen (Sommerfeld and Friedrich, 2021). 
+Using hydrogen as a reductant can require significant changes to the processes (Dorning et al., 2024) and can subsitute multiple process steps (Roy et al., 2026) (see :doc:`references`).
+
+- **Parameter Value**: Fraction of reductant to substitute (e.g., 0.3 for 30% substitution of coke/coal)
+- **Effect**: 
+
+- **Expected parameter name in parameter excels:** "hydrogen reductant"
+- **Applies to:**
+
+  - Purification and refining stages
+  - 
+
+- **Exchanges modified (if exchange name contains):**
+
+  - \"coke\"
+  - \"coal\"
+
 
 
 Energy Inputs

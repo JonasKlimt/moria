@@ -91,18 +91,18 @@ parameters:
           "natural gas, low pressure",
           "natural gas, liquefied",
           "heavy fuel oil",
-          #TODO: what to do with heat and power co-generation?
+          #TODO: what to do with heat and power co-generation? What about heat from coal usage?
         ]
 
-  bioleaching:
+  tailings bioleaching:
     flows:
       - material: "all"
         stage: ["mining", "concentration"]
         name: [
-          "tailing", # TODO: should only target sulphidic tailings
+          "sulfidic tailings",
         ]
 
-  tailings management:
+  tailings backfilling:
     flows:
       - material: "all"
         stage: ["mining", "concentration"]
@@ -171,12 +171,13 @@ parameters:
         # TODO: add that some flows can be excluded
         ]
 
-  reductant substitution:
+  biobased reductant:
     flows:
       - material: "all"
         stage: ["purification", "refining"]
         name: [
           "coke",
+          "coal",
         ]
 
 
