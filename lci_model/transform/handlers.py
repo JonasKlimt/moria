@@ -175,8 +175,8 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
         add_exchange_to_activity(
             database=activities,
             activity=activity,
-            producer_activity_name="electricity, used in battery electric building machine",
-            producer_reference_product="electricity, high voltage",
+            producer_activity_name="usage, battery electric building machine",
+            producer_reference_product="battery electric building machine",
             producer_location="GLO",
             amount=electricity_additional,
         )
@@ -390,10 +390,43 @@ def apply_high_t_heat_generation_via_h2(activity, exchange, activities, paramete
             unit=exchange.get("unit"),
         )
 
-@register_handler("tailings management")
-def apply_tailings_management(activity, exchange, activities, parameter_value, bg_db) -> None:
+
+@register_handler("tailings bioleaching")
+def apply_tailings_bioleaching(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
-    Applies tailings management parameter to an activity by changing the tailings management practice
+    Applies bioleaching parameter to tailings management by substiuting current tailings management practices with bioleaching.
+    This only applies to sulfidic tailings.
+
+    (...)
+    Args:
+        parameter_value (float): The bioleaching parameter value (fraction of tailings treated).
+    """
+    if exchange.get("type") != "technosphere":
+        return
+    
+    # Adjust tailings amount
+    original_tailings_amount = exchange.get("amount", 0)
+    adjusted_tailings = original_tailings_amount * (1 - parameter_value)
+    exchange["amount"] = adjusted_tailings
+
+    # Calculate new tailings amount to be managed with bioleaching
+    bioleached_tailings = original_tailings_amount * parameter_value
+
+    # Add the bioleaching exchange to the activity
+    add_exchange_to_activity(
+        database=activities,
+        activity=activity,
+        producer_activity_name="treatment of sulfidic tailings, generic, bioleaching",
+        producer_reference_product="sulfidic tailings, generic",
+        producer_location="GLO",
+        amount=bioleached_tailings
+    )
+
+
+@register_handler("tailings backfilling")
+def apply_tailings_backfilling(activity, exchange, activities, parameter_value, bg_db) -> None:
+    """
+    Applies tailings backfilling parameter to an activity by changing the tailings management practice
     from impoundment to backfilling. This only applies to sulfidic tailings.
     # TODO: check if recycled water flows are considered? -> increased water circularity?
 
@@ -420,33 +453,6 @@ def apply_tailings_management(activity, exchange, activities, parameter_value, b
         producer_reference_product="sulfidic tailings, generic",
         producer_location="GLO",
         amount=backfilled_tailings
-    )
-
-
-@register_handler("bioleaching")
-def apply_bioleaching(activity, exchange, activities, parameter_value, bg_db) -> None:
-    """
-    Applies bioleaching parameter to an activity by adding a bioleaching exchange.
-
-    (...)
-    Args:
-        parameter_value (float): The bioleaching parameter value (fraction of tailings treated).
-    """
-    if exchange.get("type") != "technosphere":
-        return
-    
-    # TODO: Calculate amount of bioleaching
-    amount = parameter_value
-
-    # Add the bioleaching exchange to the activity
-    # TODO: Update producer activity name to match actual inventory
-    add_exchange_to_activity(
-        database=activities,
-        activity=activity,
-        producer_activity_name="test activity",
-        producer_reference_product="test product",
-        producer_location="GLO",
-        amount=amount
     )
 
 
@@ -490,17 +496,17 @@ def apply_recovery_efficiency(activity, exchange, activities, parameter_value, b
 
 ############################################ Material Inputs ############################################
 
-@register_handler("reductant substitution")
-def apply_reductant_substitution(activity, exchange, activities, parameter_value, bg_db) -> None:
+@register_handler("biobased reductant")
+def apply_biobased_reductant(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
     Substitutes a fraction of the reductant with an alternative reductant.
-    TODO: account for coal represented in weight or energy units.
 
     (...)
     Args:
         parameter_value (float): Fraction of reductant to substitute (e.g., 0.3 for 30% substitution).
     """
-    if exchange.get("type") != "technosphere":
+    # only considers exchanges in weight, i.e., exchanges in energy units (heat production) is ignored as it is assumed to not be used as a reductant
+    if exchange.get("type") != "technosphere" and exchange.get("unit") != "kilogram":
         return
     
     original_amount = exchange.get("amount", 0)
@@ -509,21 +515,13 @@ def apply_reductant_substitution(activity, exchange, activities, parameter_value
     
     # Calculate amount of alternative reductant to add
     alternative_amount = original_amount * parameter_value
-    hydrogen_amount = convert_reductant(
-        source_reductant="coke",
-        source_unit="kilogram",
-        source_amount=alternative_amount,
-        target_reductant="hydrogen",
-        target_unit="kilogram"
-    )
-
-    # Add market hydrogen from the background database, preferring location matches and markets
-    add_exchange_from_background(
-        bg_db=bg_db,
+    add_exchange_to_activity(
+        database=activities,
         activity=activity,
-        exchange=exchange,
-        product_names="hydrogen, gaseous, low pressure",
-        amount=hydrogen_amount,
+        producer_activity_name="pelletized biocarbon production",
+        producer_reference_product="pelletized biocarbon",
+        producer_location="GLO",
+        amount=alternative_amount
     )
 
 
