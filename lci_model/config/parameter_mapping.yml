@@ -168,7 +168,6 @@ parameters:
         stage: ["mining", "concentration"]
         name: [
           "water",
-        # TODO: add that some flows can be excluded
         ]
 
   biobased reductant:
