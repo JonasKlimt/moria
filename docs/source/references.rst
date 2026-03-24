@@ -7,6 +7,18 @@ This page lists the bibliographic references used throughout the code and docume
 References
 ----------
 
+Adiansyah et al. (2016)
+    Adiansyah, J. S., Rosano, M., Vink, S., Keir, G., & Stokes, J. R. (2016).
+    Synergising water and energy requirements to improve sustainability performance in mine tailings management.
+    Journal of Cleaner Production, 133, 5–17.
+    https://doi.org/10.1016/j.jclepro.2016.05.100
+
+Adiansyah et al. (2017)
+    Adiansyah, J. S., Haque, N., Rosano, M., & Biswas, W. (2017).
+    Application of a life cycle assessment to compare environmental performance in coal mine tailings management.
+    Journal of Environmental Management, 199, 181–191.
+    https://doi.org/10.1016/j.jenvman.2017.05.050
+
 Adrianto et al., 2023
     Adrianto, L. R., Ciacci, L., Pfister, S., & Hellweg, S. (2023).
     Toward sustainable reprocessing and valorization of sulfidic copper tailings: Scenarios and prospective LCA.

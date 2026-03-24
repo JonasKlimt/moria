@@ -312,8 +312,8 @@ Tailings Bioleaching
 **Handler:** ``apply_tailings_bioleaching()``
 
 Applies bioleaching treatment to sulfidic tailings in mining and concentration stages as an alternative processing method. The inventory for bioleaching is based on data from Di Maria et al. (2024) and can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`. 
-The multifunctionality of the co-products from the bioleaching process are handeled via subsitution as recommended by the ICMM (Berger, 2026).
-We assume only backfilling and bioleaching as an alternative tailings management strategy as identified in Klimt et al. (2025) (see :doc:`references`).
+The multifunctionality of the co-products from the bioleaching process are handeled via subsitution as recommended by the ICMM (Berger, 2026) (see :doc:`references`).
+The share of alternative tailings management routes (bioleaching and backfilling) can not be greater than 100%.
 
 - **Parameter Value**: Fraction of tailings to be treated with bioleaching
 - **Expected parameter name in parameter excels:** "tailings bioleaching"
@@ -324,7 +324,7 @@ We assume only backfilling and bioleaching as an alternative tailings management
 
 - **Exchanges modified (if exchange name contains):**
 
-  - \"tailing\" (targeting sulphidic tailings)
+  - \"sulfidic tailings\"
 
 
 Tailings Backfilling
@@ -332,8 +332,8 @@ Tailings Backfilling
 
 **Handler:** ``apply_tailings_backfilling()``
 
-Replaces tailings impoundment of sulfidic tailings with backfilling the tailings. The inventory for backfilling is based on Adrianto et al. (2023) and can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`. 
-We assume only backfilling and bioleaching as an alternative tailings management strategy as identified in Klimt et al. (2025) (see :doc:`references`).
+Replaces tailings impoundment of sulfidic tailings with backfilling the tailings. The inventory for backfilling is based on Adrianto et al. (2023) (see :doc:`references`) and can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`. 
+The share of alternative tailings management routes (bioleaching and backfilling) can not be greater than 100%.
 
 - **Parameter Value**: Fraction of tailings to be managed with backfilling
 - **Effect**: Reduces tailings exchange by multiplying by (1 - parameter_value), and adds equivalent of tailings managed by backfilling.
@@ -447,10 +447,14 @@ Water Circularity
 
 **Handler:** ``apply_water_circularity()``
 
-Reduces water use in biosphere exchanges through improved water recycling and circularity measures.
+Reduces water use in biosphere exchanges through improved water recycling and adds activity for slurry dewatering based on data from Adiansyah et al. (2017), which can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`.
+Adding the inventory for slurry dewater treatment allows to capture the environmental impacts of the additional treatment steps to recirculate the water, like energy and material inputs.
+We do not account for potentially increasing energy demand for pumps with for thickened slurry transportation Adiansyah et al. (2016) (see :doc:`references`). 
+We also do not account for potentially reduced land use impacts from reduced tailings volumes.
+We assume that other parameters regarding the tailings management (e.g., tailings bioleaching and backfilling) are not affected by the water circularity parameter.
 
 - **Parameter Value**: Fractional reduction (e.g., 0.2 for 20% reduction in water use)
-- **Effect**: Reduces water input amounts by multiplying by (1 - parameter_value)
+- **Effect**: Reduces water input amounts by multiplying by (1 - parameter_value) and adds equivalent amount of water treated in a slurry dewatering process
 
 - **Expected parameter name in parameter excels:** "water circularity"
 - **Applies to:**

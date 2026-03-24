@@ -542,6 +542,17 @@ def apply_water_circularity(activity, exchange, activities, parameter_value, bg_
         adjusted_amount = original_amount * (1 - parameter_value)
         exchange["amount"] = adjusted_amount
 
+    recirculated_amount = original_amount * parameter_value
+    if recirculated_amount > 0:
+        add_exchange_to_activity(
+            database=activities,
+            activity=activity,
+            producer_activity_name="flotation and mechanical dewatering of slurry",
+            producer_reference_product="water, recovered from slurry",
+            producer_location="GLO",
+            amount=recirculated_amount
+        )
+
 
 ############################################ Energy Inputs ############################################
 
