@@ -423,7 +423,9 @@ Recovery Efficiency
 
 **Handler:** ``apply_recovery_efficiency()``
 
-Reduces energy use in technosphere exchanges through improved efficiency measures.
+Reduces all exchange amounts, as recovery efficiency increases, i.e., producing the same product amount with less exchanges.
+Here we assume that recovery efficiency improvements also affect outputs to the biosphere and technosphere.
+We also assume that recovery efficiency increases only apply to mining and concentration stages, as recovery efficiency improvements in purification and refining stages are usulally quite high already, leaving less room for improvement compared to mining and concentration stages (Nassar et al., 2022) (see :doc:`references`).
 
 - **Parameter Value**: Fractional reduction (e.g., 0.2 for 20% improvment of recovery efficiency)
 - **Effect**: Multiplies exchange amount by (1 - parameter_value)
@@ -431,7 +433,7 @@ Reduces energy use in technosphere exchanges through improved efficiency measure
 - **Expected parameter name in parameter excels:** "recovery efficiency"
 - **Applies to:**
 
-  - All stages (mining, concentration, purification, refining)
+  - Mining and concentration stages
   - All raw materials/minerals/metals
 
 - **Exchanges modified (if exchange name contains):**

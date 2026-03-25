@@ -528,7 +528,7 @@ def apply_biobased_reductant(activity, exchange, activities, parameter_value, bg
 @register_handler("water circularity")
 def apply_water_circularity(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
-    # TODO: should come with increase E demand for water treatment
+    # TODO: maybe add a cap on water circularity (or warning message) as 100% circularity is not realistic and energy demand might increase exponentially with higher circularity levels due to increasing treatment requirements for water recirculation.
     (...)
     Args:
         parameter_value (float): Fractional reduction in water use (e.g., 0.2 for 20% reduction)
