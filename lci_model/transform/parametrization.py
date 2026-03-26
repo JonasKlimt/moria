@@ -33,6 +33,47 @@ def _matches_flow(exchange_name: str, flow_name: str) -> bool:
     return flow_name.lower() == "all" or flow_name.lower() in exchange_name.lower()
 
 
+def _as_list(value: Any) -> List[Any]:
+    """Return value as list; wrap scalars and return empty list for None."""
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def _extract_flow_targets(flow_spec: Dict[str, Any]) -> List[Tuple[str | None, str]]:
+    """Extract flow targets as (exchange_type, flow_name) tuples from a flow specification.
+
+    Supports both schemas:
+    - Legacy: name/names at flow level.
+    - Exchange-type grouped: technosphere/biosphere/production blocks with name/names.
+    """
+    targets: List[Tuple[str | None, str]] = []
+
+    for exchange_type in ("technosphere", "biosphere", "production"):
+        type_spec = flow_spec.get(exchange_type)
+        if type_spec is None:
+            continue
+
+        if isinstance(type_spec, dict):
+            type_names = _as_list(type_spec.get("names"))
+            if not type_names:
+                type_names = _as_list(type_spec.get("name"))
+        else:
+            # Allow shorthand like: technosphere: "all" or ["diesel", "electricity"]
+            type_names = _as_list(type_spec)
+
+        targets.extend((exchange_type, str(name)) for name in type_names)
+
+    # Backward compatibility with legacy mapping format.
+    if not targets:
+        flow_names = _as_list(flow_spec.get("names"))
+        if not flow_names:
+            flow_names = _as_list(flow_spec.get("name"))
+        targets.extend((None, str(name)) for name in flow_names)
+
+    return targets
+
+
 def _parse_parameter_entry(parameter_entry: Any) -> Tuple[Any, Any]:
     """Return (scenario_value, default_value) from a parameter entry."""
     if isinstance(parameter_entry, dict):
@@ -98,7 +139,8 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, Any], b
 
     mapping = load_yaml(MAPPING_FILE)
     stage_aliases = _load_stage_aliases()
-    modifications = 0
+    parameter_applied = 0
+    exchange_modifications = 0
     
     # Iterate through each parameter
     for parameter_name, parameter_data in mapping.get("parameters", {}).items():
@@ -106,6 +148,8 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, Any], b
         param_value, param_default_value = _parse_parameter_entry(parameter_values.get(parameter_name))
         if param_value is None or param_value == 0:
             continue
+
+        parameter_applied += 1
         
         # Take snapshot of all activity exchanges at the START of this parameter
         # This ensures the parameter only processes exchanges that existed before it started
@@ -136,20 +180,14 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, Any], b
                     # If stage is already a list, use it directly; otherwise wrap it
                     stage_names = stage_value if isinstance(stage_value, list) else [stage_value]
             
-            # Handle both single 'name' and multiple 'names'
-            flow_names = flow_spec.get("names", [])
-            if not flow_names:
-                name_value = flow_spec.get("name")
-                if name_value:
-                    # If name is already a list, use it directly; otherwise wrap it
-                    flow_names = name_value if isinstance(name_value, list) else [name_value]
+            flow_targets = _extract_flow_targets(flow_spec)
             
             # Iterate through each material
             for material_name in material_names:
                 # Iterate through each stage
                 for stage_name in stage_names:
-                    # Iterate through each flow name
-                    for flow_name in flow_names:
+                    # Iterate through each flow target tuple
+                    for flow_type, flow_name in flow_targets:
                         flow_name = flow_name.lower()
                         
                         # Iterate through activities to find matches
@@ -168,10 +206,15 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, Any], b
                             # Check exchanges in this activity
                             for exchange_idx, exchange in enumerate(exchanges_snapshot):
                                 exchange_name = exchange.get("name", "").lower()
+                                exchange_type = exchange.get("type", "")
                                 
                                 # Skip if already modified for this parameter
                                 exchange_key = (activity_idx, exchange_idx)
                                 if exchange_key in modified_exchanges:
+                                    continue
+
+                                # Skip if exchange type does not match the flow specification
+                                if flow_type is not None and exchange_type != flow_type:
                                     continue
                                 
                                 # Check if flow name matches exchange
@@ -185,7 +228,7 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, Any], b
                                                              param_default_value,
                                                              bg_db)
                                     modified_exchanges.add(exchange_key)
-                                    modifications += 1
+                                    exchange_modifications += 1
     
-    print(f"Modified {modifications} exchanges") # TODO: what should this print say?
+    print(f"Applied {parameter_applied} parameters with {exchange_modifications} modifications made.")
     return activities

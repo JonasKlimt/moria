@@ -4,13 +4,13 @@ from typing import Any, Dict
 import pandas as pd
 
 
-def extract_parameter_excel(filepath, sheet_name=0) -> Dict[str, Dict[str, Dict[str, Any]]]:
+def extract_parameter_excel(filepath, sheet_name="parameters") -> Dict[str, Dict[str, Dict[str, Any]]]:
     """
     Convert an Excel table into a Python dictionary of scenarios.
     
     Args:
         filepath (str): Path to the Excel file.
-        sheet_name (str or int): Name or index of the sheet to read. Default is 0 (first sheet).
+        sheet_name (str or int): Name or index of the sheet to read. Default is "parameters".
     Returns:
         dict: A dictionary where keys are scenario names and values are dictionaries
               mapping parameter names to dictionaries with two keys:
@@ -24,6 +24,7 @@ def extract_parameter_excel(filepath, sheet_name=0) -> Dict[str, Dict[str, Dict[
     print(f"Extracting parameters from Excel file: {filepath} (sheet: {sheet_name})")
     # TODO: add a first sheet in excel that is skipped explaining how parameters work
     # e.g., if zero or none vlaue = parameter will be skipped, ore grade needs a default value to be applied, etc.
+    # all following sheets should be read as parameter sheets and converted to dictionaries
 
     try:
         # Read Excel

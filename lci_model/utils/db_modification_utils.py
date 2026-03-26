@@ -81,7 +81,7 @@ def add_exchange_from_background(
     activity: Dict,
     exchange: Dict,
     product_names: str | List[str] | None = None,
-    producer_names: str | List[str] | None = None, # TODO: change into activity and exchange name
+    producer_names: str | List[str] | None = None,
     amount: float = 0,
     provider_cache: Dict | None = None
 ) -> None:
@@ -92,7 +92,7 @@ def add_exchange_from_background(
         activity (Dict): The activity to add the exchange to.
         exchange (Dict): The exchange to which the new exchange is related.
         product_names (str | List[str] | None): The name(s) of the product(s) for the new exchange.
-        producer_names (str | List[str] | None): The name(s) of the producer activity(ies) for the new exchange.
+        producer_names (str | List[str] | None): The name(s) of the producer(s) for the new exchange.
         amount (float): The amount for the new exchange.
         provider_cache (Dict | None): Optional cache to reuse provider lookups and avoid repeated DB scans.
     Returns:
@@ -133,7 +133,7 @@ def add_exchange_from_background(
     )
 
     provider = cache.get(cache_key)
-    
+
     # Try product names first
     if product_names:
         for product_name in product_names:
