@@ -1,5 +1,7 @@
 """Extract additional LCI activities from Excel file and convert to wurst format."""
 
+import contextlib
+import io
 from pathlib import Path
 from typing import Dict, List
 
@@ -20,11 +22,15 @@ def extract_additional_lcis(excel_path: Path = ADDITIONAL_LCI_PATH) -> List[Dict
     Returns:
         List[Dict]: List of additional LCI activities in wurst format.
     """
-    # Load additional inventories from Excel file using brightways bw2io importer
-    importer = bi.ExcelImporter(excel_path)
+    redirect = contextlib.redirect_stdout(io.StringIO())
+    redirect_stderr = contextlib.redirect_stderr(io.StringIO())
 
-    # Apply default strategies to process the data and assign codes to activities
-    importer.apply_strategies()
+    with redirect, redirect_stderr:
+        # Load additional inventories from Excel file using brightways bw2io importer
+        importer = bi.ExcelImporter(excel_path)
+
+        # Apply default strategies to process the data and assign codes to activities
+        importer.apply_strategies()
 
     # Retrieve the processed data in dictionary format
     additional_activities = importer.data

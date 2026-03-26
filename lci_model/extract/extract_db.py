@@ -1,5 +1,7 @@
 """Load LCI database, check for activity name convention, and standardize to wurst format."""
 
+import contextlib
+import io
 from typing import Dict, List
 
 import bw2data as bd
@@ -63,8 +65,7 @@ def extract_activity_db(db) -> 'List[Dict] | str':
 
     Args:
         db: The database object to load. Can be:
-            - A brightway2 (bw2) Database name string
-                TODO: bw25
+            - A brightway2 (bw2 or bw25) Database name string
             - A list of dictionaries in wurst format
     Returns:
         list: The database in wurst format (list of dictionaries).
@@ -76,11 +77,15 @@ def extract_activity_db(db) -> 'List[Dict] | str':
     format_type = _check_db_format(db)
     
     if format_type == "brightway":
+        redirect = contextlib.redirect_stdout(io.StringIO())
+        redirect_stderr = contextlib.redirect_stderr(io.StringIO())
+
         # extract_brightway2_databases expects a list of database names
-        if isinstance(db, str):
-            activities = extract_brightway2_databases([db])
-        else:
-            activities = extract_brightway2_databases(db)
+        with redirect, redirect_stderr:
+            if isinstance(db, str):
+                activities = extract_brightway2_databases([db])
+            else:
+                activities = extract_brightway2_databases(db)
 
     elif format_type == "wurst":
         activities = db
