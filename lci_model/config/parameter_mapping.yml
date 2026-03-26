@@ -9,49 +9,73 @@ parameters:
     flows:
       - material: "copper"
         stage: ["mining", "concentration"]
-        name: "all"
+        technosphere:
+          name: "all"
+        biosphere:
+          name: "all"
 
   ore grade nickel sulfide:
     flows:
       - material: ["nickel sulfide", "Nickel (Ni) ore mining and concentration (for Ni Class 1)", "Nickel (Ni) ore mining and concentration (GFEM route)", ]
         stage: ["mining", "concentration"]
-        name: "all"
+        technosphere:
+          name: "all"
+        biosphere:
+          name: "all"
 
   ore grade nickel laterite:
     flows: # TODO: below in extra yaml file: here only named: nickel laterites, and then another file spcefies naming convention for the LCIs
     - material: ["nickel laterite", "Nickel (Ni) class 1 production - High Pressure Acid Leaching (HPAL)", "Nickel (Ni) ore mining and concentration (for NiO)", "Nickel (Ni) ore mining and concentration (for FeNi)", "Nickel (Ni) ore mining and concentration (for NPI)", "Nickel (Ni) ore mining and concentration (LEM route)", "Ferronickel (FeNi) production - Smelting", "Nickel (Ni) ore mining (for FeNi)", "Ferronickel (FeNi) production", "Nickel (Ni) ore mining (for NiSO4)", "[C] Ni ore concentration (for NiSO4)" ]
       stage: ["mining", "concentration"]
-      name: "all"
+      technosphere:
+        name: "all"
+      biosphere:
+        name: "all"
 
   ore grade lithium spodumene:
     flows:
       - material: "lithium spodumene"
         stage: ["mining", "concentration"]
-        name: "all"
+        technosphere:
+          name: "all"
+        biosphere:
+          name: "all"
 
   ore grade lead:
     flows:
       - material: "lead"
         stage: ["mining", "concentration"]
-        name: "all"
+        technosphere:
+          name: "all"
+        biosphere:
+          name: "all"
 
   ore grade zinc:
     flows:
       - material: "zinc"
         stage: ["mining", "concentration"]
-        name: "all"
+        technosphere:
+          name: "all"
+        biosphere:
+          name: "all"
 
   ore grade gold:
     flows:
       - material: "gold"
         stage: ["mining", "concentration", "purification"]
-        name: "all"
+        technosphere:
+          name: "all"
+        biosphere:
+          name: "all"
 
   ore grade manganese:
     flows:
       - material: "manganese"
         stage: ["mining", "concentration"]
-        name: "all"
+        technosphere:
+          name: "all"
+        biosphere:
+          name: "all"
 
 
 ############# New Technology ##############
@@ -60,55 +84,61 @@ parameters:
     flows:
       - material: "all"
         stage: ["mining", "concentration"] # This will also affect activities which represent an aggregation of multiple stages. We assume that if diesel is present in the activity, it is used for mining/concentration.
-        name: [
-          "diesel",
-        ]
-  
-    electrification of equipment:
+        technosphere:
+          name: [
+            "diesel",
+          ]
+
+  electrification of equipment:
     flows:
       - material: "all"
         stage: ["purification", "refining"]
-        name: [
-          "diesel"
-        ]
+        technosphere:
+          name: [
+            "diesel"
+          ]
 
   low T heat electrification:
     flows:
       - material: "all"
         stage: "all"
-        name: [
-          "light fuel oil",
-          "liquefied petroleum gas"
-        ]
+        technosphere:
+          name: [
+            "light fuel oil",
+            "liquefied petroleum gas"
+          ]
 
   high T heat generation via H2:
     flows:
       - material: "all"
         stage: "all"
-        name: [
-          "heat, district or industrial, natural gas",
-          "natural gas, high pressure",
-          "natural gas, low pressure",
-          "natural gas, liquefied",
-          "heavy fuel oil",
-          #TODO: what to do with heat and power co-generation? What about heat from coal usage?
-        ]
+        technosphere:
+          name: [
+            "heat, district or industrial, natural gas",
+            "natural gas, high pressure",
+            "natural gas, low pressure",
+            "natural gas, liquefied",
+            "heavy fuel oil",
+            #TODO: what to do with heat and power co-generation? What about heat from coal usage?
+          ]
 
   tailings bioleaching:
     flows:
       - material: "all"
         stage: ["mining", "concentration"]
-        name: [
-          "sulfidic tailings",
-        ]
+        technosphere:
+          name: [
+            "sulfidic tailings",
+          ]
 
   tailings backfilling:
     flows:
       - material: "all"
         stage: ["mining", "concentration"]
-        name: [
-          "sulfidic tailings",
-        ]
+        technosphere:
+          name: [
+            "sulfidic tailings",
+          ]
 
 
 ########### Process Efficiency ############
@@ -117,47 +147,52 @@ parameters:
     flows:
       - material: "all"
         stage: "all"
-        name: [
-          "heat",
-          "electricity",
-          "natural gas",
-          "diesel",
-          "fuel oil",
-          "gasoline",
-          "petrol",
-          "steam",
-          "compressed air"
-        ]
+        technosphere:
+          name: [
+            "heat",
+            "electricity",
+            "natural gas",
+            "diesel",
+            "fuel oil",
+            "gasoline",
+            "petrol",
+            "steam",
+            "compressed air"
+          ]
 
   material efficiency:
     flows:
       - material: "all"
         stage: "all"
-        name: [
-          "lime",
-          "magensium",
-          "sulfur",
-          "acid",
-          "coal",
-          "coke",
-          "argon",
-          "sodium",
-          "chemical",
-          "chloride",
-          "peroxide",
-          "hydroxide",
-          "ammonia",
-          "ammonium",
-          "hydrogen",
-          "silica",
-          "silicon"
-        ]
+        technosphere:
+          name: [
+            "lime",
+            "magensium",
+            "sulfur",
+            "acid",
+            "coal",
+            "coke",
+            "argon",
+            "sodium",
+            "chemical",
+            "chloride",
+            "peroxide",
+            "hydroxide",
+            "ammonia",
+            "ammonium",
+            "hydrogen",
+            "silica",
+            "silicon"
+          ]
 
   recovery efficiency:
     flows:
       - material: "all"
         stage: ["mining", "concentration"]
-        name: "all"
+        technosphere:
+          name: "all"
+        biosphere:
+          name: "all"
 
 
 ############# Material Inputs ##############
@@ -166,18 +201,20 @@ parameters:
     flows:
       - material: "all"
         stage: ["mining", "concentration"]
-        name: [
-          "water",
-        ]
+        biosphere:
+          name: [
+            "water",
+          ]
 
   biobased reductant:
     flows:
       - material: "all"
         stage: ["purification", "refining"]
-        name: [
-          "coke",
-          "coal",
-        ]
+        technosphere:
+          name: [
+            "coke",
+            "coal",
+          ]
 
 
 ############## Energy Inputs ###############
@@ -186,6 +223,7 @@ parameters:
     flows:
       - material: "all"
         stage: ["mining", "concentration"]
-        name: [
-          "electricity",
-        ]
+        technosphere:
+          name: [
+            "electricity",
+          ]

@@ -34,7 +34,6 @@ from ..utils.db_modification_utils import (
 from ..utils.energy_conversion_utils import convert_energy, infer_carrier_from_source_product
 from ..utils.load_utils import load_yaml
 from ..utils.ore_grade_utils import calculate_ore_grade_scaling
-from ..utils.reductant_conversion_utils import convert_reductant
 
 
 # Function to retrieve model variables from the YAML configuration file
@@ -84,7 +83,8 @@ def register_handler(parameter) -> 'function':
 def _apply_ore_grade(exchange, parameter_value, parameter_default_value, ORE_GRADE_ENERGY_RELATION):
     """
     Scales exchanges based on ore grade energy relationship (energy = a * (ore grade ^ b)).
-    Exchange inputs are multiplied with the relative change in energy demand based on the absolute change of ore grade.
+    Exchange inputs are multiplied with the relative change in energy demand based on the absolute
+    change of ore grade.
 
     Args:
         parameter_value (float): Scenario ore grade value.
@@ -115,7 +115,7 @@ def _register_ore_grade_handlers() -> None:
 
     for parameter_name, relation_key in relation_keys.items():
         @register_handler(parameter_name)
-        def _handler(activity, exchange,acivities, parameter_value, bg_db, parameter_default_value=None, _relation_key=relation_key) -> None:
+        def _handler(activity, exchange,activities, parameter_value, bg_db, parameter_default_value=None, _relation_key=relation_key) -> None:
             _apply_ore_grade(exchange, parameter_value, parameter_default_value, _relation_key)
 
 
@@ -133,9 +133,6 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
     Args:
         parameter_value (float): Fraction of diesel to be replaced by electricity (e.g., 0.3 for 30% replacement)
     """
-    if exchange.get("type") != "technosphere":
-        return
-    
     # Calculate new exchange value for diesel
     original_diesel_amount = exchange.get("amount", 0)
     adjusted_diesel = original_diesel_amount * (1 - parameter_value)
@@ -144,7 +141,7 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
     # Amount of diesel being replaced
     diesel_energy = original_diesel_amount * parameter_value
     # Convert diesel to liters if necesasary
-    if exchange.get("unit") is not "liter": 
+    if exchange.get("unit") != "liter": 
         diesel_energy_liter = convert_energy( 
             source_carrier="diesel",
             source_unit=exchange.get("unit"),
@@ -152,6 +149,8 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
             target_carrier="diesel",
             target_unit="liter"
         )
+    else:
+        diesel_energy_liter = diesel_energy
     # Calculate electricity needed to replace diesel
     electricity_additional = diesel_energy_liter * model_var("MINING_TRUCKS_DIESEL_TO_ELECTRICITY")
     
@@ -200,9 +199,6 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
     Args:
         parameter_value (float): Fraction of diesel to be replaced by electricity (e.g., 0.3 for 30% replacement)
     """
-    if exchange.get("type") != "technosphere":
-        return
-    
     # Calculate new exchange value for diesel
     original_diesel_amount = exchange.get("amount", 0)
     adjusted_diesel = original_diesel_amount * (1 - parameter_value)
@@ -211,7 +207,7 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
     # Amount of diesel being replaced
     diesel_energy = original_diesel_amount * parameter_value
     # Convert diesel to liters if necesasary
-    if exchange.get("unit") is not "liter": 
+    if exchange.get("unit") != "liter": 
         diesel_energy_liter = convert_energy( 
             source_carrier="diesel",
             source_unit=exchange.get("unit"),
@@ -219,6 +215,8 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
             target_carrier="diesel",
             target_unit="liter"
         )
+    else:
+        diesel_energy_liter = diesel_energy
     # Calculate electricity needed to replace diesel
     electricity_additional = diesel_energy_liter * model_var("MINING_TRUCKS_DIESEL_TO_ELECTRICITY")
     
@@ -242,8 +240,8 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
         add_exchange_to_activity(
             database=activities,
             activity=activity,
-            producer_activity_name="electricity, used in battery electric building machine",
-            producer_reference_product="electricity, high voltage",
+            producer_activity_name="usage, battery electric building machine",
+            producer_reference_product="battery electric building machine",
             producer_location="GLO",
             amount=electricity_additional,
         )
@@ -270,9 +268,6 @@ def apply_low_t_heat_electrification(activity, exchange, activities, parameter_v
     Args:
         parameter_value (float): Fraction of heat to be replaced by electricity (e.g., 0.3 for 30% replacement)
     """
-    if exchange.get("type") != "technosphere":
-        return
-    
     # Calculate new exchange value for heat
     original_heat_amount = exchange.get("amount", 0)
     adjusted_heat = original_heat_amount * (1 - parameter_value)
@@ -331,9 +326,6 @@ def apply_high_t_heat_generation_via_h2(activity, exchange, activities, paramete
     Args:
         parameter_value (float): Fraction of heat to be replaced by hydrogen (e.g., 0.3 for 30% replacement)
     """
-    if exchange.get("type") != "technosphere":
-        return
-    
     # Calculate new exchange value for heat
     original_heat_amount = exchange.get("amount", 0)
     adjusted_heat = original_heat_amount * (1 - parameter_value)
@@ -401,9 +393,6 @@ def apply_tailings_bioleaching(activity, exchange, activities, parameter_value, 
     Args:
         parameter_value (float): The bioleaching parameter value (fraction of tailings treated).
     """
-    if exchange.get("type") != "technosphere":
-        return
-    
     # Adjust tailings amount
     original_tailings_amount = exchange.get("amount", 0)
     adjusted_tailings = original_tailings_amount * (1 - parameter_value)
@@ -434,9 +423,6 @@ def apply_tailings_backfilling(activity, exchange, activities, parameter_value, 
     Args:
         parameter_value (float): Fraction of tailings management pratices to be changed.
     """
-    if exchange.get("type") != "technosphere":
-        return
-    
     # Adjust tailings amount
     original_tailings_amount = exchange.get("amount", 0)
     adjusted_tailings = original_tailings_amount * (1 - parameter_value)
@@ -465,9 +451,6 @@ def apply_energy_efficiency(activity, exchange, activities, parameter_value, bg_
     Args:
         parameter_value (float): Fractional reduction in energy use (e.g., 0.2 for 20% reduction)
     """
-    if exchange.get("type") != "technosphere": # TODO: should this be specified in the parameter_mapping.yml? YES, minimize hardcoding.
-        return
-    
     exchange["amount"] = exchange.get("amount", 0) * (1 - parameter_value)
 
 
@@ -478,9 +461,6 @@ def apply_material_efficiency(activity, exchange, activities, parameter_value, b
     Args:
         parameter_value (float): Fractional reduction in material use (e.g., 0.2 for 20% reduction)
     """
-    if exchange.get("type") != "technosphere":
-        return
-    
     exchange["amount"] = exchange.get("amount", 0) * (1 - parameter_value)
 
 
@@ -500,13 +480,13 @@ def apply_recovery_efficiency(activity, exchange, activities, parameter_value, b
 def apply_biobased_reductant(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
     Substitutes a fraction of the reductant with an alternative reductant.
-
+    #TODO: what about heat from coke/coal?
     (...)
     Args:
         parameter_value (float): Fraction of reductant to substitute (e.g., 0.3 for 30% substitution).
     """
     # only considers exchanges in weight, i.e., exchanges in energy units (heat production) is ignored as it is assumed to not be used as a reductant
-    if exchange.get("type") != "technosphere" and exchange.get("unit") != "kilogram":
+    if exchange.get("unit") != "kilogram":
         return
     
     original_amount = exchange.get("amount", 0)
@@ -533,9 +513,6 @@ def apply_water_circularity(activity, exchange, activities, parameter_value, bg_
     Args:
         parameter_value (float): Fractional reduction in water use (e.g., 0.2 for 20% reduction)
     """
-    if exchange.get("type") != "biosphere":
-        return
-    
     original_amount = exchange.get("amount", 0)
     # Check if the exchange is an input of water (positive amount)
     if parameter_value > 0:
@@ -566,9 +543,6 @@ def apply_on_site_renewable_energy(activity, exchange, activities, parameter_val
         parameter_value (float): Fraction of grid electricity to be replaced by on-site renewables (e.g., 0.3 for 30% replacement)
 
     """
-    if exchange.get("type") != "technosphere":
-        return
-    
     original_amount = exchange.get("amount", 0)
     exchange["amount"] = original_amount * (1 - parameter_value)
     adjusted_amount = original_amount * parameter_value

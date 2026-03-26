@@ -76,8 +76,8 @@ def _find_input_values(activities: List[Dict], bg_db: str) -> List[Dict]:
     """
     bg_db_obj = bd.Database(bg_db)
     
-    # Build a lookup index: (name, reference_product, location) -> (database, code)
-    # This avoids O(n*m) nested loops when searching through 25,000+ activities
+    # Build a lookup index: (name, product, location) -> (database, code)
+    # This avoids O(n*m) nested loops when searching through all activities
     lookup_index = {}
     for act in bg_db_obj:
         key = (act['name'], act['reference product'], act['location'])
@@ -121,11 +121,9 @@ def export(activities: List[Dict], bg_db: str, original_format: str, db_name: st
     """
     Export the modified activity data back to its original format.
 
-    TODO: bw25
-
     Args:
         activities (list): The activity data in wurst format (list of dictionaries).
-        bg_db (str): The brightway2 background database name.
+        bg_db (str): The brightway background database name.
         original_format (str): The original format of the input database.
             Must be either "brightway" or "wurst".
         db_name (str, optional): The name of the brightway database to export to.
@@ -133,7 +131,7 @@ def export(activities: List[Dict], bg_db: str, original_format: str, db_name: st
 
     Returns:
         list or None: If original_format is "wurst", returns the activities list.
-                      If original_format is "brightway", returns None (data is written to Brightway).
+                      If original_format is "brightway", returns None (data is written to brightway directly).
 
     Raises:
         ValueError: If original_format is "brightway" but db_name is not provided.
@@ -162,6 +160,8 @@ def export(activities: List[Dict], bg_db: str, original_format: str, db_name: st
 
         # Write the modified activities back to the brightway database
         write_brightway2_database(activities, db_name)
+
+        print(f"Created database '{db_name}' with modified activities.")
         
         return None
 

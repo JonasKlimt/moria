@@ -1,7 +1,7 @@
-# Defines baseline values for all variables that are used in the model. #TODO: Values for sensitivity analysis can potentially be added?
+# Defines baseline values for all variables that are used in the model.
 # For full reference list, see docs/source/references.rst
 
-model: # TODO: create a non-shared file that contains premise datapoints which can only be requested with ecoinvent license?
+model:
 
   MINING_TRUCKS_DIESEL_TO_ELECTRICITY:
     baseline: 1.44

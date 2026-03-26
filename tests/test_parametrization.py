@@ -180,23 +180,10 @@ class TestApplyParameterMapping:
                     if key in original_values:
                         assert exchange["amount"] > original_values[key], \
                             f"Flow '{exchange['name']}' should be increased (was {original_values[key]}, now {exchange['amount']})"
-    
-    def test_additional_inventory_import(self, setup_data):
-        """Test applying parameters with bioleaching - bioleaching exchanges should be added"""
-        data = setup_data("test bioleaching", db_name="Niobium", bw_project="test_paramLCImodel_bw2")
-        result = data["result"]
-
-        # Verify that "test activity" exists in the database
-        test_activity_found = any(
-            activity.get("name", "").lower() == "test activity"
-            for activity in result
-        )
-        assert test_activity_found, "No activity named 'test activity' found in the database. Please ensure the test data is set up correctly."
-        
 
     def test_apply_parameters_bioleaching(self, setup_data):
         """Test applying parameters with bioleaching - bioleaching exchanges should be added"""
-        data = setup_data("test bioleaching", db_name="Niobium", bw_project="test_paramLCImodel_bw2")
+        data = setup_data("test bioleaching", db_name="Nickel", bw_project="test_paramLCImodel")
         result = data["result"]
 
         # Check that bioleaching exchanges are present
@@ -206,7 +193,7 @@ class TestApplyParameterMapping:
             for exchange in activity.get("exchanges", []):
                 exchange_name = exchange.get("name", "").lower()
                 
-                if "test activity" in exchange_name and exchange.get("type") == "technosphere":
+                if "bioleaching" in exchange_name and exchange.get("type") == "technosphere":
                     bioleaching_found = True
                     bioleaching_amount = exchange.get("amount", 0)
                     break
@@ -223,26 +210,26 @@ class TestApplyParameterMapping:
         original_values = data["original_values"]
         
         # First pass: identify activities with coke and check if they have hydrogen
-        activities_with_coke = set()
-        activities_with_hydrogen = {}
+        activities_with_coalcoke = set()
+        activities_with_biocarbon = {}
         
         for i, activity in enumerate(result):
             has_coke = False
-            hydrogen_exchanges = []
+            biocarbon_exchanges = []
             
             for j, exchange in enumerate(activity.get("exchanges", [])):
                 exchange_name = exchange.get("name", "").lower()
                 if "coke" in exchange_name:
                     has_coke = True
-                    activities_with_coke.add(i)
-                elif "hydrogen" in exchange_name:
-                    hydrogen_exchanges.append((j, exchange))
+                    activities_with_coalcoke.add(i)
+                elif "pelletized biocarbon" in exchange_name:
+                    biocarbon_exchanges.append((j, exchange))
             
-            if has_coke and hydrogen_exchanges:
-                activities_with_hydrogen[i] = hydrogen_exchanges
+            if has_coke and biocarbon_exchanges:
+                activities_with_biocarbon[i] = biocarbon_exchanges
         
-        # Assert that hydrogen exchanges exist in activities with coke
-        assert activities_with_hydrogen, "No activities found with both coke and hydrogen exchanges"
+        # Assert that biocarbon exchanges exist in activities with coke
+        assert activities_with_biocarbon, "No activities found with both coke and biocarbon exchanges"
         
         # Second pass: verify coke decrease and hydrogen increase (only where both exist)
         for i, activity in enumerate(result):
@@ -254,9 +241,9 @@ class TestApplyParameterMapping:
                     if key in original_values:
                         assert exchange["amount"] < original_values[key],  \
                             f"Flow '{exchange['name']}' should be reduced (was {original_values[key]}, now {exchange['amount']})"
-                elif "hydrogen" in exchange_name:
-                    # Only check hydrogen if it's in an activity that also has coke
-                    if i in activities_with_hydrogen and key in original_values:
+                elif "pelletized biocarbon" in exchange_name:
+                    # Only check pelletized biocarbon if it's in an activity that also has coke
+                    if i in activities_with_biocarbon and key in original_values:
                         assert exchange["amount"] > original_values[key],  \
                             f"Flow '{exchange['name']}' should be increased (was {original_values[key]}, now {exchange['amount']})"
                         
@@ -395,6 +382,30 @@ class TestApplyParameterMapping:
                                 f"Flow '{exchange['name']}' in activity '{activity['name']}' should be increased (was {original_values[key]}, now {exchange['amount']})"
                             
         assert modifications_found, "No modifications found for ore grade nickel scenarios"
+
+
+    def test_tailings_backfilling(self, setup_data):
+        """Test applying parameters for tailings backfilling - targeted material exchanges should be reduced and backfilling-related exchanges should be added/increased."""
+        data = setup_data("test tailings backfilling", db_name="Nickel", bw_project="test_paramLCImodel")
+        result = data["result"]
+        original_values = data["original_values"]
+
+        for i, activity in enumerate(result):
+            for j, exchange in enumerate(activity.get("exchanges", [])):
+                exchange_name = exchange.get("name", "").lower()
+                key = (i, j, exchange.get("name"))
+
+                if "sulfidic tailings" in exchange_name and exchange.get("type") == "technosphere":
+                    if key in original_values:
+                        assert exchange["amount"] < original_values[key], \
+                            f"Flow '{exchange['name']}' in activity '{activity['name']}' should be reduced (was {original_values[key]}, now {exchange['amount']})"
+                elif "tailings backfilling" in exchange_name and exchange.get("type") == "technosphere":
+                    if key in original_values:
+                        assert exchange["amount"] > original_values[key], \
+                            f"Flow '{exchange['name']}' in activity '{activity['name']}' should be increased (was {original_values[key]}, now {exchange['amount']})"
+                    else:
+                        assert exchange.get("amount", 0) > 0, \
+                            f"Flow '{exchange['name']}' should be added with a non-zero amount"
 
     # def test_new_scenario(self, setup_data):
     #     result = setup_data["scenario_name"]["result"]

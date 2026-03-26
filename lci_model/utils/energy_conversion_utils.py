@@ -3,8 +3,7 @@
 from typing import Dict
 
 
-# --- Energy densities expressed in kWh per unit ---
-# TODO: double check and add references, especially for MJ
+# --- Assumed energy densities expressed in kWh per unit ---
 ENERGY_DENSITIES_KWH: Dict[str, Dict[str, float]] = {
     "diesel": {
         "liter": 9.8,             # kWh per liter

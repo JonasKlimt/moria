@@ -1,5 +1,7 @@
 """This script stores the entry point function to be used when importing the package."""
 
+import io
+import contextlib
 from typing import Dict, List
 
 from lci_model import extract_activity_db, extract_additional_lcis, extract_parameter_excel, apply_parameters, export
