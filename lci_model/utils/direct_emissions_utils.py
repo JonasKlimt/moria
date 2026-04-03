@@ -9,39 +9,39 @@ from .energy_conversion_utils import convert_energy
 # Default emission factors from IPCC (2006) for direct combustion emissions, expressed in kg of gas per MJ of fuel (net calorific basis), for the manufacturing industries and construction sector.
 FUEL_EMISSION_FACTORS: Dict[str, Dict[str, float | str]] = {
 	"diesel": {
-		"carbon dioxide, fossil": 74.1,
-		"methane, fossil": 0.003,
-		"dinitrogen monoxide": 0.0006,
+		"carbon dioxide, fossil": 0.0741,
+		"methane, fossil": 0.000003,
+		"dinitrogen monoxide": 0.0000006,
 	},
 	"natural gas": {
-        "carbon dioxide, fossil": 56.1,
-        "methane, fossil": 0.001,
+        "carbon dioxide, fossil": 0.0561,
+        "methane, fossil": 0.000001,
         "dinitrogen monoxide": 0.0001,
     },
 	"liquefied petroleum gas": {
-        "carbon dioxide, fossil": 63.1,
-        "methane, fossil": 0.001,
-        "dinitrogen monoxide": 0.0001,
+        "carbon dioxide, fossil": 0.0631,
+        "methane, fossil": 0.000001,
+        "dinitrogen monoxide": 0.0000001,
     },
 	"light fuel oil": { # "Gas/Diesel Oil" in IPCC (2006)
-        "carbon dioxide, fossil": 74.1,
-        "methane, fossil": 0.003,
-        "dinitrogen monoxide": 0.0006,
+        "carbon dioxide, fossil": 0.0741,
+        "methane, fossil": 0.000003,
+        "dinitrogen monoxide": 0.0000006,
      },
 	"heavy fuel oil": { # "Residual Fuel Oil" in IPCC (2006)
-        "carbon dioxide, fossil": 77.4,
-        "methane, fossil": 0.003,
-        "dinitrogen monoxide": 0.0006,
+        "carbon dioxide, fossil": 0.0774,
+        "methane, fossil": 0.000003,
+        "dinitrogen monoxide": 0.0000006,
      },
 	"coke": { # "Coke Oven Coke and Lignite Coke" in IPCC (2006)
-		"carbon dioxide, fossil": 107.0,
-		"methane, fossil": 0.01,
-		"dinitrogen monoxide": 0.0015,
+		"carbon dioxide, fossil": 0.107,
+		"methane, fossil": 0.000001,
+		"dinitrogen monoxide": 0.0000015,
 	},
 	"coal": { # "Coaking Coal" in IPCC (2006)
-        "carbon dioxide, fossil": 94.6,
-        "methane, fossil": 0.01,
-        "dinitrogen monoxide": 0.0015,
+        "carbon dioxide, fossil": 0.0946,
+        "methane, fossil": 0.000001,
+        "dinitrogen monoxide": 0.0000015,
     },
 }
 
@@ -50,7 +50,7 @@ class DirectEmissionsError(Exception):
 	"""Raised when direct emission calculations cannot be performed."""
 
 
-def calculate_direct_emissions(
+def _calculate_direct_emissions(
 	fuel: str,
 	amount: float,
 	unit: str,
@@ -109,7 +109,7 @@ def reduce_environmental_exchanges(
 	Returns:
 		Dict[str, float]: Emissions that were applied per gas.
 	"""
-	emissions = calculate_direct_emissions(
+	emissions = _calculate_direct_emissions(
 		fuel=fuel,
 		amount=amount,
 		unit=unit,

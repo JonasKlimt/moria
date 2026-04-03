@@ -37,7 +37,7 @@ The update_metals() function is the main entry point for applying parameter tran
 The template for the parameter excel can be found in the #TODO  folder.
 
 Example usage:
-#TODO: add wurst usage
+#TODO: update and add wurst usage
 ~~~~~~~
 
 .. code-block:: python

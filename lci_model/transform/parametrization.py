@@ -4,11 +4,12 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 from .handlers import PARAMETER_HANDLERS
+from ..extract.extract_additional_lcis import extract_additional_lcis
 from ..utils.load_utils import load_yaml
 
 CONFIG_DIR = Path(__file__).parent.parent / "config"
 MAPPING_FILE = CONFIG_DIR / "parameter_mapping.yml"
-STAGE_ALIASES = CONFIG_DIR / "stage_aliases_mapping.yml"
+STAGE_ALIASES = CONFIG_DIR / "mineral_dataset_naming_convention.yml"
 
 
 def _load_stage_aliases() -> Dict[str, List[str]]:
@@ -16,12 +17,20 @@ def _load_stage_aliases() -> Dict[str, List[str]]:
     data = load_yaml(STAGE_ALIASES)
     return data.get("stage_aliases", {})
 
+def _load_material_aliases() -> Dict[str, List[str]]:
+    """Load material aliases from YAML."""
+    data = load_yaml(STAGE_ALIASES)
+    return data.get("material_aliases", {})
 
-def _matches_material(activity_name: str, material_name: str) -> bool:
-    """Return True if the activity name contains the material name or if "all" materials are matched."""
-    return material_name.lower() == "all" or material_name.lower() in activity_name.lower()
-    # TODO: there can also be e.g., copper in the dataset name but it does not relate to copper, or another product of copper is in the name but is not named "copper"
-    # Maybe ther shoud be another mapping file similar to stage_aliases_ampping.yml for the materials, e.g., listing all products and intermediate products
+def _matches_material(activity_name: str, material_name: str, aliases: Dict[str, List[str]]) -> bool:
+    """Return True if material alias or name matches the activity name."""
+    material_key = material_name.lower()
+    if material_key == "all":
+        return True
+
+    activity_lower = activity_name.lower()
+    material_aliases = aliases.get(material_key, [material_name])
+    return any(alias.lower() in activity_lower for alias in material_aliases)
 
 def _matches_stage(activity_name: str, stage_name: str, aliases: Dict[str, List[str]]) -> bool:
     """Return True if the activity name contains any alias for the given stage."""
@@ -81,6 +90,37 @@ def _parse_parameter_entry(parameter_entry: Any) -> Tuple[Any, Any]:
     return parameter_entry, None
 
 
+def _append_parameter_change_comment(exchange: dict, parameter_name: str, original_amount: Any) -> None:
+    """Append a human-readable change note to the exchange comment field."""
+    # TODO: potentially generate an exchange report with this
+    try:
+        original = float(original_amount)
+        updated = float(exchange.get("amount", original_amount))
+    except (TypeError, ValueError):
+        return
+
+    change = updated - original
+
+    sign = "+" if change > 0 else "-"
+    abs_change = abs(change)
+    formatted_change = f"{abs_change:.3e}" if abs_change < 0.001 else f"{abs_change:.6g}"
+    unit = exchange.get("unit", "")
+    comment_line = (
+        f"Applying the parameter \"{parameter_name}\" changed this flow "
+        f"by {sign}{formatted_change} {unit}."
+    )
+
+    existing_comment = exchange.get("comment", "")
+    if existing_comment is None:
+        existing_comment = ""
+    existing_comment = str(existing_comment)
+
+    if existing_comment and not existing_comment.endswith("\n"):
+        existing_comment += "\n"
+
+    exchange["comment"] = f"{existing_comment}{comment_line}\n"
+
+
 def _apply_parameter_handlers(
     activity: dict,
     exchange: dict,
@@ -111,6 +151,7 @@ def _apply_parameter_handlers(
     if parameter_name not in PARAMETER_HANDLERS:
         raise ValueError(f"No handler function defined for parameter: {parameter_name}")
     
+    original_amount = exchange.get("amount", 0)
     handler = PARAMETER_HANDLERS[parameter_name]
     handler(
         activity,
@@ -120,6 +161,7 @@ def _apply_parameter_handlers(
         bg_db,
         parameter_default_value=parameter_default_value,
     )
+    _append_parameter_change_comment(exchange, parameter_name, original_amount)
 
     
 
@@ -139,6 +181,7 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, Any], b
 
     mapping = load_yaml(MAPPING_FILE)
     stage_aliases = _load_stage_aliases()
+    material_aliases = _load_material_aliases()
     parameter_applied = 0
     exchange_modifications = 0
     
@@ -195,7 +238,7 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, Any], b
                             activity_name = activity.get("name", "")
                             
                             # Check if material and stage match
-                            if not _matches_material(activity_name, material_name):
+                            if not _matches_material(activity_name, material_name, material_aliases):
                                 continue
                             if not _matches_stage(activity_name, stage_name, stage_aliases):
                                 continue

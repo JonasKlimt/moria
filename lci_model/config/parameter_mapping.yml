@@ -16,7 +16,7 @@ parameters:
 
   ore grade nickel sulfide:
     flows:
-      - material: ["nickel sulfide", "Nickel (Ni) ore mining and concentration (for Ni Class 1)", "Nickel (Ni) ore mining and concentration (GFEM route)", ]
+      - material: "nickel sulfide"
         stage: ["mining", "concentration"]
         technosphere:
           name: "all"
@@ -24,8 +24,8 @@ parameters:
           name: "all"
 
   ore grade nickel laterite:
-    flows: # TODO: below in extra yaml file: here only named: nickel laterites, and then another file spcefies naming convention for the LCIs
-    - material: ["nickel laterite", "Nickel (Ni) class 1 production - High Pressure Acid Leaching (HPAL)", "Nickel (Ni) ore mining and concentration (for NiO)", "Nickel (Ni) ore mining and concentration (for FeNi)", "Nickel (Ni) ore mining and concentration (for NPI)", "Nickel (Ni) ore mining and concentration (LEM route)", "Ferronickel (FeNi) production - Smelting", "Nickel (Ni) ore mining (for FeNi)", "Ferronickel (FeNi) production", "Nickel (Ni) ore mining (for NiSO4)", "[C] Ni ore concentration (for NiSO4)" ]
+    flows:
+    - material: "nickel laterite"
       stage: ["mining", "concentration"]
       technosphere:
         name: "all"
@@ -101,11 +101,12 @@ parameters:
   low T heat electrification:
     flows:
       - material: "all"
-        stage: "all"
+        stage: ["concentration", "purification", "refining"]
         technosphere:
           name: [
             "light fuel oil",
-            "liquefied petroleum gas"
+            "liquefied petroleum gas",
+            "at boiler"
           ]
 
   high T heat generation via H2:
@@ -114,18 +115,17 @@ parameters:
         stage: "all"
         technosphere:
           name: [
-            "heat, district or industrial, natural gas",
+            "heat, district or industrial",
             "natural gas, high pressure",
             "natural gas, low pressure",
             "natural gas, liquefied",
-            "heavy fuel oil",
-            #TODO: what to do with heat and power co-generation? What about heat from coal usage?
+            "heavy fuel oil"
           ]
 
   tailings bioleaching:
     flows:
       - material: "all"
-        stage: ["mining", "concentration"]
+        stage: ["concentration", "purification"]
         technosphere:
           name: [
             "sulfidic tailings",
@@ -134,7 +134,7 @@ parameters:
   tailings backfilling:
     flows:
       - material: "all"
-        stage: ["mining", "concentration"]
+        stage: ["concentration", "purification"]
         technosphere:
           name: [
             "sulfidic tailings",

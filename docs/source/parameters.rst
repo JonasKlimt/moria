@@ -263,7 +263,8 @@ Low T Heat Electrification
 **Handler:** ``apply_thermal_process_electrification()``
 
 Electrifies thermal processes by replacing heat from fuel boilers or industrial heat sources with electric heating. Electric boilers and resistance furnaces are assumed to have 99% efficiency compared to 82% for fuel boilers (Schoeneberger et al., 2022; Frauenhofer ISI, 2024) (see :doc:`references`).
-We assume here that thermal processes that can be fully electrified are boilers and auxiliar/start-up heat sources for furnaces. These are typically operated on light fuel oil or liquified petroleum gas. Boilers can be electrified and pre-furnace heaters can be electrified using resistance furnaces (Frauenhofer ISI, 2024).
+We assume here that thermal processes that can be fully electrified are boilers and auxiliar/start-up heat sources for furnaces. These are typically operated on light fuel oil or liquified petroleum gas. Natural gas can also be used in boilers.
+Boilers can be electrified and pre-furnace heaters can be electrified using resistance furnaces (Frauenhofer ISI, 2024).
 
 - **Parameter Value**: Fraction of thermal energy to be electrified (e.g., 0.5 for 50% electrification)
 - **Effect**: Reduces heat/fuel exchange by multiplying by (1 - parameter_value), and adds equivalent electricity based on efficiency conversions (99% for electric heating vs 82% for fuel boilers)
@@ -278,6 +279,7 @@ We assume here that thermal processes that can be fully electrified are boilers 
 
   - \"light fuel oil\"
   - \"liquefied petroleum gas\"
+  - \"at boiler\"
 
 
 High T Heat Generation via Hydrogen
@@ -286,7 +288,8 @@ High T Heat Generation via Hydrogen
 **Handler:** ``apply_high_t_heat_generation_via_h2()``
 
 Replaces high temperature heat from fossil sources with heat from hydrogen combustion. 
-We assume that the hydrogen heat generation technology is a hydrogen-fired gas turbine as assumed in Terlouw et al. (2025). The inventory is either taken from the background database if it is premise or added as a new inventory adapted from premise 2.3.7 (Sacchi et al., 2022), which is based on parameters provided by Ozawa et al. (2019) (see :doc:`references`).
+We assume that the hydrogen heat generation technology is a hydrogen-fired gas turbine as assumed in Terlouw et al. (2025).
+The inventory is either taken from the background database if it is premise or added as a new inventory adapted from premise 2.3.7 (Sacchi et al., 2022), which is based on parameters provided by Ozawa et al. (2019) (see :doc:`references`).
 The inventory can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`.
 If the fossil fuel heat carrier is a direct exchange in weight in the activity, then the hydrogen equivalent is in weight is added as an exchange and direct emissions from fossil fuel combustion are reduced.
 
@@ -300,7 +303,7 @@ If the fossil fuel heat carrier is a direct exchange in weight in the activity, 
   - All raw materials/minerals/metals
 
 - **Exchanges modified (if exchange name contains):**
-    - \"heat, district or industrial, natural gas\",
+    - \"heat, district or industrial\",
     - \"natural gas, high pressure\",
     - \"natural gas, low pressure\",
     - \"natural gas, liquefied\",
@@ -479,6 +482,7 @@ Bio-based reductants can be a viable alternative to coal or coal derived reducan
 Different treatment options are available to tailor bio-based reductants to the specific requirements of the pyrometallurgical processes (Surup et al., 2023).
 Here we use an inventory of a pelletized biocarbon reductant, produced to replace coke, from Gul et al. (2021) (see :doc:`references`), which can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>` (including some additional information on modelling choices).
 We use the inventory not only to subsitiute coke but also coal, where it fucntions as a proxy inventory representing generic treatment steps that have to be applied to bio-based reductants to make them suitable for use in pyrometallurgical processes.
+If the reductant is modelled as an energy exchange in th original activity, then it is read as a heat production only and not as a reductant. Heat production is handeled by the "high T heat generation via H2" parameters.
 
 - **Parameter Value**: Fraction of reductant to substitute (e.g., 0.3 for 30% substitution of coke/coal)
 - **Effect**: Reduces coke/coal exchange by multiplying by (1 - parameter_value), and adds equivalent bio-based reductant without changing direct emissions from the activity.

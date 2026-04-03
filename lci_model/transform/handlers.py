@@ -3,6 +3,9 @@ Parameter handler functions to modify activity exchanges based on parameter valu
 Each function corresponds to a specific parameter and implements the logic to adjust
 the exchange amount accordingly.
 
+
+# TODO: first check if add LCI exchange is already in activity, then add if not.
+
 The following arguments are passed to each handler function:
 
     Args:
@@ -29,7 +32,8 @@ from lci_model.utils.direct_emissions_utils import reduce_environmental_exchange
 from ..utils.db_modification_utils import (
     add_exchange_to_activity,
     add_exchange_from_background,
-    find_electricity_exchange
+    find_electricity_exchange,
+    scale_exchange_amount,
 )
 from ..utils.energy_conversion_utils import convert_energy, infer_carrier_from_source_product
 from ..utils.load_utils import load_yaml
@@ -98,7 +102,7 @@ def _apply_ore_grade(exchange, parameter_value, parameter_default_value, ORE_GRA
 
     # Calculate exchange amount change based on ore grade change
     relative_change = calculate_ore_grade_scaling(a, b, parameter_value, parameter_default_value)
-    exchange["amount"] = exchange.get("amount", 0) * relative_change
+    scale_exchange_amount(exchange, relative_change)
 
 def _register_ore_grade_handlers() -> None:
     """Register ore-grade handlers from relation-key mapping to avoid repetitive boilerplate."""
@@ -134,9 +138,7 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
         parameter_value (float): Fraction of diesel to be replaced by electricity (e.g., 0.3 for 30% replacement)
     """
     # Calculate new exchange value for diesel
-    original_diesel_amount = exchange.get("amount", 0)
-    adjusted_diesel = original_diesel_amount * (1 - parameter_value)
-    exchange["amount"] = adjusted_diesel
+    original_diesel_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
     
     # Amount of diesel being replaced
     diesel_energy = original_diesel_amount * parameter_value
@@ -200,9 +202,7 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
         parameter_value (float): Fraction of diesel to be replaced by electricity (e.g., 0.3 for 30% replacement)
     """
     # Calculate new exchange value for diesel
-    original_diesel_amount = exchange.get("amount", 0)
-    adjusted_diesel = original_diesel_amount * (1 - parameter_value)
-    exchange["amount"] = adjusted_diesel
+    original_diesel_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
     
     # Amount of diesel being replaced
     diesel_energy = original_diesel_amount * parameter_value
@@ -262,16 +262,13 @@ def apply_low_t_heat_electrification(activity, exchange, activities, parameter_v
     This applies to fuel boilers being subsituted by electric boilers (99% efficiency) and furnace start-up or auxiliar heat processes
     powered by LPG/LFO substituted by electric resistance furnaces (99% efficiency) (Frauenhofer ISI, 2024).
 
-        # TODO: there is also natural gas boilers
-        # TODO: should the boiler itself be considered (i.e., adding an add LCI which is electric boiler and resistance furnace)?
+        # TODO: potentially add the boiler itself? Find LCIs
     (...)
     Args:
         parameter_value (float): Fraction of heat to be replaced by electricity (e.g., 0.3 for 30% replacement)
     """
     # Calculate new exchange value for heat
-    original_heat_amount = exchange.get("amount", 0)
-    adjusted_heat = original_heat_amount * (1 - parameter_value)
-    exchange["amount"] = adjusted_heat
+    original_heat_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
 
     source_product = infer_carrier_from_source_product(exchange.get("name", ""))
     
@@ -327,9 +324,7 @@ def apply_high_t_heat_generation_via_h2(activity, exchange, activities, paramete
         parameter_value (float): Fraction of heat to be replaced by hydrogen (e.g., 0.3 for 30% replacement)
     """
     # Calculate new exchange value for heat
-    original_heat_amount = exchange.get("amount", 0)
-    adjusted_heat = original_heat_amount * (1 - parameter_value)
-    exchange["amount"] = adjusted_heat # TODO: put this in one function that can be called?
+    original_heat_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
 
     # If the exchange unit is in energy
     if exchange.get("unit") == "megajoule": 
@@ -394,9 +389,7 @@ def apply_tailings_bioleaching(activity, exchange, activities, parameter_value, 
         parameter_value (float): The bioleaching parameter value (fraction of tailings treated).
     """
     # Adjust tailings amount
-    original_tailings_amount = exchange.get("amount", 0)
-    adjusted_tailings = original_tailings_amount * (1 - parameter_value)
-    exchange["amount"] = adjusted_tailings
+    original_tailings_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
 
     # Calculate new tailings amount to be managed with bioleaching
     bioleached_tailings = original_tailings_amount * parameter_value
@@ -424,9 +417,7 @@ def apply_tailings_backfilling(activity, exchange, activities, parameter_value, 
         parameter_value (float): Fraction of tailings management pratices to be changed.
     """
     # Adjust tailings amount
-    original_tailings_amount = exchange.get("amount", 0)
-    adjusted_tailings = original_tailings_amount * (1 - parameter_value)
-    exchange["amount"] = adjusted_tailings
+    original_tailings_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
 
     # Calculate new tailings amount to be managed with backfilling
     backfilled_tailings = original_tailings_amount * parameter_value
@@ -451,7 +442,7 @@ def apply_energy_efficiency(activity, exchange, activities, parameter_value, bg_
     Args:
         parameter_value (float): Fractional reduction in energy use (e.g., 0.2 for 20% reduction)
     """
-    exchange["amount"] = exchange.get("amount", 0) * (1 - parameter_value)
+    scale_exchange_amount(exchange, 1 - parameter_value)
 
 
 @register_handler("material efficiency")
@@ -461,7 +452,7 @@ def apply_material_efficiency(activity, exchange, activities, parameter_value, b
     Args:
         parameter_value (float): Fractional reduction in material use (e.g., 0.2 for 20% reduction)
     """
-    exchange["amount"] = exchange.get("amount", 0) * (1 - parameter_value)
+    scale_exchange_amount(exchange, 1 - parameter_value)
 
 
 @register_handler("recovery efficiency")
@@ -471,7 +462,7 @@ def apply_recovery_efficiency(activity, exchange, activities, parameter_value, b
     Args:
         parameter_value (float): Fractional increase in recovery efficiency (e.g., 0.2 for 20% increase), reduces input exchange amounts
     """
-    exchange["amount"] = exchange.get("amount", 0) * (1 - parameter_value)
+    scale_exchange_amount(exchange, 1 - parameter_value)
 
 
 ############################################ Material Inputs ############################################
@@ -480,7 +471,7 @@ def apply_recovery_efficiency(activity, exchange, activities, parameter_value, b
 def apply_biobased_reductant(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
     Substitutes a fraction of the reductant with an alternative reductant.
-    #TODO: what about heat from coke/coal?
+
     (...)
     Args:
         parameter_value (float): Fraction of reductant to substitute (e.g., 0.3 for 30% substitution).
@@ -489,9 +480,7 @@ def apply_biobased_reductant(activity, exchange, activities, parameter_value, bg
     if exchange.get("unit") != "kilogram":
         return
     
-    original_amount = exchange.get("amount", 0)
-    adjusted_amount = original_amount * (1 - parameter_value)
-    exchange["amount"] = adjusted_amount
+    original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
     
     # Calculate amount of alternative reductant to add
     alternative_amount = original_amount * parameter_value
@@ -516,8 +505,7 @@ def apply_water_circularity(activity, exchange, activities, parameter_value, bg_
     original_amount = exchange.get("amount", 0)
     # Check if the exchange is an input of water (positive amount)
     if parameter_value > 0:
-        adjusted_amount = original_amount * (1 - parameter_value)
-        exchange["amount"] = adjusted_amount
+        scale_exchange_amount(exchange, 1 - parameter_value)
 
     recirculated_amount = original_amount * parameter_value
     if recirculated_amount > 0:
@@ -543,8 +531,7 @@ def apply_on_site_renewable_energy(activity, exchange, activities, parameter_val
         parameter_value (float): Fraction of grid electricity to be replaced by on-site renewables (e.g., 0.3 for 30% replacement)
 
     """
-    original_amount = exchange.get("amount", 0)
-    exchange["amount"] = original_amount * (1 - parameter_value)
+    original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
     adjusted_amount = original_amount * parameter_value
 
     add_exchange_to_activity(

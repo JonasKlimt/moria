@@ -3,6 +3,8 @@
 from typing import Any, Dict
 import pandas as pd
 
+# TODO: add check that parameters values are numbers, give error message if not.
+# TODO: print how man parameter are considered?
 
 def extract_parameter_excel(filepath, sheet_name="parameters") -> Dict[str, Dict[str, Dict[str, Any]]]:
     """
@@ -22,9 +24,6 @@ def extract_parameter_excel(filepath, sheet_name="parameters") -> Dict[str, Dict
         ValueError: If there is an issue reading the Excel file.
     """
     print(f"Extracting parameters from Excel file: {filepath} (sheet: {sheet_name})")
-    # TODO: add a first sheet in excel that is skipped explaining how parameters work
-    # e.g., if zero or none vlaue = parameter will be skipped, ore grade needs a default value to be applied, etc.
-    # all following sheets should be read as parameter sheets and converted to dictionaries
 
     try:
         # Read Excel
