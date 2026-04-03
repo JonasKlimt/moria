@@ -38,7 +38,7 @@ This is a open-source Python-based parametrized model for generating life cycle 
     |
     ├── config/                
     │   ├── parameter_mapping.yml       <- This maps which parameters apply to which activity exchange  
-    |   ├── stage_aliases_mapping.yml   <- This maps the name convention for stages used in the activity names
+    |   ├── mineral_dataset_naming_convention.yml   <- This maps the name convention for stages used in the activity names
     |   └── parameters_template.xlsx    <- Template for filling assumptions per parameter              
 
     ├── notebooks/

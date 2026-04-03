@@ -2,10 +2,13 @@ import bw2data as bd
 import pytest
 import copy
 
-from lci_model import extract_activity_db, extract_parameter_excel, extract_additional_lcis
+from lci_model import extract_activity_db, extract_parameter_excel
+from lci_model.extract import extract_additional_lcis
 from lci_model.transform.parametrization import (
     load_yaml, 
     _load_stage_aliases, 
+    _load_material_aliases,
+    _apply_parameter_handlers,
     apply_parameters,
     MAPPING_FILE
 )
@@ -49,6 +52,14 @@ class TestLoadYAML:
         assert "[M]" in result["mining"]
         assert "[C]" in result["concentration"]
         assert "[M+C+P+R]" in result["all"]
+
+    def test_load_material_aliases(self):
+        """Test load_material_aliases function."""
+        result = _load_material_aliases()
+
+        assert isinstance(result, dict)
+        assert "Nickel (Ni) ore mining and concentration (GFEM route)" in result["nickel sulfide"]
+        assert "Nickel (Ni) class 1 production - High Pressure Acid Leaching (HPAL)" in result["nickel laterite"]
 
 
 class TestApplyParameterMapping:
@@ -112,6 +123,7 @@ class TestApplyParameterMapping:
             bd.projects.set_current(bw_project)
             activities, _ = extract_activity_db(db_name)
             activities = copy.deepcopy(activities)
+            baseline_activity_count = len(activities)
 
             # Store original values before modification
             original_values = {}
@@ -131,7 +143,8 @@ class TestApplyParameterMapping:
 
             return {
                 "result": result,
-                "original_values": original_values
+                "original_values": original_values,
+                "baseline_activity_count": baseline_activity_count,
             }
 
         return _setup_scenario
@@ -183,7 +196,7 @@ class TestApplyParameterMapping:
 
     def test_apply_parameters_bioleaching(self, setup_data):
         """Test applying parameters with bioleaching - bioleaching exchanges should be added"""
-        data = setup_data("test bioleaching", db_name="Nickel", bw_project="test_paramLCImodel")
+        data = setup_data("test bioleaching", db_name="Nickel_w_ecoinvent", bw_project="test_paramLCImodel")
         result = data["result"]
 
         # Check that bioleaching exchanges are present
@@ -308,16 +321,17 @@ class TestApplyParameterMapping:
 
     def test_high_t_heat_generation_via_h2(self, setup_data):
         """Test applying parameters with high T heat generation via H2 - fossil heat/fuel exchanges should decrease, hydrogen-related exchanges should be added/increased"""
-        data = setup_data("test high T heat generation via H2", db_name="Nickel", bw_project="test_paramLCImodel")
+        data = setup_data("test high T heat generation via H2", db_name="Nickel_w_ecoinvent", bw_project="test_paramLCImodel")
         result = data["result"]
         original_values = data["original_values"]
+        baseline_activity_count = data["baseline_activity_count"]
 
         # Check that targeted fossil heat/fuel exchanges are reduced and hydrogen-related exchanges exist
         fossil_heat_fuel_found = False
         fossil_heat_fuel_reduction_checked = False
         hydrogen_exchange_found = False
 
-        for i, activity in enumerate(result):
+        for i, activity in enumerate(result[:baseline_activity_count]):
             for j, exchange in enumerate(activity.get("exchanges", [])):
                 exchange_name = exchange.get("name", "").lower()
                 key = (i, j, exchange.get("name"))
@@ -355,7 +369,7 @@ class TestApplyParameterMapping:
     def test_ore_grade_nickel(self, setup_data):
         """Test applying parameters for ore grade nickel scenarios - all input exchanges in target
         datasets should increase when a below-default ore grade is applied."""
-        data = setup_data("test ore grade nickel", db_name="Nickel", bw_project="test_paramLCImodel")
+        data = setup_data("test ore grade nickel", db_name="Nickel_w_ecoinvent", bw_project="test_paramLCImodel")
         result = data["result"]
         original_values = data["original_values"]
         
@@ -386,7 +400,7 @@ class TestApplyParameterMapping:
 
     def test_tailings_backfilling(self, setup_data):
         """Test applying parameters for tailings backfilling - targeted material exchanges should be reduced and backfilling-related exchanges should be added/increased."""
-        data = setup_data("test tailings backfilling", db_name="Nickel", bw_project="test_paramLCImodel")
+        data = setup_data("test tailings backfilling", db_name="Nickel_w_ecoinvent", bw_project="test_paramLCImodel")
         result = data["result"]
         original_values = data["original_values"]
 

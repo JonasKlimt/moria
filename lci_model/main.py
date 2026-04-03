@@ -4,7 +4,8 @@ import io
 import contextlib
 from typing import Dict, List
 
-from lci_model import extract_activity_db, extract_additional_lcis, extract_parameter_excel, apply_parameters, export
+from lci_model import extract_activity_db, extract_parameter_excel, apply_parameters, export
+from lci_model.extract.extract_additional_lcis import extract_additional_lcis
 
 # specifies that only update_metals is accessible when importing the package
 __all__ = ["update_metals"]
@@ -33,12 +34,12 @@ def update_metals(fg_db: str, bg_db: str, excel_filepath: str, scenario_name: st
 	# Convert input database to wurst format if necessary and remember original format
 	activities, original_format = extract_activity_db(fg_db)
 
-	# Add additional LCIs
-	additional_activities = extract_additional_lcis()
-	activities.extend(additional_activities)
-
 	# Extract parameters from Excel file
 	parameters = extract_parameter_excel(excel_filepath)
+
+	# Add additional ivnentories
+	additional_activities = extract_additional_lcis(bg_db=bg_db)
+	activities.extend(additional_activities)
 
 	# If a specific scenario is provided, apply only that one
 	if scenario_name != "all":
@@ -54,8 +55,6 @@ def update_metals(fg_db: str, bg_db: str, excel_filepath: str, scenario_name: st
 		for scenario in parameters.keys():
 			# Re-extract fresh copy of activities for each scenario to avoid cumulative changes
 			activities_fresh, _ = extract_activity_db(fg_db)
-			# Add additional LCIs again
-			activities_fresh.extend(additional_activities)
 			# Apply parameters for this scenario
 			parametrized_activities = apply_parameters(activities_fresh, parameters[scenario], bg_db)
 			# Export the parametrized database: For brightway input, this exports each scenario as a
