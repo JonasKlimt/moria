@@ -30,14 +30,49 @@ def _match_to_wurst_format(additional_activities) -> None:
     return
 
 
-def extract_additional_lcis(excel_path: Path = ADDITIONAL_LCI_PATH, bg_db: str = None) -> List[Dict]:
+def _should_import_sheet(sheet_name: str, parameters_dict: Dict) -> bool:
+    """Return True if a sheet should be imported.
+
+    Sheets whose name is not in parameters_dict (e.g. the metadata/database-name
+    sheet) are always imported.  Parameter sheets are only imported when their
+    value is not None and not 0.
     """
-    Extract additional LCI activities from Excel file and convert to wurst format.
+    if sheet_name not in parameters_dict:
+        return True
+    param_value = parameters_dict[sheet_name].get("value")
+    return param_value is not None and param_value != 0
+
+
+def _filter_activities_by_parameters(
+    additional_activities: List[Dict], parameters_dict: Dict
+) -> List[Dict]:
+    """Filter imported activities based on the worksheet-name to parameter mapping."""
+    filtered_activities = []
+    for activity in additional_activities:
+        sheet_name = activity.get("worksheet name")
+        if sheet_name is None or _should_import_sheet(sheet_name, parameters_dict):
+            filtered_activities.append(activity)
+    return filtered_activities
+
+
+def extract_additional_lcis(
+    excel_path: Path = ADDITIONAL_LCI_PATH,
+    bg_db: str = None,
+    parameters_dict: Dict = None,
+) -> List[Dict]:
+    """
+    Extract additional LCI activities from Excel file and convert to wurst format,
+    if they are relevant for the active parameters.
 
     Args:
         excel_path (Path): Path to the Excel file containing additional LCI activities.
             Defaults to 'data/additional_inventories.xlsx' relative to this script.
         bg_db (str): The brightway background database name to match the additional activities to.
+        parameters_dict (Dict, optional): Mapping of parameter names to their value dicts
+            (as returned by extract_parameter_excel for a single scenario).  When provided,
+            sheets whose name matches a parameter with value None or 0 are skipped.
+            Sheets not present in parameters_dict (e.g. the metadata sheet) are always imported.
+            When None (default), all sheets are imported unchanged.
     Returns:
         List[Dict]: List of additional LCI activities in wurst format.
     """
@@ -45,17 +80,16 @@ def extract_additional_lcis(excel_path: Path = ADDITIONAL_LCI_PATH, bg_db: str =
     redirect_stderr = contextlib.redirect_stderr(io.StringIO())
 
     with redirect, redirect_stderr:
-        # Load additional inventories from Excel file using brightways bw2io importer
         importer = bi.ExcelImporter(excel_path)
-
-        # Apply default strategies to process the data and assign codes to activities
         importer.apply_strategies()
-
-        # Match the additional inventories with the background database
         importer.match_database(bg_db)
-
-    # Retrieve the processed data in dictionary format
     additional_activities = importer.data
+
+    # Only keep activities from parameter sheets that are active (value not None and not 0).
+    if parameters_dict is not None:
+        additional_activities = _filter_activities_by_parameters(
+            additional_activities, parameters_dict
+        )
 
     # Convert to wurst format
     _match_to_wurst_format(additional_activities)
