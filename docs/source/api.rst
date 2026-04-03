@@ -165,6 +165,6 @@ Defines which parameters apply to which activities and exchanges:
 Stage Aliases
 ~~~~~~~~~~~~~
 
-Location: ``lci_model/config/stage_aliases_mapping.yml``
+Location: ``lci_model/config/mineral_dataset_naming_convention.yml``
 
 Maps activity name conventions to standard stage names for consistent parameter application.

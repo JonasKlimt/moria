@@ -1,0 +1,39 @@
+# Maps stage aliases to their corresponding name convention in the activity database
+
+stage_aliases:
+  mining:
+    - "[M]"
+    - "[M+"
+  concentration:
+    - "[C]"
+    - "[C+"
+    - "+C]"
+    - "+C+"
+  purification:
+    - "[P]"
+    - "[P+"
+    - "+P]"
+    - "+P+"
+  refining:
+    - "[R]"
+    - "+R]"
+  all:
+    - "[M+C+P+R]"
+
+material_aliases:
+  nickel sulfide:
+    - "Nickel (Ni) ore mining and concentration (for Ni Class 1)"
+    - "Nickel (Ni) ore mining and concentration (GFEM route)"
+  nickel laterite:
+    - "Nickel (Ni) class 1 production - High Pressure Acid Leaching (HPAL)"
+    - "Nickel (Ni) ore mining and concentration (for NiO)"
+    - "Nickel (Ni) ore mining and concentration (for FeNi)"
+    - "Nickel (Ni) ore mining and concentration (for NPI)"
+    - "Nickel (Ni) ore mining and concentration (LEM route)"
+    - "Ferronickel (FeNi) production - Smelting"
+    - "Nickel (Ni) ore mining (for FeNi)"
+    - "Ferronickel (FeNi) production"
+    - "Nickel (Ni) ore mining (for NiSO4)"
+    - "Ni ore concentration (for NiSO4)"
+
+# TODO: add other material aliases when expanding analysis

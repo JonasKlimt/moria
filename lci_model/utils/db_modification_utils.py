@@ -19,6 +19,14 @@ def _get_bg_datasets(bg_db: str):
     return _BG_DATASETS_CACHE[bg_db]
 
 
+def scale_exchange_amount(exchange: Dict, factor: float) -> tuple[float, float]:
+    """Scale an exchange amount by a factor and return (original_amount, new_amount)."""
+    original_amount = exchange.get("amount", 0)
+    new_amount = original_amount * factor
+    exchange["amount"] = new_amount
+    return original_amount, new_amount
+
+
 def add_exchange_to_activity(
     database: List[Dict],
     activity: Dict,
