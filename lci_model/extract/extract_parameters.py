@@ -1,10 +1,52 @@
 """Convert Excel parameter tables into Python dictionaries."""
 
+from numbers import Real
 from typing import Any, Dict
 import pandas as pd
 
-# TODO: add check that parameters values are numbers, give error message if not.
-# TODO: print how man parameter are considered?
+
+IGNORED_PARAMETER_COLUMNS = {"default", "description"}
+
+
+def _validate_parameter_types(scenario_name: str, scenario_values: Dict[str, Any]) -> None:
+    """Raise an error when parameter values are neither blank nor numeric."""
+    invalid_parameters = []
+
+    for parameter_name, value in scenario_values.items():
+        if pd.isna(value):
+            continue
+        if not isinstance(value, Real):
+            invalid_parameters.append(
+                f'Scenario "{scenario_name}", parameter "{parameter_name}", value {value} (type: {type(value).__name__})'
+            )
+
+    if invalid_parameters:
+        error_message = (
+            "Parameter values must be either blank or numeric. Invalid values found:\n"
+            + "\n".join(invalid_parameters)
+        )
+        raise ValueError(error_message)
+
+
+def _validate_parameter_bounds(scenario_name: str, scenario_values: Dict[str, Any]) -> None:
+    """Raise an error when parameter values fall outside the inclusive range [0, 1]."""
+    invalid_parameters = []
+
+    for parameter_name, value in scenario_values.items():
+        if pd.isna(value):
+            continue
+        if isinstance(value, Real) and not 0 <= value <= 1:
+            invalid_parameters.append(
+                f'Scenario "{scenario_name}", parameter "{parameter_name}", value {value}'
+            )
+
+    if invalid_parameters:
+        error_message = (
+            "Parameter values outside the allowed range [0, 1] were found in the Excel file:\n"
+            + "\n".join(invalid_parameters)
+        )
+        raise ValueError(error_message)
+
 
 def extract_parameter_excel(filepath, sheet_name="parameters") -> Dict[str, Dict[str, Dict[str, Any]]]:
     """
@@ -31,8 +73,9 @@ def extract_parameter_excel(filepath, sheet_name="parameters") -> Dict[str, Dict
         
         # First column = parameter names
         param_col = df.columns[0]
-        
         parameter_names = list(df[param_col])
+
+        # Identify the "default" column (case-insensitive) and create a mapping of parameter names to default values
         default_col = next(
             (col for col in df.columns[1:] if str(col).strip().lower() == "default"),
             None,
@@ -41,13 +84,18 @@ def extract_parameter_excel(filepath, sheet_name="parameters") -> Dict[str, Dict
             dict(zip(parameter_names, df[default_col])) if default_col is not None else {}
         )
 
-        # Build dictionary for scenarios, excluding the default column itself.
+        # Build dictionary for scenarios, excluding non-scenario metadata columns.
         scenarios = {}
         for scenario in df.columns[1:]:
-            if default_col is not None and scenario == default_col:
+            if str(scenario).strip().lower() in IGNORED_PARAMETER_COLUMNS:
                 continue
 
             scenario_values = dict(zip(parameter_names, df[scenario]))
+
+            # Check if parameter values are valid (either blank or numeric) and within bounds [0, 1]
+            _validate_parameter_types(scenario, scenario_values)
+            _validate_parameter_bounds(scenario, scenario_values)
+
             scenarios[scenario] = {
                 parameter_name: {
                     "value": scenario_values.get(parameter_name),
@@ -55,6 +103,16 @@ def extract_parameter_excel(filepath, sheet_name="parameters") -> Dict[str, Dict
                 }
                 for parameter_name in parameter_names
             }
+
+            non_zero_non_na_count = sum(
+                1 for param_dict in scenarios[scenario].values()
+                if not pd.isna(param_dict["value"]) and param_dict["value"] != 0
+            )
+            print(
+                f'For scenario "{scenario}", {non_zero_non_na_count} parameters have been extracted.'
+            )
+
+        print(f"Extracted parameters for {len(scenarios)} scenarios.")
 
         return scenarios
     
