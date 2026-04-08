@@ -47,6 +47,7 @@ material_aliases:
     - "Ni sulfide"
     - "Nickel (Ni) ore mining and concentration (for Ni Class 1)"
     - "Nickel (Ni) ore mining and concentration (GFEM route)"
+  
   nickel laterite:
     - "Nickel (Ni) laterite"
     - "Nickel laterite"
@@ -57,6 +58,7 @@ material_aliases:
     - "Nickel (Ni) ore mining and concentration (LEM route)"
     - "Nickel (Ni) ore mining (for FeNi)"
     - "Nickel (Ni) ore mining (for NiSO4)"
+    - "Nickel (Ni) class 1 production - High Pressure Acid Leaching (HPAL)"
     - "Ni ore concentration (for NiSO4)"
 
   lithium:

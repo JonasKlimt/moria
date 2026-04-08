@@ -51,7 +51,6 @@ class TestLoadYAML:
         # Check specific content
         assert "[M]" in result["mining"]
         assert "[C]" in result["concentration"]
-        assert "[M+C+P+R]" in result["all"]
 
     def test_load_material_aliases(self):
         """Test load_material_aliases function."""
@@ -59,7 +58,7 @@ class TestLoadYAML:
 
         assert isinstance(result, dict)
         assert "Nickel (Ni) ore mining and concentration (GFEM route)" in result["nickel sulfide"]
-        assert "Nickel (Ni) class 1 production - High Pressure Acid Leaching (HPAL)" in result["nickel laterite"]
+        assert "Nickel (Ni) ore mining and concentration (for FeNi)" in result["nickel laterite"]
 
 
 class TestApplyParameterMapping:

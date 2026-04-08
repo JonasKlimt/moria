@@ -2,10 +2,17 @@
 
 import contextlib
 import io
+from pathlib import Path
 from typing import Dict, List
 
 import bw2data as bd
 from wurst import extract_brightway2_databases
+
+from ..utils.load_utils import load_yaml
+
+
+CONFIG_DIR = Path(__file__).parent.parent / "config"
+STAGE_ALIASES_FILE = CONFIG_DIR / "mineral_dataset_naming_convention.yml"
 
 
 def _check_db_format(db) -> str:
@@ -59,6 +66,38 @@ def _check_db_format(db) -> str:
     return "unknown"
 
 
+def _check_stage_naming_convention(activities: List[Dict]) -> None:
+    """Print summary of activities that do or do not contain known stage aliases."""
+    config = load_yaml(STAGE_ALIASES_FILE)
+    stage_aliases = config.get("stage_aliases", {})
+
+    aliases = [
+        str(alias).lower()
+        for _, alias_list in stage_aliases.items()
+        for alias in alias_list
+    ]
+
+    total = len(activities)
+    unmatched_names = []
+
+    for activity in activities:
+        name = str(activity.get("name", ""))
+        activity_lower = name.lower()
+        has_stage_alias = any(alias in activity_lower for alias in aliases)
+
+        if not has_stage_alias:
+            unmatched_names.append(name)
+
+    matched = total - len(unmatched_names)
+
+    print(f"Stage naming convention check: {matched}/{total} datasets matched.")
+    print(f"Datasets without a stage alias match: {len(unmatched_names)}")
+    if unmatched_names:
+        print("Unmatched dataset names:")
+        for dataset_name in unmatched_names:
+            print(f"- {dataset_name}")
+
+
 def extract_activity_db(db) -> 'List[Dict] | str':
     """
     Standardize database to wurst format.
@@ -91,11 +130,8 @@ def extract_activity_db(db) -> 'List[Dict] | str':
         activities = db
     else:
         raise ValueError("Input database format not recognized as brightway or wurst.")
+
+    # Check if activity names contain stage aliases and print summary
+    _check_stage_naming_convention(activities)
     
     return activities, format_type
-
-
-# TODO: add check for inventory name convention
-# should only give back warning message indicating how many activities do not follow convention
-# and list the names of those activities
-# maybe situated above load function as names will be checked after converting to wurst format

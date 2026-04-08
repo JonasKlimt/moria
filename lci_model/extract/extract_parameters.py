@@ -29,22 +29,41 @@ def _validate_parameter_types(scenario_name: str, scenario_values: Dict[str, Any
 
 
 def _validate_parameter_bounds(scenario_name: str, scenario_values: Dict[str, Any]) -> None:
-    """Raise an error when parameter values fall outside the inclusive range [0, 1]."""
+    """Raise an error when values are outside [0, 1] or total tailings exceeds 1."""
     invalid_parameters = []
+    tailings_parameters = []
+    tailings_total = 0.0
 
     for parameter_name, value in scenario_values.items():
+        # Skip validation for blank values
         if pd.isna(value):
             continue
+
+        # Apply the same bounds check to all parameters.
         if isinstance(value, Real) and not 0 <= value <= 1:
             invalid_parameters.append(
                 f'Scenario "{scenario_name}", parameter "{parameter_name}", value {value}'
             )
 
-    if invalid_parameters:
-        error_message = (
-            "Parameter values outside the allowed range [0, 1] were found in the Excel file:\n"
-            + "\n".join(invalid_parameters)
-        )
+        # Additional check for tailings: sum of all tailings parameters must be <= 1.
+        if isinstance(value, Real) and "tailings" in str(parameter_name).lower():
+            tailings_total += float(value)
+            tailings_parameters.append(f'{parameter_name}={value}')
+
+    if invalid_parameters or tailings_total > 1:
+        error_parts = []
+        if tailings_total > 1:
+            error_parts.append(
+                "The sum of parameters containing 'tailings' is greater than 1:\n"
+                + f'Scenario "{scenario_name}", tailings total {tailings_total}, '
+                + f'components: {", ".join(tailings_parameters)}'
+            )
+        if invalid_parameters:
+            error_parts.append(
+                "Parameter values outside the allowed range [0, 1] were found in the Excel file:\n"
+                + "\n".join(invalid_parameters)
+            )
+        error_message = "\n\n".join(error_parts)
         raise ValueError(error_message)
 
 

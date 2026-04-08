@@ -4,8 +4,6 @@ Each function corresponds to a specific parameter and implements the logic to ad
 the exchange amount accordingly.
 
 
-# TODO: first check if add LCI exchange is already in activity, then add if not.
-
 The following arguments are passed to each handler function:
 
     Args:
@@ -262,7 +260,6 @@ def apply_low_t_heat_electrification(activity, exchange, activities, parameter_v
     This applies to fuel boilers being subsituted by electric boilers (99% efficiency) and furnace start-up or auxiliar heat processes
     powered by LPG/LFO substituted by electric resistance furnaces (99% efficiency) (Frauenhofer ISI, 2024).
 
-        # TODO: potentially add the boiler itself? Find LCIs
     (...)
     Args:
         parameter_value (float): Fraction of heat to be replaced by electricity (e.g., 0.3 for 30% replacement)
@@ -410,7 +407,6 @@ def apply_tailings_backfilling(activity, exchange, activities, parameter_value, 
     """
     Applies tailings backfilling parameter to an activity by changing the tailings management practice
     from impoundment to backfilling. This only applies to sulfidic tailings.
-    # TODO: check if recycled water flows are considered? -> increased water circularity?
 
     (...)
     Args:
@@ -497,12 +493,17 @@ def apply_biobased_reductant(activity, exchange, activities, parameter_value, bg
 @register_handler("water circularity")
 def apply_water_circularity(activity, exchange, activities, parameter_value, bg_db) -> None:
     """
-    # TODO: maybe add a cap on water circularity (or warning message) as 100% circularity is not realistic and energy demand might increase exponentially with higher circularity levels due to increasing treatment requirements for water recirculation.
-    (...)
+    Applies water circularity parameter to an activity by reducing freshwater use and adding recovered water from slurry dewatering.
+
     Args:
         parameter_value (float): Fractional reduction in water use (e.g., 0.2 for 20% reduction)
     """
+    # If the parameter value is above this threshold, the user should be warned that this may lead to underestimated energy requirements due to exponentially increasing energy requirements for increaseing water recovery.
+    if parameter_value > 0.4:
+        print(f"Warning: Water circularity parameter value of {parameter_value} is quite high. This may lead to underestimated energy requirements.")
+
     original_amount = exchange.get("amount", 0)
+
     # Check if the exchange is an input of water (positive amount)
     if parameter_value > 0:
         scale_exchange_amount(exchange, 1 - parameter_value)
