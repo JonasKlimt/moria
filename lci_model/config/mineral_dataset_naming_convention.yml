@@ -2,38 +2,98 @@
 
 stage_aliases:
   mining:
+    - "mining"
     - "[M]"
     - "[M+"
   concentration:
+    - "concentration"
     - "[C]"
     - "[C+"
     - "+C]"
     - "+C+"
   purification:
+    - "purification"
     - "[P]"
     - "[P+"
     - "+P]"
     - "+P+"
   refining:
+    - "refining"
     - "[R]"
     - "+R]"
-  all:
-    - "[M+C+P+R]"
 
 material_aliases:
+  copper:
+    - "Copper"
+    - " Cu "
+    - " (Cu) "
+
+  nickel:
+    - " Nickel"
+    - " Ni "
+    - " (Ni) "
+    - " FeNi "
+    - " (FeNi) "
+    - " NiO "
+    - " (NiO) "
+    - " NPI "
+    - " (NPI) "
+    - " NiSO4 "
+    - " (NiSO4) "
+
   nickel sulfide:
+    - "Nickel (Ni) sulfide"
+    - "Nickel sulfide"
+    - "Ni sulfide"
     - "Nickel (Ni) ore mining and concentration (for Ni Class 1)"
     - "Nickel (Ni) ore mining and concentration (GFEM route)"
   nickel laterite:
-    - "Nickel (Ni) class 1 production - High Pressure Acid Leaching (HPAL)"
+    - "Nickel (Ni) laterite"
+    - "Nickel laterite"
+    - "Ni laterite"
     - "Nickel (Ni) ore mining and concentration (for NiO)"
     - "Nickel (Ni) ore mining and concentration (for FeNi)"
     - "Nickel (Ni) ore mining and concentration (for NPI)"
     - "Nickel (Ni) ore mining and concentration (LEM route)"
-    - "Ferronickel (FeNi) production - Smelting"
     - "Nickel (Ni) ore mining (for FeNi)"
-    - "Ferronickel (FeNi) production"
     - "Nickel (Ni) ore mining (for NiSO4)"
     - "Ni ore concentration (for NiSO4)"
 
-# TODO: add other material aliases when expanding analysis
+  lithium:
+    - "Lithium"
+    - " Li "
+    - " (Li) "
+
+  lithium spodumene:
+    - "spodumene"
+
+  lead:
+    - "Lead"
+    - " Pb "
+    - " (Pb) "
+    - " Zn/Pb "
+    - " Pb/Zn "
+
+  zinc:
+    - "Zinc"
+    - " Zn "
+    - " (Zn)  "
+    - " Zn/Pb "
+    - " Pb/Zn "
+    - " ZnO2 "
+    - " (ZnO2) "
+
+  gold:
+    - "Gold"    
+    - " Au "
+    - " (Au)"
+
+
+  manganese:
+    - "Manganese"
+    - " Mn "
+    - " (Mn) "
+    - " FeMn "
+    - " (FeMn) "
+    - " SiMn "
+    - " (SiMn) "
