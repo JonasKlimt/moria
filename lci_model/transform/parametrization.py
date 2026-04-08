@@ -37,12 +37,11 @@ def _matches_stage(activity_name: str, stage_name: str, aliases: Dict[str, List[
     activity_lower = activity_name.lower()
     stage_key = stage_name.lower()
 
-    # If stage is "all", check if activity name contains any alias from any stage, to ensure it is a mineral processing activity
+    # If stage is "all", match when activity name contains any configured stage alias.
     if stage_key == "all":
         all_stage_aliases = [
             alias
-            for key, alias_list in aliases.items()
-            if key != "all"
+            for _, alias_list in aliases.items()
             for alias in alias_list
         ]
         return any(alias.lower() in activity_lower for alias in all_stage_aliases)
