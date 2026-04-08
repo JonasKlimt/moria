@@ -34,8 +34,22 @@ def _matches_material(activity_name: str, material_name: str, aliases: Dict[str,
 
 def _matches_stage(activity_name: str, stage_name: str, aliases: Dict[str, List[str]]) -> bool:
     """Return True if the activity name contains any alias for the given stage."""
-    stage_aliases = aliases.get(stage_name.lower(), [])
-    return stage_name.lower() == "all" or any(alias in activity_name for alias in stage_aliases)
+    activity_lower = activity_name.lower()
+    stage_key = stage_name.lower()
+
+    # If stage is "all", check if activity name contains any alias from any stage, to ensure it is a mineral processing activity
+    if stage_key == "all":
+        all_stage_aliases = [
+            alias
+            for key, alias_list in aliases.items()
+            if key != "all"
+            for alias in alias_list
+        ]
+        return any(alias.lower() in activity_lower for alias in all_stage_aliases)
+
+    # Otherwise, check if activity name contains any alias for the specified stage
+    stage_aliases = aliases.get(stage_key, [])
+    return any(alias.lower() in activity_lower for alias in stage_aliases)
 
 def _matches_flow(exchange_name: str, flow_name: str) -> bool:
     """Return True if the exchange name contains the flow name or if "all" flows are matched."""
