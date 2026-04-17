@@ -1,16 +1,30 @@
-"""Convert Excel parameter tables into Python dictionaries."""
+"""Convert Excel parameter tables into nested scenario dictionaries."""
 
+from os import PathLike
 from numbers import Real
-from typing import Any, Dict
+from typing import Any
+
 import pandas as pd
 
 
 IGNORED_PARAMETER_COLUMNS = {"default", "description"}
 
 
-def _validate_parameter_types(scenario_name: str, scenario_values: Dict[str, Any]) -> None:
-    """Raise an error when parameter values are neither blank nor numeric."""
-    invalid_parameters = []
+def _validate_parameter_types(
+    scenario_name: object,
+    scenario_values: dict[str, Any],
+) -> None:
+    """
+    Validate that scenario parameter values are blank or numeric.
+
+    Args:
+        scenario_name (object): Scenario identifier used in validation messages.
+        scenario_values (dict[str, Any]): Mapping of parameter name to extracted value.
+
+    Raises:
+        ValueError: If any parameter value is neither blank nor numeric.
+    """
+    invalid_parameters: list[str] = []
 
     for parameter_name, value in scenario_values.items():
         if pd.isna(value):
@@ -28,24 +42,34 @@ def _validate_parameter_types(scenario_name: str, scenario_values: Dict[str, Any
         raise ValueError(error_message)
 
 
-def _validate_parameter_bounds(scenario_name: str, scenario_values: Dict[str, Any]) -> None:
-    """Raise an error when values are outside [0, 1] or total tailings exceeds 1."""
-    invalid_parameters = []
-    tailings_parameters = []
+def _validate_parameter_bounds(
+    scenario_name: object,
+    scenario_values: dict[str, Any],
+) -> None:
+    """
+    Validate parameter bounds for a single scenario.
+
+    Args:
+        scenario_name (object): Scenario identifier used in validation messages.
+        scenario_values (dict[str, Any]): Mapping of parameter name to extracted value.
+
+    Raises:
+        ValueError: If any numeric value is outside [0, 1] or tailings values sum to more than 1.
+    """
+    invalid_parameters: list[str] = []
+    tailings_parameters: list[str] = []
     tailings_total = 0.0
 
     for parameter_name, value in scenario_values.items():
-        # Skip validation for blank values
         if pd.isna(value):
             continue
 
-        # Apply the same bounds check to all parameters.
         if isinstance(value, Real) and not 0 <= value <= 1:
             invalid_parameters.append(
                 f'Scenario "{scenario_name}", parameter "{parameter_name}", value {value}'
             )
 
-        # Additional check for tailings: sum of all tailings parameters must be <= 1.
+        # Tailings shares are validated collectively because multiple parameters can contribute.
         if isinstance(value, Real) and "tailings" in str(parameter_name).lower():
             tailings_total += float(value)
             tailings_parameters.append(f'{parameter_name}={value}')
@@ -68,27 +92,27 @@ def _validate_parameter_bounds(scenario_name: str, scenario_values: Dict[str, An
 
 
 def extract_parameter_excel(
-    filepath,
-    sheet_name="parameters",
+    filepath: str | PathLike[str],
+    sheet_name: str | int = "parameters",
     scenario_name: str = "all",
-) -> Dict[str, Dict[str, Dict[str, Any]]]:
+) -> dict[str, dict[str, dict[str, Any]]]:
     """
-    Convert an Excel table into a Python dictionary of scenarios.
-    
+    Convert an Excel parameter sheet into a nested scenario dictionary.
+
     Args:
-        filepath (str): Path to the Excel file.
-        sheet_name (str or int): Name or index of the sheet to read. Default is "parameters".
+        filepath (str | PathLike[str]): Path to the Excel file.
+        sheet_name (str | int): Name or index of the sheet to read. Defaults to "parameters".
         scenario_name (str): Scenario used by the pipeline. When not "all", per-scenario
             extraction count is printed only for the matching scenario.
+
     Returns:
-        dict: A dictionary where keys are scenario names and values are dictionaries
-              mapping parameter names to dictionaries with two keys:
-              - "value": the scenario value for the parameter
-              - "default": the value from the "default" column for that parameter (if available)
+        dict[str, dict[str, dict[str, Any]]]: Mapping of scenario name to parameter name
+            to a dictionary containing the scenario-specific "value" and the Excel
+            "default" value.
+
     Raises:
         FileNotFoundError: If the Excel file does not exist.
-        pd.errors.EmptyDataError: If the Excel file is empty.
-        ValueError: If there is an issue reading the Excel file.
+        ValueError: If parameter values are non-numeric, outside [0, 1], or tailings total > 1.
     """
     print(
         "\n"
@@ -96,60 +120,47 @@ def extract_parameter_excel(
         "-----------------------------------"
     )
 
-    try:
-        # Read Excel
-        df = pd.read_excel(filepath, sheet_name=sheet_name)
-        
-        # First column = parameter names
-        param_col = df.columns[0]
-        parameter_names = list(df[param_col])
+    df = pd.read_excel(filepath, sheet_name=sheet_name)
 
-        # Identify the "default" column (case-insensitive) and create a mapping of parameter names to default values
-        default_col = next(
-            (col for col in df.columns[1:] if str(col).strip().lower() == "default"),
-            None,
-        )
-        default_values = (
-            dict(zip(parameter_names, df[default_col])) if default_col is not None else {}
-        )
+    param_col = df.columns[0]
+    parameter_names = list(df[param_col])
 
-        # Build dictionary for scenarios, excluding non-scenario metadata columns.
-        scenarios = {}
-        for scenario in df.columns[1:]:
-            if str(scenario).strip().lower() in IGNORED_PARAMETER_COLUMNS:
-                continue
+    # Metadata columns are excluded from scenarios, but the default values are preserved per parameter.
+    default_col = next(
+        (col for col in df.columns[1:] if str(col).strip().lower() == "default"),
+        None,
+    )
+    default_values = (
+        dict(zip(parameter_names, df[default_col])) if default_col is not None else {}
+    )
 
-            scenario_values = dict(zip(parameter_names, df[scenario]))
+    scenarios: dict[str, dict[str, dict[str, Any]]] = {}
+    for scenario in df.columns[1:]:
+        if str(scenario).strip().lower() in IGNORED_PARAMETER_COLUMNS:
+            continue
 
-            # Check if parameter values are valid (either blank or numeric) and within bounds [0, 1]
-            _validate_parameter_types(scenario, scenario_values)
-            _validate_parameter_bounds(scenario, scenario_values)
+        scenario_values: dict[str, Any] = dict(zip(parameter_names, df[scenario]))
 
-            scenarios[scenario] = {
-                parameter_name: {
-                    "value": scenario_values.get(parameter_name),
-                    "default": default_values.get(parameter_name),
-                }
-                for parameter_name in parameter_names
+        # Parameter values have to be numeric or blank
+        _validate_parameter_types(scenario, scenario_values)
+        # Parameter values have to be between 0 and 1
+        _validate_parameter_bounds(scenario, scenario_values)
+
+        scenarios[scenario] = {
+            parameter_name: {
+                "value": scenario_values.get(parameter_name),
+                "default": default_values.get(parameter_name),
             }
+            for parameter_name in parameter_names
+        }
 
-            non_zero_non_na_count = sum(
-                1 for param_dict in scenarios[scenario].values()
-                if not pd.isna(param_dict["value"]) and param_dict["value"] != 0
+        non_zero_non_na_count = sum(
+            1 for param_dict in scenarios[scenario].values()
+            if not pd.isna(param_dict["value"]) and param_dict["value"] != 0
+        )
+        if scenario_name == "all" or str(scenario) == str(scenario_name):
+            print(
+                f'For scenario "{scenario}", {non_zero_non_na_count} parameters have been extracted.'
             )
-            if scenario_name == "all" or str(scenario) == str(scenario_name):
-                print(
-                    f'For scenario "{scenario}", {non_zero_non_na_count} parameters have been extracted.'
-                )
 
-        return scenarios
-    
-    except FileNotFoundError as e:
-        print(f"Excel parameter file not found: {e}")
-        raise
-    except pd.errors.EmptyDataError as e:
-        print(f"Excel parameter file is empty: {e}")
-        raise
-    except ValueError as e:
-        print(f"Value error while reading Excel parameter file: {e}")
-        raise
+    return scenarios
