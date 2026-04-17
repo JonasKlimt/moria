@@ -81,7 +81,11 @@ def infer_carrier_from_source_product(
     return None
 
 
-def _to_energy_kwh(carrier: str, unit: str, amount: float) -> float:
+def _to_energy_kwh(
+        carrier: str,
+        unit: str,
+        amount: float
+    ) -> float:
     """
     Converts a carrier + unit + amount into energy (kWh).
 

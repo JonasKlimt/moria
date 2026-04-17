@@ -1,12 +1,11 @@
 """Map parameters and activity exchanges and modify exchange amount using parameter values."""
 
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 import pandas as pd
 
 from .handlers import PARAMETER_HANDLERS
-from ..extract.extract_additional_lcis import extract_additional_lcis
 from ..utils.load_utils import load_yaml
 
 CONFIG_DIR = Path(__file__).parent.parent / "config"
@@ -14,18 +13,44 @@ MAPPING_FILE = CONFIG_DIR / "parameter_mapping.yml"
 STAGE_ALIASES = CONFIG_DIR / "mineral_dataset_naming_convention.yml"
 
 
-def _load_stage_aliases() -> Dict[str, List[str]]:
-    """Load stage aliases from YAML"""
+def _load_stage_aliases() -> dict[str, list[str]]:
+    """
+    Load stage aliases from the naming-convention configuration.
+
+    Returns:
+        dict[str, list[str]]: Mapping of stage key to accepted aliases.
+    """
     data = load_yaml(STAGE_ALIASES)
     return data.get("stage_aliases", {})
 
-def _load_material_aliases() -> Dict[str, List[str]]:
-    """Load material aliases from YAML."""
+
+def _load_material_aliases() -> dict[str, list[str]]:
+    """
+    Load material aliases from the naming-convention configuration.
+
+    Returns:
+        dict[str, list[str]]: Mapping of material key to accepted aliases.
+    """
     data = load_yaml(STAGE_ALIASES)
     return data.get("material_aliases", {})
 
-def _matches_material(activity_name: str, material_name: str, aliases: Dict[str, List[str]]) -> bool:
-    """Return True if material alias or name matches the activity name."""
+
+def _matches_material(
+    activity_name: str,
+    material_name: str,
+    aliases: dict[str, list[str]],
+) -> bool:
+    """
+    Check whether an activity name matches a configured material selector.
+
+    Args:
+        activity_name (str): Name of the candidate activity.
+        material_name (str): Material selector from the mapping configuration.
+        aliases (dict[str, list[str]]): Material alias configuration.
+
+    Returns:
+        bool: True when the activity name matches the material selector.
+    """
     material_key = material_name.lower()
     if material_key == "all":
         return True
@@ -34,8 +59,23 @@ def _matches_material(activity_name: str, material_name: str, aliases: Dict[str,
     material_aliases = aliases.get(material_key, [material_name])
     return any(alias.lower() in activity_lower for alias in material_aliases)
 
-def _matches_stage(activity_name: str, stage_name: str, aliases: Dict[str, List[str]]) -> bool:
-    """Return True if the activity name contains any alias for the given stage."""
+
+def _matches_stage(
+    activity_name: str,
+    stage_name: str,
+    aliases: dict[str, list[str]],
+) -> bool:
+    """
+    Check whether an activity name matches a configured stage selector.
+
+    Args:
+        activity_name (str): Name of the candidate activity.
+        stage_name (str): Stage selector from the mapping configuration.
+        aliases (dict[str, list[str]]): Stage alias configuration.
+
+    Returns:
+        bool: True when the activity name matches the stage selector.
+    """
     activity_lower = activity_name.lower()
     stage_key = stage_name.lower()
 
@@ -53,25 +93,50 @@ def _matches_stage(activity_name: str, stage_name: str, aliases: Dict[str, List[
     return any(alias.lower() in activity_lower for alias in stage_aliases)
 
 def _matches_flow(exchange_name: str, flow_name: str) -> bool:
-    """Return True if the exchange name contains the flow name or if "all" flows are matched."""
+    """
+    Check whether an exchange matches a flow selector.
+
+    Args:
+        exchange_name (str): Name of the exchange flow.
+        flow_name (str): Flow selector from the mapping configuration.
+
+    Returns:
+        bool: True when the flow selector is "all" or is contained in the exchange name.
+    """
     return flow_name.lower() == "all" or flow_name.lower() in exchange_name.lower()
 
 
-def _as_list(value: Any) -> List[Any]:
-    """Return value as list; wrap scalars and return empty list for None."""
+def _as_list(value: Any) -> list[Any]:
+    """
+    Normalize a value to list form.
+
+    Args:
+        value (Any): Input value that may be None, scalar, or list.
+
+    Returns:
+        list[Any]: Empty list for None, original list for list input, or one-item
+            list for scalar input.
+    """
     if value is None:
         return []
     return value if isinstance(value, list) else [value]
 
 
-def _extract_flow_targets(flow_spec: Dict[str, Any]) -> List[Tuple[str | None, str]]:
+def _extract_flow_targets(flow_spec: dict[str, Any]) -> list[tuple[str | None, str]]:
     """Extract flow targets as (exchange_type, flow_name) tuples from a flow specification.
 
     Supports both schemas:
     - Legacy: name/names at flow level.
     - Exchange-type grouped: technosphere/biosphere/production blocks with name/names.
+
+    Args:
+        flow_spec (dict[str, Any]): Flow mapping entry from parameter_mapping.yml.
+
+    Returns:
+        list[tuple[str | None, str]]: Resolved flow targets. The exchange type is
+            None for legacy untyped mappings.
     """
-    targets: List[Tuple[str | None, str]] = []
+    targets: list[tuple[str | None, str]] = []
 
     for exchange_type in ("technosphere", "biosphere", "production"):
         type_spec = flow_spec.get(exchange_type)
@@ -98,16 +163,35 @@ def _extract_flow_targets(flow_spec: Dict[str, Any]) -> List[Tuple[str | None, s
     return targets
 
 
-def _parse_parameter_entry(parameter_entry: Any) -> Tuple[Any, Any]:
-    """Return (scenario_value, default_value) from a parameter entry."""
+def _parse_parameter_entry(parameter_entry: Any) -> tuple[Any, Any | None]:
+    """
+    Parse a parameter entry into scenario and default values.
+
+    Args:
+        parameter_entry (Any): Either a scalar value or a dict containing
+            "value" and optional "default".
+
+    Returns:
+        tuple[Any, Any | None]: Scenario value and default value.
+    """
     if isinstance(parameter_entry, dict):
         return parameter_entry.get("value"), parameter_entry.get("default")
     return parameter_entry, None
 
 
-def _append_parameter_change_comment(exchange: dict, parameter_name: str, original_amount: Any) -> None:
-    """Append a human-readable change note to the exchange comment field."""
-    # TODO: potentially generate an exchange report (and superstrucutre?) with this and functions from db_modification_utils.py
+def _append_parameter_change_comment(
+    exchange: dict[str, Any],
+    parameter_name: str,
+    original_amount: Any,
+) -> None:
+    """
+    Append a human-readable change note to an exchange comment field.
+
+    Args:
+        exchange (dict[str, Any]): Exchange dictionary to annotate.
+        parameter_name (str): Name of the applied parameter.
+        original_amount (Any): Exchange amount before modification.
+    """
     original = float(original_amount)
     updated = float(exchange.get("amount", original_amount))
 
@@ -132,29 +216,29 @@ def _append_parameter_change_comment(exchange: dict, parameter_name: str, origin
 
 
 def _apply_parameter_handlers(
-    activity: dict,
-    exchange: dict,
-    activities: list,
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
     parameter_name: str,
-    parameter_value,
-    parameter_default_value,
+    parameter_value: Any,
+    parameter_default_value: Any | None,
     bg_db: str,
 ) -> None:
     """
-    Apply the parameter to the exchange using the appropriate handler function.
-    The handler modifies the activity and exchange in place.
-    PARAMETER_HANDLERS is a dictionary mapping parameter names to functions, defined in handlers.py.
+    Apply the parameter-specific handler to one exchange.
 
     Args:
-        activity (Dict): The activity dictionary (modified in place).
-        exchange (Dict): The exchange dictionary (modified in place).
+        activity (dict[str, Any]): Activity dictionary, modified in place.
+        exchange (dict[str, Any]): Exchange dictionary, modified in place.
+        activities (list[dict[str, Any]]): Full list of activities.
         parameter_name (str): The name of the parameter to apply.
-        parameter_value (float): The value of the parameter to apply.
-        activities (List[Dict]): The full list of activity dictionaries.
-        parameter_default_value (float): The default value of the parameter from Excel.
+        parameter_value (Any): Scenario-specific parameter value.
+        parameter_default_value (Any | None): Default parameter value from Excel.
         bg_db (str): Background database name.
+
     Returns:
         None: Modifications are made in place.
+
     Raises:
         ValueError: If no handler function is defined for the given parameter name.
     """
@@ -174,19 +258,23 @@ def _apply_parameter_handlers(
     )
     _append_parameter_change_comment(exchange, parameter_name, original_amount)
 
-    
 
-def apply_parameters(activities: List[Dict], parameter_values: Dict[str, Any], bg_db: str) -> List[Dict]:
+def apply_parameters(
+    activities: list[dict[str, Any]],
+    parameter_values: dict[str, Any],
+    bg_db: str,
+) -> list[dict[str, Any]]:
     """
-    Apply parameter mapping to activities based on parameter_mapping.yml file.
-    Modifies the activities in place and returns them.
+    Apply parameter mappings from YAML to activity exchanges.
 
     Args:
-        activities (List[Dict]): List of activity dictionaries.
-        parameter_values (Dict[str, Any]): Dictionary of parameter values from Excel.
+        activities (list[dict[str, Any]]): List of activity dictionaries.
+        parameter_values (dict[str, Any]): Parameter values for the active scenario.
+            Supports both direct scalar values and dictionaries with "value"/"default".
         bg_db (str): Background database name.
+
     Returns:
-        List[Dict]: Modified list of activity dictionaries.
+        list[dict[str, Any]]: Modified list of activity dictionaries.
     """
     print(
         "\n"
@@ -194,97 +282,100 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, Any], b
         "-------------------------------------------------"
     )
 
-    mapping = load_yaml(MAPPING_FILE)
+    mapping: dict[str, Any] = load_yaml(MAPPING_FILE)
     stage_aliases = _load_stage_aliases()
     material_aliases = _load_material_aliases()
     parameter_applied = 0
     exchange_modifications = 0
-    
-    # Iterate through each parameter
+
+    # Iterate through each parameter entry from the mapping configuration.
     for parameter_name, parameter_data in mapping.get("parameters", {}).items():
-        # Skip if parameter has no value or is 0
-        param_value, param_default_value = _parse_parameter_entry(parameter_values.get(parameter_name))
+        # Skip parameters that are not active for this scenario.
+        param_value, param_default_value = _parse_parameter_entry(
+            parameter_values.get(parameter_name)
+        )
         if param_value is None or pd.isna(param_value) or param_value == 0:
             continue
 
         parameter_applied += 1
-        
-        # Take snapshot of all activity exchanges at the START of this parameter
-        # This ensures the parameter only processes exchanges that existed before it started
-        activity_exchanges_snapshot = {}
+
+        # Snapshot exchanges at parameter start so newly created exchanges are not
+        # reprocessed by the same parameter in this pass.
+        activity_exchanges_snapshot: dict[int, list[dict[str, Any]]] = {}
         for act_idx, act in enumerate(activities):
             activity_exchanges_snapshot[act_idx] = list(act.get("exchanges", []))
-        
-        # Track exchanges already modified for this parameter to avoid duplicate modifications
-        modified_exchanges = set()
-        
-        # Get all flows this parameter applies to
+
+        # Prevent duplicate updates of the same exchange for one parameter.
+        modified_exchanges: set[tuple[int, int]] = set()
+
+        # Read all flow specifications declared for this parameter.
         flows = parameter_data.get("flows", [])
-        
-        # For each flow specification, find matching exchanges
+
+        # For each flow specification, find matching activities and exchanges.
         for flow_spec in flows:
-            # Handle both single 'material' and multiple 'materials'
+            # Support both a single 'material' and a list in 'materials'.
             material_names = flow_spec.get("materials", [])
             if not material_names:
                 material_value = flow_spec.get("material")
                 if material_value:
-                    material_names = material_value if isinstance(material_value, list) else [material_value]
-            
-            # Handle both single 'stage' and multiple 'stages'
+                    material_names = (
+                        material_value
+                        if isinstance(material_value, list)
+                        else [material_value]
+                    )
+
+            # Support both a single 'stage' and a list in 'stages'.
             stage_names = flow_spec.get("stages", [])
             if not stage_names:
                 stage_value = flow_spec.get("stage")
                 if stage_value:
-                    # If stage is already a list, use it directly; otherwise wrap it
                     stage_names = stage_value if isinstance(stage_value, list) else [stage_value]
-            
+
+            # Resolve flow selectors including typed (technosphere/biosphere/production) forms.
             flow_targets = _extract_flow_targets(flow_spec)
-            
-            # Iterate through each material
+
+            # Iterate through all material-stage-flow combinations.
             for material_name in material_names:
-                # Iterate through each stage
                 for stage_name in stage_names:
-                    # Iterate through each flow target tuple
                     for flow_type, flow_name in flow_targets:
                         flow_name = flow_name.lower()
-                        
-                        # Iterate through activities to find matches
+
+                        # Iterate through activities to find matching material and stage.
                         for activity_idx, activity in enumerate(activities):
                             activity_name = activity.get("name", "")
-                            
-                            # Check if material and stage match
+
                             if not _matches_material(activity_name, material_name, material_aliases):
                                 continue
                             if not _matches_stage(activity_name, stage_name, stage_aliases):
                                 continue
-                        
-                            # Use the snapshot taken at parameter start
+
                             exchanges_snapshot = activity_exchanges_snapshot[activity_idx]
-                            
-                            # Check exchanges in this activity
+
+                            # Evaluate only exchanges that existed before this parameter pass started.
                             for exchange_idx, exchange in enumerate(exchanges_snapshot):
                                 exchange_name = exchange.get("name", "").lower()
                                 exchange_type = exchange.get("type", "")
-                                
-                                # Skip if already modified for this parameter
+
+                                # Skip exchanges already modified for this parameter.
                                 exchange_key = (activity_idx, exchange_idx)
                                 if exchange_key in modified_exchanges:
                                     continue
 
-                                # Skip if exchange type does not match the flow specification
+                                # Respect optional exchange-type constraints from mapping.
                                 if flow_type is not None and exchange_type != flow_type:
                                     continue
-                                
-                                # Check if flow name matches exchange
+
+                                # Apply parameter when the flow selector matches.
                                 if _matches_flow(exchange_name, flow_name):
-                                    # Apply parameter to this exchange (modifies in place)
-                                    _apply_parameter_handlers(activity,
-                                                             exchange,
-                                                             activities,
-                                                             parameter_name,
-                                                             param_value,
-                                                             param_default_value,
-                                                             bg_db)
+                                    _apply_parameter_handlers(
+                                        activity,
+                                        exchange,
+                                        activities,
+                                        parameter_name,
+                                        param_value,
+                                        param_default_value,
+                                        bg_db,
+                                    )
                                     modified_exchanges.add(exchange_key)
                                     exchange_modifications += 1
     
