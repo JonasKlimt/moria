@@ -27,16 +27,28 @@ def scale_exchange_amount(exchange: Dict, factor: float) -> tuple[float, float]:
     return original_amount, new_amount
 
 
+def _add_parameter_comment(exchange: Dict, amount: float, parameter_name: str) -> None:
+    """Attach a standardized parameter-change comment to a newly created exchange."""
+    sign = "+" if amount >= 0 else "-"
+    formatted_change = f"{amount:.6g}"
+    unit = exchange.get("unit")
+    exchange["comment"] = (
+        f"Applying the parameter \"{parameter_name}\" added this flow "
+        f"with {sign}{formatted_change} {unit}."
+    )
+
+
 def add_exchange_to_activity(
     database: List[Dict],
     activity: Dict,
     producer_activity_name: str,
     producer_reference_product: str,
     producer_location: str,
-    amount: float
+    amount: float,
+    parameter_name: str,
 ) -> None:
     """
-    Add an exchange to an activity by finding a producer activity by name, reference product, and location.
+    Add an exchange to an activity by finding a producer activity by name, reference product, and location from the additional imported inventories.
 
     Args:
         database (List[Dict]): The database to search for the producer activity.
@@ -45,6 +57,7 @@ def add_exchange_to_activity(
         producer_reference_product (str): The reference product of the producer activity.
         producer_location (str): The location of the producer activity.
         amount (float): The amount of the exchange.
+        parameter_name (str): Name of the parameter responsible for creating this exchange.
     Returns:
         None (modifies activity in place).
     Raises:
@@ -80,6 +93,8 @@ def add_exchange_to_activity(
         # "input": (producer.get("database"), producer.get("code"))
     }
 
+    _add_parameter_comment(exchange, amount, parameter_name)
+
     # Add exchange to activity
     activity.setdefault("exchanges", []).append(exchange)
 
@@ -88,12 +103,16 @@ def add_exchange_from_background(
     bg_db: str,
     activity: Dict,
     exchange: Dict,
+    *,
+    parameter_name: str,
     product_names: str | List[str] | None = None,
     producer_names: str | List[str] | None = None,
     amount: float = 0,
-    provider_cache: Dict | None = None
+    provider_cache: Dict | None = None,
 ) -> None:
-    """Add a technosphere exchange pointing to a market for the given product(s) or producer(s) in the background DB.
+    """
+    Add a technosphere exchange pointing to a market for the given product(s) or producer(s) in the background DB.
+
 
     Args:
         bg_db (str): The name of the background database.
@@ -103,6 +122,7 @@ def add_exchange_from_background(
         producer_names (str | List[str] | None): The name(s) of the producer(s) for the new exchange.
         amount (float): The amount for the new exchange.
         provider_cache (Dict | None): Optional cache to reuse provider lookups and avoid repeated DB scans.
+        parameter_name (str): Name of the parameter responsible for creating this exchange.
     Returns:
         Dict: The newly created exchange dictionary (also appended to the activity).
     Raises:
@@ -216,6 +236,8 @@ def add_exchange_from_background(
         "input": (provider.get("database"), provider.get("code")),
         "database": provider.get("database"),
     }
+
+    _add_parameter_comment(new_exchange, amount, parameter_name)
 
     activity.setdefault("exchanges", []).append(new_exchange)
 

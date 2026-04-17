@@ -32,3 +32,38 @@ def test_extract_parameter_excel_includes_default_value(test_excel_filepath):
     for _, params in result.items():
         for _, values in params.items():
             assert "default" in values
+
+
+def test_extract_parameter_excel_prints_only_selected_scenario(test_excel_filepath, capsys):
+    """When a specific scenario is provided, print only that scenario's extraction count."""
+    all_scenarios = extract_parameter_excel(test_excel_filepath)
+    selected_scenario = next(iter(all_scenarios.keys()))
+
+    capsys.readouterr()
+    extract_parameter_excel(test_excel_filepath, scenario_name=selected_scenario)
+    captured = capsys.readouterr()
+
+    scenario_lines = [
+        line
+        for line in captured.out.splitlines()
+        if line.startswith('For scenario "')
+    ]
+    assert len(scenario_lines) == 1
+    assert f'For scenario "{selected_scenario}"' in scenario_lines[0]
+
+
+def test_extract_parameter_excel_prints_all_scenarios_when_all(test_excel_filepath, capsys):
+    """When scenario_name is 'all', print extraction counts for all scenarios."""
+    all_scenarios = extract_parameter_excel(test_excel_filepath)
+    expected_count = len(all_scenarios)
+
+    capsys.readouterr()
+    extract_parameter_excel(test_excel_filepath, scenario_name="all")
+    captured = capsys.readouterr()
+
+    scenario_lines = [
+        line
+        for line in captured.out.splitlines()
+        if line.startswith('For scenario "')
+    ]
+    assert len(scenario_lines) == expected_count

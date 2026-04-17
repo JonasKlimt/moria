@@ -3,6 +3,8 @@
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
+import pandas as pd
+
 from .handlers import PARAMETER_HANDLERS
 from ..extract.extract_additional_lcis import extract_additional_lcis
 from ..utils.load_utils import load_yaml
@@ -105,22 +107,17 @@ def _parse_parameter_entry(parameter_entry: Any) -> Tuple[Any, Any]:
 
 def _append_parameter_change_comment(exchange: dict, parameter_name: str, original_amount: Any) -> None:
     """Append a human-readable change note to the exchange comment field."""
-    # TODO: potentially generate an exchange report with this
-    try:
-        original = float(original_amount)
-        updated = float(exchange.get("amount", original_amount))
-    except (TypeError, ValueError):
-        return
+    # TODO: potentially generate an exchange report (and superstrucutre?) with this and functions from db_modification_utils.py
+    original = float(original_amount)
+    updated = float(exchange.get("amount", original_amount))
 
     change = updated - original
 
-    sign = "+" if change > 0 else "-"
-    abs_change = abs(change)
-    formatted_change = f"{abs_change:.3e}" if abs_change < 0.001 else f"{abs_change:.6g}"
+    formatted_change = f"{change:.6g}"
     unit = exchange.get("unit", "")
     comment_line = (
         f"Applying the parameter \"{parameter_name}\" changed this flow "
-        f"by {sign}{formatted_change} {unit}."
+        f"by {formatted_change} {unit}."
     )
 
     existing_comment = exchange.get("comment", "")
@@ -173,6 +170,7 @@ def _apply_parameter_handlers(
         parameter_value,
         bg_db,
         parameter_default_value=parameter_default_value,
+        parameter_name=parameter_name,
     )
     _append_parameter_change_comment(exchange, parameter_name, original_amount)
 
@@ -190,7 +188,11 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, Any], b
     Returns:
         List[Dict]: Modified list of activity dictionaries.
     """
-    print("Applying parameters to activities...")
+    print(
+        "\n"
+        "Transforming activities by applying parameters...\n"
+        "-------------------------------------------------"
+    )
 
     mapping = load_yaml(MAPPING_FILE)
     stage_aliases = _load_stage_aliases()
@@ -202,7 +204,7 @@ def apply_parameters(activities: List[Dict], parameter_values: Dict[str, Any], b
     for parameter_name, parameter_data in mapping.get("parameters", {}).items():
         # Skip if parameter has no value or is 0
         param_value, param_default_value = _parse_parameter_entry(parameter_values.get(parameter_name))
-        if param_value is None or param_value == 0:
+        if param_value is None or pd.isna(param_value) or param_value == 0:
             continue
 
         parameter_applied += 1

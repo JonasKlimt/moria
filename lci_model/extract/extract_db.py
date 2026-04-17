@@ -25,9 +25,9 @@ def _check_db_format(db) -> str:
             - A list of dictionaries in wurst format
     Returns:
         str: One of the following format identifiers:
-            - "brightway"/"wurst"/"unknown"
+            - "brightway"/"wurst"
     Raises:
-        No exceptions are raised. Invalid formats return "unknown".
+        ValueError: If the input format is not recognized as brightway or wurst.
     """
     # 1) brightway: either a bw2 Database instance or a database name string that exists
     if isinstance(db, str):
@@ -42,7 +42,7 @@ def _check_db_format(db) -> str:
             # Check for typical wurst keys
             sample = db[:5] if len(db) >= 5 else db
             if not sample:
-                return "unknown"
+                raise ValueError("Input database format not recognized as brightway or wurst.")
             
             # Check if activities have required fields
             has_basic_fields = all("name" in act and "location" in act for act in sample)
@@ -63,7 +63,7 @@ def _check_db_format(db) -> str:
     except Exception:
         pass
 
-    return "unknown"
+    raise ValueError("Input database format not recognized as brightway or wurst.")
 
 
 def _check_stage_naming_convention(activities: List[Dict]) -> None:
@@ -90,12 +90,9 @@ def _check_stage_naming_convention(activities: List[Dict]) -> None:
 
     matched = total - len(unmatched_names)
 
-    print(f"Stage naming convention check: {matched}/{total} datasets matched.")
-    print(f"Datasets without a stage alias match: {len(unmatched_names)}")
-    if unmatched_names:
-        print("Unmatched dataset names:")
-        for dataset_name in unmatched_names:
-            print(f"- {dataset_name}")
+    print(f"Matched {matched}/{total} activities to mineral processing stages, except:.")
+    for dataset_name in unmatched_names:
+        print(f"- {dataset_name}")
 
 
 def extract_activity_db(db) -> 'List[Dict] | str':
@@ -111,11 +108,16 @@ def extract_activity_db(db) -> 'List[Dict] | str':
     Raises:
         ValueError: If the input database format is not recognized as brightway or wurst.
     """
-    print("Extracting activity database...")
 
+    print("Extracting database from brightway...")
+    print("-------------------------------------")
+
+    # Check if the inpu database is in brightway or wurst format
     format_type = _check_db_format(db)
     
+    # If brightway, extract activities using wurst's extract_brightway2_databases function
     if format_type == "brightway":
+        # To ruppress print output
         redirect = contextlib.redirect_stdout(io.StringIO())
         redirect_stderr = contextlib.redirect_stderr(io.StringIO())
 
@@ -126,10 +128,9 @@ def extract_activity_db(db) -> 'List[Dict] | str':
             else:
                 activities = extract_brightway2_databases(db)
 
+    # No need to transform if already in wurst format
     elif format_type == "wurst":
         activities = db
-    else:
-        raise ValueError("Input database format not recognized as brightway or wurst.")
 
     # Check if activity names contain stage aliases and print summary
     _check_stage_naming_convention(activities)
