@@ -18,15 +18,15 @@ The following arguments are passed to each handler function:
     The parameter_value is described in each function's docstring.
     Other arguments are standard for all handler functions.
 
-All references mentioned thoruhgout the script are listed in the documentation (see docs/source/references.rst).
 Parameters are grouped according to the classification in Klimt et al. (2026).
 """
 
 from pathlib import Path
 from functools import lru_cache
 import inspect
+from typing import Any, Callable
 
-from lci_model.utils.direct_emissions_utils import reduce_environmental_exchanges
+from ..utils.direct_emissions_utils import reduce_environmental_exchanges
 from ..utils.db_modification_utils import (
     add_exchange_to_activity,
     add_exchange_from_background,
@@ -39,7 +39,8 @@ from ..utils.ore_grade_utils import calculate_ore_grade_scaling
 
 
 # Function to retrieve model variables from the YAML configuration file
-@lru_cache(maxsize=None) # to reduce repeated file reads, we can cache the model variables loaded from the YAML file
+# Cache model variables to avoid repeated reads from YAML.
+@lru_cache(maxsize=None)
 def model_var(key: str) -> float | tuple[float, float]:
     """Return model baseline value for key as float or (a, b) tuple when baseline is a mapping."""
     model_variables_path = Path(__file__).resolve().parents[1] / "config" / "model_variables.yml"
@@ -58,22 +59,22 @@ def model_var(key: str) -> float | tuple[float, float]:
 # Dictionary to hold all parameter handlers, i.e., parameter names mapped to their functions
 PARAMETER_HANDLERS = {}
 
-# Decorator to register a parameter handler function. This adds the function to the PARAMETER_HANDLERS dictionary.
-def register_handler(parameter) -> 'function':
-    def decorator(func):
+# Decorator to register a parameter handler in PARAMETER_HANDLERS.
+def register_handler(parameter: str) -> Callable[[Callable[..., None]], Callable[..., None]]:
+    def decorator(func: Callable[..., None]) -> Callable[..., None]:
         accepts_default = "parameter_default_value" in inspect.signature(func).parameters
         accepts_parameter_name = "parameter_name" in inspect.signature(func).parameters
 
         def wrapper(
-            activity,
-            exchange,
-            activities,
-            parameter_value,
-            bg_db,
+            activity: dict[str, Any],
+            exchange: dict[str, Any],
+            activities: list[dict[str, Any]],
+            parameter_value: float,
+            bg_db: str,
             *,
-            parameter_default_value=None,
-            parameter_name,
-        ):
+            parameter_default_value: float | None = None,
+            parameter_name: str,
+        ) -> None:
             kwargs = {}
             if accepts_default:
                 kwargs["parameter_default_value"] = parameter_default_value
@@ -88,7 +89,12 @@ def register_handler(parameter) -> 'function':
 
 ############################################ Ore Grade ############################################
 
-def _apply_ore_grade(exchange, parameter_value, parameter_default_value, ORE_GRADE_ENERGY_RELATION):
+def _apply_ore_grade(
+    exchange: dict[str, Any],
+    parameter_value: float,
+    parameter_default_value: float | None,
+    ore_grade_energy_relation: str,
+) -> None:
     """
     Scales exchanges based on ore grade energy relationship (energy = a * (ore grade ^ b)).
     Exchange inputs are multiplied with the relative change in energy demand based on the absolute
@@ -102,7 +108,7 @@ def _apply_ore_grade(exchange, parameter_value, parameter_default_value, ORE_GRA
         return
 
     # Fetch ore grade to energy equation variables
-    a, b = model_var(ORE_GRADE_ENERGY_RELATION)
+    a, b = model_var(ore_grade_energy_relation)
 
     # Calculate exchange amount change based on ore grade change
     relative_change = calculate_ore_grade_scaling(a, b, parameter_value, parameter_default_value)
@@ -123,23 +129,39 @@ def _register_ore_grade_handlers() -> None:
 
     for parameter_name, relation_key in relation_keys.items():
         @register_handler(parameter_name)
-        def _handler(activity, exchange,activities, parameter_value, bg_db, parameter_default_value=None, _relation_key=relation_key) -> None:
+        def _handler(
+            activity: dict[str, Any],
+            exchange: dict[str, Any],
+            activities: list[dict[str, Any]],
+            parameter_value: float,
+            bg_db: str,
+            parameter_default_value: float | None = None,
+            _relation_key: str = relation_key,
+        ) -> None:
             _apply_ore_grade(exchange, parameter_value, parameter_default_value, _relation_key)
 
 
 _register_ore_grade_handlers()
 
 
-############################################ New Technology ############################################
+######################################## New Technology ########################################
 
 @register_handler("mine electrification")
-def apply_mine_electrification(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
+def apply_mine_electrification(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+    parameter_name: str,
+) -> None:
     """
     Reduces diesel consumption and adds equivalent in electricity.
 
     (...)
     Args:
-        parameter_value (float): Fraction of diesel to be replaced by electricity (e.g., 0.3 for 30% replacement)
+        parameter_value (float): Fraction of diesel to replace with electricity
+            (e.g., 0.3 for 30% replacement).
     """
     # Calculate new exchange value for diesel
     original_diesel_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
@@ -147,7 +169,8 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
     # Amount of diesel being replaced
     diesel_energy = original_diesel_amount * parameter_value
 
-    # If dataset in machine operation in hour is present, exchange it with its equivalent given as addtional LCI
+    # If a machine-operation dataset in hours is present, exchange it with
+    # its equivalent from the additional LCI.
     if exchange.get("unit") == "hour":
         add_exchange_to_activity(
             database=activities,
@@ -160,7 +183,7 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
         )
         return
 
-    # Convert diesel to liters if necesasary
+    # Convert diesel to liters if necessary.
     if exchange.get("unit") != "liter": 
         diesel_energy_liter = convert_energy( 
             source_carrier="diesel",
@@ -178,7 +201,9 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
     electricity_exchange = find_electricity_exchange(activity)
     if electricity_exchange:
         # Add to existing electricity exchange
-        electricity_exchange["amount"] = electricity_exchange.get("amount", 0) + electricity_additional
+        electricity_exchange["amount"] = (
+            electricity_exchange.get("amount", 0) + electricity_additional
+        )
     else:
         # Create a new high voltage electricity exchange
         add_exchange_from_background(
@@ -212,14 +237,25 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
 
 
 @register_handler("electrification of equipment")
-def apply_electrification_of_equipment(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
+def apply_electrification_of_equipment(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+    parameter_name: str,
+) -> None:
     """
-    Reduces diesel consumption for equipment in purification and refining stages and adds equivalent in electricity.
-    Mining truck diesel to electricity conversion factor is assumed to be similar for other equipment in the absence of specific data.
+    Reduces diesel consumption for equipment in purification/refining and
+    adds equivalent electricity demand.
+
+    Mining truck diesel-to-electricity conversion is used as proxy for other
+    equipment in the absence of specific data.
 
     (...)
     Args:
-        parameter_value (float): Fraction of diesel to be replaced by electricity (e.g., 0.3 for 30% replacement)
+        parameter_value (float): Fraction of diesel to replace with electricity
+            (e.g., 0.3 for 30% replacement).
     """
     # Calculate new exchange value for diesel
     original_diesel_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
@@ -227,7 +263,8 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
     # Amount of diesel being replaced
     diesel_energy = original_diesel_amount * parameter_value
 
-    # If dataset in machine operation in hour is present, exchange it with its equivalent given as addtional LCI
+    # If a machine-operation dataset in hours is present, exchange it with
+    # its equivalent from the additional LCI.
     if exchange.get("unit") == "hour":
         add_exchange_to_activity(
             database=activities,
@@ -240,7 +277,7 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
         )
         return
 
-    # Convert diesel to liters if necesasary
+    # Convert diesel to liters if necessary.
     if exchange.get("unit") != "liter": 
         diesel_energy_liter = convert_energy( 
             source_carrier="diesel",
@@ -258,7 +295,9 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
     electricity_exchange = find_electricity_exchange(activity)
     if electricity_exchange:
         # Add to existing electricity exchange
-        electricity_exchange["amount"] = electricity_exchange.get("amount", 0) + electricity_additional
+        electricity_exchange["amount"] = (
+            electricity_exchange.get("amount", 0) + electricity_additional
+        )
     else:
         # Create a new high voltage electricity exchange
         add_exchange_from_background(
@@ -292,22 +331,33 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
 
 
 @register_handler("low T heat electrification")
-def apply_low_t_heat_electrification(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
+def apply_low_t_heat_electrification(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+    parameter_name: str,
+) -> None:
     """
     Applies low T heat electrification parameter to an activity by replacing heat with electricity.
-    This applies to fuel boilers being subsituted by electric boilers (99% efficiency) and furnace start-up or auxiliar heat processes
-    powered by LPG/LFO substituted by electric resistance furnaces (99% efficiency) (Frauenhofer ISI, 2024).
+    This applies to fuel boilers being substituted by electric boilers (99%
+    efficiency) and furnace start-up or auxiliary heat processes powered by
+    LPG/LFO substituted by electric resistance furnaces (99% efficiency)
+    (Frauenhofer ISI, 2024).
 
     (...)
     Args:
-        parameter_value (float): Fraction of heat to be replaced by electricity (e.g., 0.3 for 30% replacement)
+        parameter_value (float): Fraction of heat to replace with electricity
+            (e.g., 0.3 for 30% replacement).
     """
     # Calculate new exchange value for heat
     original_heat_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
 
     source_product = infer_carrier_from_source_product(exchange.get("name", ""))
     
-    # If the exchange is not presented in energy units (i.e., heat), calculate the heat energy by applying the fuel boiler efficiency
+    # If the exchange is not in energy units, estimate heat by applying the
+    # fuel-boiler efficiency.
     heat_amount = original_heat_amount
     if "heat" not in exchange.get("name", "").lower():
         heat_amount = original_heat_amount * model_var("FUEL_HEAT_EFFICIENCY")
@@ -341,7 +391,8 @@ def apply_low_t_heat_electrification(activity, exchange, activities, parameter_v
             parameter_name=parameter_name,
         )
 
-    # Reduce biosphere exchanges (i.e., emissions) if heat source exchange is given in weight not energy units, and if the activity has biosphere exchanges to reduce
+    # Reduce biosphere exchanges if the heat source exchange is in mass units
+    # and biosphere flows exist in the activity.
     if exchange.get("unit") == "kilogram" and activity.get("exchanges", []):
         reduce_environmental_exchanges(
             activity=activity,
@@ -351,13 +402,22 @@ def apply_low_t_heat_electrification(activity, exchange, activities, parameter_v
         )
 
 @register_handler("high T heat generation via H2")
-def apply_high_t_heat_generation_via_h2(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
+def apply_high_t_heat_generation_via_h2(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+    parameter_name: str,
+) -> None:
     """
-    Applies high T heat generation via H2 parameter to an activity by replacing heat from fossil sources with heat from hydrogen.
+    Applies high T heat generation via H2 by replacing fossil heat with
+    hydrogen-based heat.
 
     (...)
     Args:
-        parameter_value (float): Fraction of heat to be replaced by hydrogen (e.g., 0.3 for 30% replacement)
+        parameter_value (float): Fraction of heat to replace with hydrogen
+            (e.g., 0.3 for 30% replacement).
     """
     # Calculate new exchange value for heat
     original_heat_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
@@ -375,11 +435,14 @@ def apply_high_t_heat_generation_via_h2(activity, exchange, activities, paramete
                 parameter_name=parameter_name,
             )
         except ValueError: 
-            # If no activity was found in the bg db, we add the exchange from additional imported inventories 
+            # If no activity is found in the background db, add the exchange
+            # from additional imported inventories.
             add_exchange_to_activity(
                 database=activities,
                 activity=activity,
-                producer_activity_name="heat production, from hydrogen-fired one gigawatt gas turbine",
+                producer_activity_name=(
+                    "heat production, from hydrogen-fired one gigawatt gas turbine"
+                ),
                 producer_reference_product="heat, district or industrial, hydrogen",
                 producer_location="GLO",
                 amount=original_heat_amount * parameter_value,
@@ -387,7 +450,8 @@ def apply_high_t_heat_generation_via_h2(activity, exchange, activities, paramete
             )
 
     # If the exchange unit is in weight
-    elif exchange.get("unit") == "kilogram" or exchange.get("unit") == "cubic meter": # TODO: maybe put smth like this into weight vs energy unit yaml?
+    # TODO: move unit-type rule to config.
+    elif exchange.get("unit") in {"kilogram", "cubic meter"}:
 
         source_product = infer_carrier_from_source_product(exchange.get("name", ""))
 
@@ -408,7 +472,7 @@ def apply_high_t_heat_generation_via_h2(activity, exchange, activities, paramete
             amount=hydrogen_equivalent,
             parameter_name=parameter_name,
         )
-        # Reduce envrionmental emissions from fossil fuel combustion
+        # Reduce environmental emissions from fossil fuel combustion.
         reduce_environmental_exchanges(
             activity=activity,
             fuel=source_product,
@@ -418,9 +482,17 @@ def apply_high_t_heat_generation_via_h2(activity, exchange, activities, paramete
 
 
 @register_handler("tailings bioleaching")
-def apply_tailings_bioleaching(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
+def apply_tailings_bioleaching(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+    parameter_name: str,
+) -> None:
     """
-    Applies bioleaching parameter to tailings management by substiuting current tailings management practices with bioleaching.
+    Applies bioleaching by substituting current tailings management practices
+    with bioleaching.
     This only applies to sulfidic tailings.
 
     (...)
@@ -446,9 +518,16 @@ def apply_tailings_bioleaching(activity, exchange, activities, parameter_value, 
 
 
 @register_handler("tailings backfilling")
-def apply_tailings_backfilling(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
+def apply_tailings_backfilling(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+    parameter_name: str,
+) -> None:
     """
-    Applies tailings backfilling parameter to an activity by changing the tailings management practice
+    Applies tailings backfilling by changing the tailings management practice
     from impoundment to backfilling. This only applies to sulfidic tailings.
 
     (...)
@@ -473,10 +552,16 @@ def apply_tailings_backfilling(activity, exchange, activities, parameter_value, 
     )
 
 
-############################################ Process Efficiency ############################################
+###################################### Process Efficiency ######################################
 
 @register_handler("energy efficiency")
-def apply_energy_efficiency(activity, exchange, activities, parameter_value, bg_db) -> None:
+def apply_energy_efficiency(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+) -> None:
     """
     (...)
     Args:
@@ -486,7 +571,13 @@ def apply_energy_efficiency(activity, exchange, activities, parameter_value, bg_
 
 
 @register_handler("material efficiency")
-def apply_material_efficiency(activity, exchange, activities, parameter_value, bg_db) -> None:
+def apply_material_efficiency(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+) -> None:
     """
     (...)
     Args:
@@ -496,27 +587,42 @@ def apply_material_efficiency(activity, exchange, activities, parameter_value, b
 
 
 @register_handler("recovery efficiency")
-def apply_recovery_efficiency(activity, exchange, activities, parameter_value, bg_db) -> None:
+def apply_recovery_efficiency(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+) -> None:
     """
     (...)
     Args:
-        parameter_value (float): Fractional increase in recovery efficiency (e.g., 0.2 for 20% increase), reduces input exchange amounts
+        parameter_value (float): Fractional increase in recovery efficiency
+            (e.g., 0.2 for 20% increase), reducing input exchanges.
     """
     scale_exchange_amount(exchange, 1 - parameter_value)
 
 
-############################################ Material Inputs ############################################
+######################################## Material Inputs ########################################
 
 @register_handler("biobased reductant")
-def apply_biobased_reductant(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
+def apply_biobased_reductant(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+    parameter_name: str,
+) -> None:
     """
     Substitutes a fraction of the reductant with an alternative reductant.
 
     (...)
     Args:
-        parameter_value (float): Fraction of reductant to substitute (e.g., 0.3 for 30% substitution).
+        parameter_value (float): Fraction of reductant to substitute
+            (e.g., 0.3 for 30% substitution).
     """
-    # only considers exchanges in weight, i.e., exchanges in energy units (heat production) is ignored as it is assumed to not be used as a reductant
+    # Only consider mass-based exchanges; heat-energy exchanges are ignored.
     if exchange.get("unit") != "kilogram":
         return
     
@@ -536,16 +642,27 @@ def apply_biobased_reductant(activity, exchange, activities, parameter_value, bg
 
 
 @register_handler("water circularity")
-def apply_water_circularity(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
+def apply_water_circularity(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+    parameter_name: str,
+) -> None:
     """
-    Applies water circularity parameter to an activity by reducing freshwater use and adding recovered water from slurry dewatering.
+    Applies water circularity by reducing freshwater use and adding recovered
+    water from slurry dewatering.
 
     Args:
         parameter_value (float): Fractional reduction in water use (e.g., 0.2 for 20% reduction)
     """
-    # If the parameter value is above this threshold, the user should be warned that this may lead to underestimated energy requirements due to exponentially increasing energy requirements for increaseing water recovery.
+    # Warn for high recirculation values that may underestimate energy requirements.
     if parameter_value > 0.4:
-        print(f"Warning: Water circularity parameter value of {parameter_value} is quite high. This may lead to underestimated energy requirements.")
+        print(
+            f"Warning: Water circularity parameter value of {parameter_value} "
+            "is quite high. This may lead to underestimated energy requirements."
+        )
 
     original_amount = exchange.get("amount", 0)
 
@@ -566,16 +683,24 @@ def apply_water_circularity(activity, exchange, activities, parameter_value, bg_
         )
 
 
-############################################ Energy Inputs ############################################
+######################################### Energy Inputs #########################################
 
 @register_handler("on-site renewable energy")
-def apply_on_site_renewable_energy(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
+def apply_on_site_renewable_energy(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+    parameter_name: str,
+) -> None:
     """
     Reduces grid electricity consumption by on-site renewable generation.
 
     (...)
     Args:
-        parameter_value (float): Fraction of grid electricity to be replaced by on-site renewables (e.g., 0.3 for 30% replacement)
+        parameter_value (float): Fraction of grid electricity replaced by
+            on-site renewables (e.g., 0.3 for 30% replacement).
 
     """
     original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
@@ -584,7 +709,10 @@ def apply_on_site_renewable_energy(activity, exchange, activities, parameter_val
     add_exchange_to_activity(
         database=activities,
         activity=activity,
-        producer_activity_name="electricity production, renewable energy system, on-site, with LFP battery storage",
+        producer_activity_name=(
+            "electricity production, renewable energy system, on-site, with "
+            "LFP battery storage"
+        ),
         producer_reference_product="electricity, high voltage",
         producer_location="GLO",
         amount=adjusted_amount,

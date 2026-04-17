@@ -48,7 +48,8 @@ def add_exchange_to_activity(
     parameter_name: str,
 ) -> None:
     """
-    Add an exchange to an activity by finding a producer activity by name, reference product, and location from the additional imported inventories.
+    Add an exchange to an activity by finding a producer activity
+    by name, reference product, and location from the additional imported inventories.
 
     Args:
         database (List[Dict]): The database to search for the producer activity.
@@ -111,22 +112,27 @@ def add_exchange_from_background(
     provider_cache: Dict | None = None,
 ) -> None:
     """
-    Add a technosphere exchange pointing to a market for the given product(s) or producer(s) in the background DB.
+    Add a technosphere exchange pointing to a market for the given product(s)
+    or producer(s) in the background DB.
 
 
     Args:
         bg_db (str): The name of the background database.
         activity (Dict): The activity to add the exchange to.
         exchange (Dict): The exchange to which the new exchange is related.
-        product_names (str | List[str] | None): The name(s) of the product(s) for the new exchange.
-        producer_names (str | List[str] | None): The name(s) of the producer(s) for the new exchange.
+        product_names (str | List[str] | None): The name(s) of the product(s)
+            for the new exchange.
+        producer_names (str | List[str] | None): The name(s) of the
+            producer(s) for the new exchange.
         amount (float): The amount for the new exchange.
-        provider_cache (Dict | None): Optional cache to reuse provider lookups and avoid repeated DB scans.
+        provider_cache (Dict | None): Optional cache to reuse provider
+            lookups and avoid repeated DB scans.
         parameter_name (str): Name of the parameter responsible for creating this exchange.
     Returns:
         Dict: The newly created exchange dictionary (also appended to the activity).
     Raises:
-        ValueError: If no provider is found or if neither product_names nor producer_names is provided.
+        ValueError: If no provider is found or if neither product_names
+            nor producer_names is provided.
     """
     
     if not product_names and not producer_names:
@@ -170,7 +176,10 @@ def add_exchange_from_background(
                 if provider:
                     break
                 for ds in datasets:
-                    if ds.get("reference product") == product_name and ds.get("location") == loc:
+                    if (
+                        ds.get("reference product") == product_name
+                        and ds.get("location") == loc
+                    ):
                         if "market" in ds.get("name", "").lower():
                             provider = ds
                             break
@@ -181,7 +190,10 @@ def add_exchange_from_background(
                     if provider:
                         break
                     for ds in datasets:
-                        if ds.get("reference product") == product_name and ds.get("location") == loc:
+                        if (
+                            ds.get("reference product") == product_name
+                            and ds.get("location") == loc
+                        ):
                             provider = ds
                             break
 

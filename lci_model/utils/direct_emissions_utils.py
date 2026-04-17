@@ -6,7 +6,9 @@ from .energy_conversion_utils import convert_energy
 
 
 # --- Direct emission factors (per unit of energy) ---
-# Default emission factors from IPCC (2006) for direct combustion emissions, expressed in kg of gas per MJ of fuel (net calorific basis), for the manufacturing industries and construction sector.
+# Default emission factors from IPCC (2006) for direct combustion emissions,
+# expressed in kg of gas per MJ of fuel (net calorific basis),
+# for the manufacturing industries and construction sector.
 FUEL_EMISSION_FACTORS: Dict[str, Dict[str, float | str]] = {
 	"diesel": {
 		"carbon dioxide, fossil": 0.0741,

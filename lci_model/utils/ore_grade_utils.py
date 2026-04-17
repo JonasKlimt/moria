@@ -1,18 +1,42 @@
 """Utility functions for calculating the changes in exchange amounts based on ore grade changes."""
 
-def calculate_ore_grade_scaling(a, b, parameter_value, parameter_default_value):
-    """Calculate the relative change in energy demand based on the ore grade change using the equation: energy = a * (ore grade ^ b).
-    The exchange amounts are then scaled by this relative change to reflect the change in energy demand due to ore grade changes."""
-    
-    parameter_default_value = parameter_default_value * 100  # Convert from fraction to percentage
-    parameter_value = parameter_value * 100  # Convert from fraction to percentage
+from math import isnan
 
-    if parameter_default_value not in (None, 0):
-            E_default = a * (parameter_default_value ** b)
-            E_scenario = a * (parameter_value ** b)
-            relative_change = E_scenario / E_default
-    else:
-        relative_change = 1.0  # Default to no change if default value is missing or zero
-        print("Default ore grade value is missing or zero, cannot calculate ore grade change.")
+def calculate_ore_grade_scaling(
+    a: float,
+    b: float,
+    parameter_value: float,
+    parameter_default_value: float | None,
+) -> float:
+    """
+    Calculate scaling of exchange amounts from ore-grade-driven energy demand.
 
-    return relative_change
+    The underlying relation is:
+    energy = a * (ore_grade ** b)
+
+    Args:
+        a (float): Coefficient in the ore-grade energy relation.
+        b (float): Exponent in the ore-grade energy relation.
+        parameter_value (float): Scenario ore grade as fraction (for example, 0.01 for 1%).
+        parameter_default_value (float | None): Default ore grade as fraction.
+            If None, 0, or NaN, a neutral scaling factor is returned.
+
+    Returns:
+        float: Relative change factor E_scenario / E_default. Returns 1.0 when
+            the default ore grade is missing, zero, or NaN.
+    """
+    if (
+        parameter_default_value is None
+        or parameter_default_value == 0
+        or isnan(float(parameter_default_value))
+    ):
+        print("Default ore grade value is missing, cannot calculate ore grade change.")
+        return 1.0
+
+    # Convert from fraction to percentage as expected by the ore-grade relation.
+    parameter_default_percent = parameter_default_value * 100
+    parameter_percent = parameter_value * 100
+
+    energy_default = a * (parameter_default_percent**b)
+    energy_scenario = a * (parameter_percent**b)
+    return energy_scenario / energy_default
