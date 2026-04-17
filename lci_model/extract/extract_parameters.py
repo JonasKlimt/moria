@@ -67,13 +67,19 @@ def _validate_parameter_bounds(scenario_name: str, scenario_values: Dict[str, An
         raise ValueError(error_message)
 
 
-def extract_parameter_excel(filepath, sheet_name="parameters") -> Dict[str, Dict[str, Dict[str, Any]]]:
+def extract_parameter_excel(
+    filepath,
+    sheet_name="parameters",
+    scenario_name: str = "all",
+) -> Dict[str, Dict[str, Dict[str, Any]]]:
     """
     Convert an Excel table into a Python dictionary of scenarios.
     
     Args:
         filepath (str): Path to the Excel file.
         sheet_name (str or int): Name or index of the sheet to read. Default is "parameters".
+        scenario_name (str): Scenario used by the pipeline. When not "all", per-scenario
+            extraction count is printed only for the matching scenario.
     Returns:
         dict: A dictionary where keys are scenario names and values are dictionaries
               mapping parameter names to dictionaries with two keys:
@@ -84,7 +90,11 @@ def extract_parameter_excel(filepath, sheet_name="parameters") -> Dict[str, Dict
         pd.errors.EmptyDataError: If the Excel file is empty.
         ValueError: If there is an issue reading the Excel file.
     """
-    print(f"Extracting parameters from Excel file: {filepath} (sheet: {sheet_name})")
+    print(
+        "\n"
+        "Extracting parameter assumptions...\n"
+        "-----------------------------------"
+    )
 
     try:
         # Read Excel
@@ -127,11 +137,10 @@ def extract_parameter_excel(filepath, sheet_name="parameters") -> Dict[str, Dict
                 1 for param_dict in scenarios[scenario].values()
                 if not pd.isna(param_dict["value"]) and param_dict["value"] != 0
             )
-            print(
-                f'For scenario "{scenario}", {non_zero_non_na_count} parameters have been extracted.'
-            )
-
-        print(f"Extracted parameters for {len(scenarios)} scenarios.")
+            if scenario_name == "all" or str(scenario) == str(scenario_name):
+                print(
+                    f'For scenario "{scenario}", {non_zero_non_na_count} parameters have been extracted.'
+                )
 
         return scenarios
     

@@ -62,18 +62,24 @@ PARAMETER_HANDLERS = {}
 def register_handler(parameter) -> 'function':
     def decorator(func):
         accepts_default = "parameter_default_value" in inspect.signature(func).parameters
+        accepts_parameter_name = "parameter_name" in inspect.signature(func).parameters
 
-        def wrapper(activity, exchange, activities, parameter_value, bg_db, parameter_default_value=None):
+        def wrapper(
+            activity,
+            exchange,
+            activities,
+            parameter_value,
+            bg_db,
+            *,
+            parameter_default_value=None,
+            parameter_name,
+        ):
+            kwargs = {}
             if accepts_default:
-                return func(
-                    activity,
-                    exchange,
-                    activities,
-                    parameter_value,
-                    bg_db,
-                    parameter_default_value=parameter_default_value,
-                )
-            return func(activity, exchange, activities, parameter_value, bg_db)
+                kwargs["parameter_default_value"] = parameter_default_value
+            if accepts_parameter_name:
+                kwargs["parameter_name"] = parameter_name
+            return func(activity, exchange, activities, parameter_value, bg_db, **kwargs)
 
         PARAMETER_HANDLERS[parameter] = wrapper
         return func
@@ -127,7 +133,7 @@ _register_ore_grade_handlers()
 ############################################ New Technology ############################################
 
 @register_handler("mine electrification")
-def apply_mine_electrification(activity, exchange, activities, parameter_value, bg_db) -> None:
+def apply_mine_electrification(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
     """
     Reduces diesel consumption and adds equivalent in electricity.
 
@@ -137,9 +143,23 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
     """
     # Calculate new exchange value for diesel
     original_diesel_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
-    
+
     # Amount of diesel being replaced
     diesel_energy = original_diesel_amount * parameter_value
+
+    # If dataset in machine operation in hour is present, exchange it with its equivalent given as addtional LCI
+    if exchange.get("unit") == "hour":
+        add_exchange_to_activity(
+            database=activities,
+            activity=activity,
+            producer_activity_name="usage, battery electric building machine, underground mining",
+            producer_reference_product="battery electric building machine, underground mining",
+            producer_location="GLO",
+            amount=diesel_energy,
+            parameter_name=parameter_name,
+        )
+        return
+
     # Convert diesel to liters if necesasary
     if exchange.get("unit") != "liter": 
         diesel_energy_liter = convert_energy( 
@@ -167,6 +187,7 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
             exchange=exchange,
             product_names="electricity, high voltage",
             amount=electricity_additional,
+            parameter_name=parameter_name,
         )
 
     # Add battery electric building machine dataset as proxy from additional_inventories.xlsx
@@ -178,6 +199,7 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
             producer_reference_product="battery electric building machine",
             producer_location="GLO",
             amount=electricity_additional,
+            parameter_name=parameter_name,
         )
     else:
         # Reduce biosphere exchanges (i.e., emissions) from diesel combustion
@@ -190,7 +212,7 @@ def apply_mine_electrification(activity, exchange, activities, parameter_value, 
 
 
 @register_handler("electrification of equipment")
-def apply_electrification_of_equipment(activity, exchange, activities, parameter_value, bg_db) -> None:
+def apply_electrification_of_equipment(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
     """
     Reduces diesel consumption for equipment in purification and refining stages and adds equivalent in electricity.
     Mining truck diesel to electricity conversion factor is assumed to be similar for other equipment in the absence of specific data.
@@ -204,6 +226,20 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
     
     # Amount of diesel being replaced
     diesel_energy = original_diesel_amount * parameter_value
+
+    # If dataset in machine operation in hour is present, exchange it with its equivalent given as addtional LCI
+    if exchange.get("unit") == "hour":
+        add_exchange_to_activity(
+            database=activities,
+            activity=activity,
+            producer_activity_name="usage, battery electric building machine, underground mining",
+            producer_reference_product="battery electric building machine, underground mining",
+            producer_location="GLO",
+            amount=diesel_energy,
+            parameter_name=parameter_name,
+        )
+        return
+
     # Convert diesel to liters if necesasary
     if exchange.get("unit") != "liter": 
         diesel_energy_liter = convert_energy( 
@@ -231,6 +267,7 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
             exchange=exchange,
             product_names="electricity, high voltage",
             amount=electricity_additional,
+            parameter_name=parameter_name,
         )
 
     # Add battery electric building machine dataset as proxy from additional_inventories.xlsx
@@ -242,6 +279,7 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
             producer_reference_product="battery electric building machine",
             producer_location="GLO",
             amount=electricity_additional,
+            parameter_name=parameter_name,
         )
     else:
         # Reduce biosphere exchanges (i.e., emissions) from diesel combustion
@@ -254,7 +292,7 @@ def apply_electrification_of_equipment(activity, exchange, activities, parameter
 
 
 @register_handler("low T heat electrification")
-def apply_low_t_heat_electrification(activity, exchange, activities, parameter_value, bg_db) -> None:
+def apply_low_t_heat_electrification(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
     """
     Applies low T heat electrification parameter to an activity by replacing heat with electricity.
     This applies to fuel boilers being subsituted by electric boilers (99% efficiency) and furnace start-up or auxiliar heat processes
@@ -300,6 +338,7 @@ def apply_low_t_heat_electrification(activity, exchange, activities, parameter_v
             exchange=exchange,
             product_names="electricity, high voltage",
             amount=electric_energy,
+            parameter_name=parameter_name,
         )
 
     # Reduce biosphere exchanges (i.e., emissions) if heat source exchange is given in weight not energy units, and if the activity has biosphere exchanges to reduce
@@ -312,7 +351,7 @@ def apply_low_t_heat_electrification(activity, exchange, activities, parameter_v
         )
 
 @register_handler("high T heat generation via H2")
-def apply_high_t_heat_generation_via_h2(activity, exchange, activities, parameter_value, bg_db) -> None:
+def apply_high_t_heat_generation_via_h2(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
     """
     Applies high T heat generation via H2 parameter to an activity by replacing heat from fossil sources with heat from hydrogen.
 
@@ -333,6 +372,7 @@ def apply_high_t_heat_generation_via_h2(activity, exchange, activities, paramete
                 exchange=exchange,
                 producer_names="heat production, from hydrogen",
                 amount=original_heat_amount * parameter_value,
+                parameter_name=parameter_name,
             )
         except ValueError: 
             # If no activity was found in the bg db, we add the exchange from additional imported inventories 
@@ -343,10 +383,11 @@ def apply_high_t_heat_generation_via_h2(activity, exchange, activities, paramete
                 producer_reference_product="heat, district or industrial, hydrogen",
                 producer_location="GLO",
                 amount=original_heat_amount * parameter_value,
+                parameter_name=parameter_name,
             )
 
     # If the exchange unit is in weight
-    elif exchange.get("unit") == "kilogram":
+    elif exchange.get("unit") == "kilogram" or exchange.get("unit") == "cubic meter": # TODO: maybe put smth like this into weight vs energy unit yaml?
 
         source_product = infer_carrier_from_source_product(exchange.get("name", ""))
 
@@ -365,6 +406,7 @@ def apply_high_t_heat_generation_via_h2(activity, exchange, activities, paramete
             exchange=exchange,
             producer_names="hydrogen, gaseous, low pressure",
             amount=hydrogen_equivalent,
+            parameter_name=parameter_name,
         )
         # Reduce envrionmental emissions from fossil fuel combustion
         reduce_environmental_exchanges(
@@ -376,7 +418,7 @@ def apply_high_t_heat_generation_via_h2(activity, exchange, activities, paramete
 
 
 @register_handler("tailings bioleaching")
-def apply_tailings_bioleaching(activity, exchange, activities, parameter_value, bg_db) -> None:
+def apply_tailings_bioleaching(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
     """
     Applies bioleaching parameter to tailings management by substiuting current tailings management practices with bioleaching.
     This only applies to sulfidic tailings.
@@ -398,12 +440,13 @@ def apply_tailings_bioleaching(activity, exchange, activities, parameter_value, 
         producer_activity_name="treatment of sulfidic tailings, generic, bioleaching",
         producer_reference_product="sulfidic tailings, generic",
         producer_location="GLO",
-        amount=bioleached_tailings
+        amount=bioleached_tailings,
+        parameter_name=parameter_name,
     )
 
 
 @register_handler("tailings backfilling")
-def apply_tailings_backfilling(activity, exchange, activities, parameter_value, bg_db) -> None:
+def apply_tailings_backfilling(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
     """
     Applies tailings backfilling parameter to an activity by changing the tailings management practice
     from impoundment to backfilling. This only applies to sulfidic tailings.
@@ -425,7 +468,8 @@ def apply_tailings_backfilling(activity, exchange, activities, parameter_value, 
         producer_activity_name="treatment of sulfidic tailings, generic, backfilling",
         producer_reference_product="sulfidic tailings, generic",
         producer_location="GLO",
-        amount=backfilled_tailings
+        amount=backfilled_tailings,
+        parameter_name=parameter_name,
     )
 
 
@@ -464,7 +508,7 @@ def apply_recovery_efficiency(activity, exchange, activities, parameter_value, b
 ############################################ Material Inputs ############################################
 
 @register_handler("biobased reductant")
-def apply_biobased_reductant(activity, exchange, activities, parameter_value, bg_db) -> None:
+def apply_biobased_reductant(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
     """
     Substitutes a fraction of the reductant with an alternative reductant.
 
@@ -486,12 +530,13 @@ def apply_biobased_reductant(activity, exchange, activities, parameter_value, bg
         producer_activity_name="pelletized biocarbon production",
         producer_reference_product="pelletized biocarbon",
         producer_location="GLO",
-        amount=alternative_amount
+        amount=alternative_amount,
+        parameter_name=parameter_name,
     )
 
 
 @register_handler("water circularity")
-def apply_water_circularity(activity, exchange, activities, parameter_value, bg_db) -> None:
+def apply_water_circularity(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
     """
     Applies water circularity parameter to an activity by reducing freshwater use and adding recovered water from slurry dewatering.
 
@@ -516,14 +561,15 @@ def apply_water_circularity(activity, exchange, activities, parameter_value, bg_
             producer_activity_name="flotation and mechanical dewatering of slurry",
             producer_reference_product="water, recovered from slurry",
             producer_location="GLO",
-            amount=recirculated_amount
+            amount=recirculated_amount,
+            parameter_name=parameter_name,
         )
 
 
 ############################################ Energy Inputs ############################################
 
 @register_handler("on-site renewable energy")
-def apply_on_site_renewable_energy(activity, exchange, activities, parameter_value, bg_db) -> None:
+def apply_on_site_renewable_energy(activity, exchange, activities, parameter_value, bg_db, parameter_name: str) -> None:
     """
     Reduces grid electricity consumption by on-site renewable generation.
 
@@ -541,5 +587,6 @@ def apply_on_site_renewable_energy(activity, exchange, activities, parameter_val
         producer_activity_name="electricity production, renewable energy system, on-site, with LFP battery storage",
         producer_reference_product="electricity, high voltage",
         producer_location="GLO",
-        amount=adjusted_amount
+        amount=adjusted_amount,
+        parameter_name=parameter_name,
     )

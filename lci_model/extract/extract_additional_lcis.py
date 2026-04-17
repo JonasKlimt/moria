@@ -5,6 +5,8 @@ import io
 from pathlib import Path
 from typing import Dict, List
 
+import pandas as pd
+
 import bw2io as bi
 
 
@@ -40,7 +42,8 @@ def _should_import_sheet(sheet_name: str, parameters_dict: Dict) -> bool:
     if sheet_name not in parameters_dict:
         return True
     param_value = parameters_dict[sheet_name].get("value")
-    return param_value is not None and param_value != 0
+    return not pd.isna(param_value) and param_value != 0
+
 
 
 def _filter_activities_by_parameters(
@@ -76,13 +79,16 @@ def extract_additional_lcis(
     Returns:
         List[Dict]: List of additional LCI activities in wurst format.
     """
+    # Used to suppress print output
     redirect = contextlib.redirect_stdout(io.StringIO())
     redirect_stderr = contextlib.redirect_stderr(io.StringIO())
 
-    with redirect, redirect_stderr:
+    # Extract additional activities from Excel file using bw2io's ExcelImporter
+    with redirect, redirect_stderr: # suppress print output from bw2io
         importer = bi.ExcelImporter(excel_path)
         importer.apply_strategies()
         importer.match_database(bg_db)
+    # Extract the activities as a list of dictionaries
     additional_activities = importer.data
 
     # Only keep activities from parameter sheets that are active (value not None and not 0).

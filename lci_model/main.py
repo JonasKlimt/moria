@@ -35,7 +35,7 @@ def update_metals(fg_db: str, bg_db: str, excel_filepath: str, scenario_name: st
 	activities, original_format = extract_activity_db(fg_db)
 
 	# Extract parameters from Excel file
-	parameters = extract_parameter_excel(excel_filepath)
+	parameters = extract_parameter_excel(excel_filepath, scenario_name=scenario_name)
 
 	# If a specific scenario is provided, apply only that one
 	if scenario_name != "all":

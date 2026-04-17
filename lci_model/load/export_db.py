@@ -1,5 +1,8 @@
 """Export modified activity data back to its original format."""
 
+import contextlib
+import io
+
 from typing import Dict, List
 
 import bw2data as bd
@@ -26,6 +29,16 @@ def export(activities: List[Dict], bg_db: str, original_format: str, db_name: st
     Raises:
         ValueError: If original_format is "brightway" but db_name is not provided.
     """
+    print(
+        "\n"
+        "Exporting modified activities back to brightway...\n"
+        "--------------------------------------------------"
+    )
+
+    # Used to suppress print output
+    redirect = contextlib.redirect_stdout(io.StringIO())
+    redirect_stderr = contextlib.redirect_stderr(io.StringIO())
+
     if original_format == "brightway":
         if db_name is None:
             raise ValueError(
@@ -37,12 +50,14 @@ def export(activities: List[Dict], bg_db: str, original_format: str, db_name: st
             print(f"Database '{db_name}' already exists. Overwriting...")
             del bd.databases[db_name]
         else:
-            print(f"Creating new database '{db_name}'.")
+            print(f"Creating new database '{db_name}'...")
 
         # Write the modified activities back to the brightway database
-        write_brightway2_database(activities, db_name)
+        with redirect, redirect_stderr: # suppress print output from wurst
+            write_brightway2_database(activities, db_name)
 
-        print(f"Created database '{db_name}' with modified activities.")
+
+        print(f"Created database '{db_name}'")
         
         return None
 
