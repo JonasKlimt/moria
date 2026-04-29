@@ -4,11 +4,11 @@ import io
 import contextlib
 from typing import Dict, List
 
-from lci_model import extract_activity_db, extract_parameter_excel, apply_parameters, export
+from lci_model.extract.extract_db import extract_activity_db
+from lci_model.extract.extract_parameters import extract_parameter_excel
 from lci_model.extract.extract_additional_lcis import extract_additional_lcis
-
-# specifies that only update_metals is accessible when importing the package
-__all__ = ["update_metals"]
+from lci_model.transform.parametrization import apply_parameters
+from lci_model.load.export_db import export
 
 
 def update_metals(fg_db: str, bg_db: str, excel_filepath: str, scenario_name: str = "all") -> 'List[Dict] | Dict[str, List[Dict]]':
