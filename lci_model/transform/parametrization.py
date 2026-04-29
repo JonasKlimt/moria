@@ -163,20 +163,50 @@ def _extract_flow_targets(flow_spec: dict[str, Any]) -> list[tuple[str | None, s
     return targets
 
 
-def _parse_parameter_entry(parameter_entry: Any) -> tuple[Any, Any | None]:
+def _parse_parameter_entry(parameter_entry: Any) -> tuple[Any, Any | None, Any | None]:
     """
-    Parse a parameter entry into scenario and default values.
+    Parse a parameter entry into scenario value, default value, and location.
 
     Args:
         parameter_entry (Any): Either a scalar value or a dict containing
-            "value" and optional "default".
+            "value", optional "default", and optional "location".
 
     Returns:
-        tuple[Any, Any | None]: Scenario value and default value.
+        tuple[Any, Any | None, Any | None]: Scenario value, default value, and location.
+            Location is None when not provided, or NaN when the Excel cell was empty.
     """
     if isinstance(parameter_entry, dict):
-        return parameter_entry.get("value"), parameter_entry.get("default")
-    return parameter_entry, None
+        return (
+            parameter_entry.get("value"),
+            parameter_entry.get("default"),
+            parameter_entry.get("location"),
+        )
+    return parameter_entry, None, None
+
+
+def _matches_location(activity_location: Any, parameter_location: Any) -> bool:
+    """
+    Check whether an activity location matches a parameter location filter.
+
+    Args:
+        activity_location (Any): Location string of the candidate activity.
+        parameter_location (Any): Location filter from the extracted parameter.
+            NaN, None, empty string, or the string "global" (case-insensitive)
+            all mean the parameter applies to every location.
+
+    Returns:
+        bool: True when the parameter should be applied to the activity.
+    """
+    if parameter_location is None:
+        return True
+    try:
+        if pd.isna(parameter_location):
+            return True
+    except (TypeError, ValueError):
+        pass
+    if not parameter_location or str(parameter_location).strip().lower() == "global":
+        return True
+    return activity_location == parameter_location
 
 
 def _append_parameter_change_comment(
@@ -291,7 +321,7 @@ def apply_parameters(
     # Iterate through each parameter entry from the mapping configuration.
     for parameter_name, parameter_data in mapping.get("parameters", {}).items():
         # Skip parameters that are not active for this scenario.
-        param_value, param_default_value = _parse_parameter_entry(
+        param_value, param_default_value, param_location = _parse_parameter_entry(
             parameter_values.get(parameter_name)
         )
         if param_value is None or pd.isna(param_value) or param_value == 0:
@@ -347,6 +377,8 @@ def apply_parameters(
                             if not _matches_material(activity_name, material_name, material_aliases):
                                 continue
                             if not _matches_stage(activity_name, stage_name, stage_aliases):
+                                continue
+                            if not _matches_location(activity.get("location"), param_location):
                                 continue
 
                             exchanges_snapshot = activity_exchanges_snapshot[activity_idx]
