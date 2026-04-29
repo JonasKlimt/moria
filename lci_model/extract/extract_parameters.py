@@ -7,7 +7,7 @@ from typing import Any
 import pandas as pd
 
 
-IGNORED_PARAMETER_COLUMNS = {"default", "description"}
+IGNORED_PARAMETER_COLUMNS = {"default", "description", "location"}
 
 
 def _validate_parameter_types(
@@ -134,6 +134,14 @@ def extract_parameter_excel(
         dict(zip(parameter_names, df[default_col])) if default_col is not None else {}
     )
 
+    location_col = next(
+        (col for col in df.columns[1:] if str(col).strip().lower() == "location"),
+        None,
+    )
+    location_values = (
+        dict(zip(parameter_names, df[location_col])) if location_col is not None else {}
+    )
+
     scenarios: dict[str, dict[str, dict[str, Any]]] = {}
     for scenario in df.columns[1:]:
         if str(scenario).strip().lower() in IGNORED_PARAMETER_COLUMNS:
@@ -150,6 +158,7 @@ def extract_parameter_excel(
             parameter_name: {
                 "value": scenario_values.get(parameter_name),
                 "default": default_values.get(parameter_name),
+                "location": location_values.get(parameter_name),
             }
             for parameter_name in parameter_names
         }
