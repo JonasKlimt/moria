@@ -62,5 +62,5 @@ def export(activities: List[Dict], bg_db: str, original_format: str, db_name: st
         return None
 
     elif original_format == "wurst":
-        # Return the activities in wurst format (to be done)
+        print("Returning modified activities in wurst format.")
         return activities
