@@ -33,6 +33,53 @@ def _match_to_wurst_format(additional_activities: list[dict[str, Any]]) -> None:
                 del exchange["reference product"]
 
 
+def _match_exchanges_to_wurst_db(
+    additional_activities: list[dict[str, Any]],
+    bg_db: list[dict[str, Any]],
+) -> None:
+    """
+    Match exchanges in additional activities to producers in a wurst background database.
+
+    For each technosphere exchange, find a matching producer activity by reference product
+    and location. Update the exchange with the producer's database and code for wurst linking.
+
+    Args:
+        additional_activities (list[dict[str, Any]]): Imported activities to link.
+        bg_db (list[dict[str, Any]]): Background database in wurst format.
+
+    Returns:
+        None: Modifies activities in place.
+    """
+    # Build a direct lookup to avoid repeatedly scanning bg_db for each exchange.
+    # Keep first hit per key to preserve deterministic behavior.
+    provider_by_key: dict[tuple[str | None, str | None, str | None], dict[str, Any]] = {}
+    for dataset in bg_db:
+        key = (
+            dataset.get("name"),
+            dataset.get("reference product"),
+            dataset.get("location"),
+        )
+        provider_by_key.setdefault(key, dataset)
+
+    for activity in additional_activities:
+        for exchange in activity.get("exchanges", []):
+            if exchange.get("type") != "technosphere":
+                continue
+
+            producer = provider_by_key.get(
+                (
+                    exchange.get("name"),
+                    exchange.get("product"),
+                    exchange.get("location"),
+                )
+            )
+
+            # Update exchange with matching producer's database and code
+            if producer is not None:
+                exchange["input"] = (producer.get("database"), producer.get("code"))
+                exchange["database"] = producer.get("database")
+
+
 def _should_import_sheet(
     sheet_name: str,
     parameters_dict: dict[str, dict[str, Any]],
@@ -83,7 +130,7 @@ def _filter_activities_by_parameters(
 
 def extract_additional_lcis(
     excel_path: Path = ADDITIONAL_LCI_PATH,
-    bg_db: str | None = None,
+    bg_db: str | list[dict[str, Any]] | None = None,
     parameters_dict: dict[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """
@@ -93,8 +140,10 @@ def extract_additional_lcis(
     Args:
         excel_path (Path): Path to the Excel file containing additional LCI activities.
             Defaults to 'data/additional_inventories.xlsx' relative to this script.
-        bg_db (str | None): The brightway background database name used to match the
-            additional activities.
+        bg_db (str | list[dict[str, Any]] | None): The background database used to match
+            the additional activities. When a string, it is treated as a Brightway database
+            name and passed to bw2io for linking. When a list of activity dicts (wurst format),
+            bw2io string-based matching is skipped since linking is handled by wurst.
         parameters_dict (dict[str, dict[str, Any]] | None): Mapping of parameter names
             to their value dicts
             (as returned by extract_parameter_excel for a single scenario).  When provided,
@@ -112,7 +161,9 @@ def extract_additional_lcis(
     with redirect, redirect_stderr:
         importer = bi.ExcelImporter(excel_path)
         importer.apply_strategies()
-        importer.match_database(bg_db)
+        # If bg_db is a brightway database name, match imported activities to it using bw2io's linking.
+        if isinstance(bg_db, str):
+            importer.match_database(bg_db) # TODO: if the wurst linking logic is robust we do not need this here
 
     additional_activities = importer.data
 
@@ -121,6 +172,11 @@ def extract_additional_lcis(
             additional_activities, parameters_dict
         )
 
+    # change keys to match wurst format (i.e., "reference product" to "product")
     _match_to_wurst_format(additional_activities)
+
+    # If bg_db is a wurst list, match exchanges to producers in it
+    if isinstance(bg_db, list):
+        _match_exchanges_to_wurst_db(additional_activities, bg_db)
 
     return additional_activities
