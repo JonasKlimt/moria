@@ -3,26 +3,61 @@
 stage_aliases:
   mining:
     - "mining"
+    - "mine operation"
+    - "extraction"
     - "[M]"
     - "[M+"
   concentration:
     - "concentration"
+    - "beneficiation"
+    - "concentrate production"
     - "[C]"
     - "[C+"
     - "+C]"
     - "+C+"
   purification:
     - "purification"
+    - "smelting"
     - "[P]"
     - "[P+"
     - "+P]"
     - "+P+"
   refining:
     - "refining"
+    - "refinery"
+    - "production from concentrate"
     - "[R]"
     - "+R]"
 
+# TODO: if run on ecoinvent, the following are not yet considered:
+# - cobalt production
+# - processing of nickel-rich materials
+# - treatment of copper cake
+# - copper concentrate, sulfide ore
+# - aluminium production, primary, ingot
+# - aluminium production, primary, liquid, Södeberg/prebake
+# - aluminium oxide production
+# - aluminium hydroxide production
+# - manganese(III) oxide production
+# - manganese dioxide production
+# - manganese production
+# - magnesium production, pidgeon process
+# - magnesium production, electrolysis
+# - magnesium oxide production
+# - spodumene production
+# - lithium brine inspissation
+# - lithium carbonate production, from concentrated brin
+# - lithium carbonate production, from spodumene
+
 material_aliases:
+  aluminium:
+    - "Aluminium"
+    - " Al "
+    - " (Al) "
+    - " Alumina "
+    - " Aluminium oxide "
+    - " Aluminium hydroxide "
+
   copper:
     - "Copper"
     - " Cu "
@@ -90,7 +125,6 @@ material_aliases:
     - " Au "
     - " (Au)"
 
-
   manganese:
     - "Manganese"
     - " Mn "
@@ -99,3 +133,7 @@ material_aliases:
     - " (FeMn) "
     - " SiMn "
     - " (SiMn) "
+
+  PGM:
+    - "Platinum group metals"
+    - "PGM"

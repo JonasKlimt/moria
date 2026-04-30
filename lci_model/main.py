@@ -1,7 +1,5 @@
 """This script stores the entry point function to be used when importing the package."""
 
-import io
-import contextlib
 from typing import Dict, List
 
 from lci_model.extract.extract_db import extract_activity_db
@@ -31,6 +29,10 @@ def update_metals(fg_db: str, bg_db: str, excel_filepath: str, scenario_name: st
 			- Each parametrized database which was given in brightway format is also exported back to
 			  brightway (see export function).
 	"""
+# TODO: if wurst bg_db not given then fg_db also bg_db
+# - fb and bg db can be string or dict (wurst)
+# - 
+
 	# Convert input database to wurst format if necessary and remember original format
 	activities, original_format = extract_activity_db(fg_db)
 

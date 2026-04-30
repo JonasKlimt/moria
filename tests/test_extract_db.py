@@ -1,6 +1,6 @@
 import bw2data as bd
 
-from lci_model import extract_activity_db
+from lci_model.extract.extract_db import extract_activity_db
 
 
 def _extract_niobium():
