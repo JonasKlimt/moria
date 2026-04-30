@@ -1,68 +1,226 @@
-"""This script stores the entry point function to be used when importing the package."""
+"""Package entry point for the parametrization pipeline."""
 
-from typing import Dict, List
+import copy
+import os
+import time
+from typing import Any
 
 from lci_model.extract.extract_db import extract_activity_db
 from lci_model.extract.extract_parameters import extract_parameter_excel
 from lci_model.extract.extract_additional_lcis import extract_additional_lcis
-from lci_model.transform.parametrization import apply_parameters
+from lci_model.transform.parametrization import _load_stage_aliases, _matches_stage, apply_parameters
 from lci_model.load.export_db import export
 
 
-def update_metals(fg_db: str, bg_db: str, excel_filepath: str, scenario_name: str = "all") -> 'List[Dict] | Dict[str, List[Dict]]':
+def _profile_enabled() -> bool:
+	"""Return True when pipeline profiling output is enabled."""
+	return os.getenv("LCI_MODEL_PROFILE", "0") == "1"
+
+
+def _print_profile_timing(label: str, seconds: float) -> None:
+	"""Print one pipeline timing line in a consistent format."""
+	print(f"Pipeline timing: {label}: {seconds:.3f}s")
+
+
+def _is_wurst_list(db: Any) -> bool:
+	"""Return True when db looks like a wurst database list."""
+	return isinstance(db, list) and all(isinstance(activity, dict) for activity in db)
+
+
+def _resolve_mode(
+	fg_db: str | list[dict[str, Any]],
+	excel_filepath: str | None,
+	iam_data: dict[str, Any] | None,
+	bg_db: str | None,
+) -> str:
+	"""Resolve a valid invocation mode for update_metals."""
+	has_excel = excel_filepath is not None
+	has_iam = iam_data is not None
+
+	if isinstance(fg_db, str) and has_excel and bg_db is not None and not has_iam:
+		return "mode_1_brightway_excel"
+
+	if _is_wurst_list(fg_db) and has_excel and not has_iam:
+		return "mode_2_wurst_excel"
+
+	if _is_wurst_list(fg_db) and has_iam and not has_excel:
+		return "mode_3_wurst_iam"
+
+	raise ValueError(
+		"Invalid argument combination. Supported combinations are: "
+		"(1) fg_db as brightway database name + excel_filepath + bg_db, "
+		"(2) fg_db as wurst list + excel_filepath, "
+		"(3) fg_db as wurst list + iam_data."
+	)
+
+
+def _prefilter_parametrizable_activities(
+	activities: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+	"""Keep only activities that can match stage selectors to reduce loop cost."""
+	stage_aliases = _load_stage_aliases()
+	return [
+		activity
+		for activity in activities
+		if _matches_stage(str(activity.get("name", "")), "all", stage_aliases)
+	]
+
+
+def update_metals(
+	fg_db: str | list[dict[str, Any]],
+	excel_filepath: str | None = None,
+	scenario_name: str | None = "all",
+	iam_data: dict[str, Any] | None = None,
+	bg_db: str | None = None,
+) -> list[dict[str, Any]] | dict[str, list[dict[str, Any]]]:
 	"""
-	Complete parametrization pipeline: load, transform (parametrize and apply parameters), export.
+	Run the parametrization pipeline for the supported invocation modes.
 
 	Args:
-		fg_db (str):
-			- A list of dictionaries in wurst format.
-			- A brightway2 (bw2) Database name string.
-		bg_db (str): A brightway2 (bw2) Database name string.
-		excel_filepath (str): Path to the Excel file with parameter values.
-		scenario_name (str, optional): Name of the scenario to apply from the Excel file.
-			If "all" (default), applies all scenarios found in the Excel file.
-			Each scenario will be exported as a separate database.
-	Returns:
-		List[Dict] or Dict[str, List[Dict]]:
-			- If a specific scenario is provided, returns the parametrized activities for that scenario.
-			- If "all", returns a dictionary mapping scenario names to their parametrized activities.
-			- Each parametrized database which was given in brightway format is also exported back to
-			  brightway (see export function).
-	"""
-# TODO: if wurst bg_db not given then fg_db also bg_db
-# - fb and bg db can be string or dict (wurst)
-# - 
+		fg_db (str | list[dict[str, Any]]):
+			- Brightway database name string, or
+			- Wurst list of activity dictionaries.
+		excel_filepath (str | None): Path to the Excel parameter file. Required for
+			Excel-based runs (Modes 1 and 2).
+		scenario_name (str | None): Scenario name from the parameter file. When "all"
+			(default), all scenarios are applied.
+		iam_data (dict[str, Any] | None): Placeholder input for future IAM integration.
+			Currently accepted only in Mode 3 and not used.
+		bg_db (str | None): Background brightway database name. Required for Mode 1.
+			Not needed for Mode 2: the fg_db list itself is used as the background.
 
-	# Convert input database to wurst format if necessary and remember original format
+	Returns:
+		list[dict[str, Any]] | dict[str, list[dict[str, Any]]]:
+			- Single scenario: list of parametrized activities.
+			- "all" scenarios: mapping from scenario to parametrized activities.
+
+	Raises:
+		ValueError: If arguments do not match one of the supported modes.
+	"""
+	mode = _resolve_mode(fg_db, excel_filepath, iam_data, bg_db)
+	profile = _profile_enabled()
+	pipeline_started = time.perf_counter() if profile else 0.0
+
 	activities, original_format = extract_activity_db(fg_db)
 
-	# Extract parameters from Excel file
-	parameters = extract_parameter_excel(excel_filepath, scenario_name=scenario_name)
+	if mode == "mode_3_wurst_iam":
+		# Placeholder branch for future iam_data logic. Return a copy to avoid side effects.
+		return copy.deepcopy(activities)
 
-	# If a specific scenario is provided, apply only that one
-	if scenario_name != "all":
-		# Add additional inventories for active parameters only
-		additional_activities = extract_additional_lcis(bg_db=bg_db, parameters_dict=parameters[scenario_name])
-		activities.extend(additional_activities)
-		# Apply parameters for the specified scenario
-		parametrized_activities = apply_parameters(activities, parameters[scenario_name], bg_db)
-		# Export the parametrized database: For brightway input, this exports back to brightway
-		export(parametrized_activities, bg_db, original_format, db_name=fg_db + "_" + scenario_name)
+	# At this point mode is either mode_1_brightway_excel or mode_2_wurst_excel.
+	if excel_filepath is None:
+		raise ValueError("excel_filepath is required for Excel-based modes.")
+
+	# In Mode 2 without an explicit bg_db the fg_db list itself acts as the
+	# background database so all activity lookups are resolved within the
+	# provided wurst dataset.
+	effective_bg_db = bg_db if bg_db is not None else fg_db
+
+	effective_scenario_name = scenario_name or "all"
+	parameters = extract_parameter_excel(excel_filepath, scenario_name=effective_scenario_name)
+
+	# Mode 2 (Wurst+Excel) requires exactly one scenario to be resolved.
+	# If the user did not specify one (effective_scenario_name is still "all"),
+	# silently pick the single available scenario or raise a descriptive error.
+	if mode == "mode_2_wurst_excel" and effective_scenario_name == "all":
+		available = list(parameters.keys())
+		if len(available) == 1:
+			effective_scenario_name = available[0]
+		else:
+			raise ValueError(
+				"Mode 2 (Wurst + Excel) requires a single scenario but no scenario_name "
+				"was specified and the parameter file contains multiple scenarios: "
+				f"{available}. Pass scenario_name=<name> to select one."
+			)
+
+	if effective_scenario_name != "all":
+		if effective_scenario_name not in parameters:
+			raise ValueError(
+				f"Scenario '{effective_scenario_name}' not found in parameter file. "
+				f"Available scenarios: {list(parameters.keys())}"
+			)
+
+		activities_to_modify = activities
+		if original_format == "wurst":
+			wurst_prepare_started = time.perf_counter() if profile else 0.0
+			activities_to_modify = _prefilter_parametrizable_activities(copy.deepcopy(activities))
+			if profile:
+				_print_profile_timing("wurst deepcopy + prefilter", time.perf_counter() - wurst_prepare_started)
+
+		additional_started = time.perf_counter() if profile else 0.0
+		additional_activities = extract_additional_lcis(
+			bg_db=effective_bg_db,
+			parameters_dict=parameters[effective_scenario_name],
+		)
+		if profile:
+			_print_profile_timing("extract_additional_lcis", time.perf_counter() - additional_started)
+
+		extend_started = time.perf_counter() if profile else 0.0
+		activities_to_modify.extend(additional_activities)
+		if profile:
+			_print_profile_timing("merge additional activities", time.perf_counter() - extend_started)
+
+		apply_started = time.perf_counter() if profile else 0.0
+		parametrized_activities = apply_parameters(
+			activities_to_modify,
+			parameters[effective_scenario_name],
+			effective_bg_db,
+		)
+		if profile:
+			_print_profile_timing("apply_parameters total", time.perf_counter() - apply_started)
+
+		export_name = None
+		if original_format == "brightway" and isinstance(fg_db, str):
+			export_name = f"{fg_db}_{effective_scenario_name}"
+
+		export(parametrized_activities, effective_bg_db, original_format, db_name=export_name)
+		if profile:
+			_print_profile_timing("update_metals total", time.perf_counter() - pipeline_started)
 		return parametrized_activities
-	
-	# If "all" scenarios are to be applied, loop over all scenarios, and store results in a dictionary
-	else:
-		all_parametrized = {}
-		for scenario in parameters.keys():
-			# Re-extract fresh copy of activities for each scenario to avoid cumulative changes
+
+	all_parametrized: dict[str, list[dict[str, Any]]] = {}
+	for scenario in parameters.keys():
+		if original_format == "brightway":
 			activities_fresh, _ = extract_activity_db(fg_db)
-			# Add additional inventories for active parameters only
-			additional_activities = extract_additional_lcis(bg_db=bg_db, parameters_dict=parameters[scenario])
-			activities_fresh.extend(additional_activities)
-			# Apply parameters for this scenario
-			parametrized_activities = apply_parameters(activities_fresh, parameters[scenario], bg_db)
-			# Export the parametrized database: For brightway input, this exports each scenario as a
-			# separate database back to brightway
-			export(parametrized_activities, bg_db, original_format, db_name=fg_db + "_" + scenario)
-			all_parametrized[scenario] = parametrized_activities
-		return all_parametrized
+		else:
+			wurst_prepare_started = time.perf_counter() if profile else 0.0
+			activities_fresh = _prefilter_parametrizable_activities(copy.deepcopy(activities))
+			if profile:
+				_print_profile_timing(
+					f"[{scenario}] wurst deepcopy + prefilter",
+					time.perf_counter() - wurst_prepare_started,
+				)
+
+		additional_started = time.perf_counter() if profile else 0.0
+		additional_activities = extract_additional_lcis(
+			bg_db=effective_bg_db,
+			parameters_dict=parameters[scenario],
+		)
+		if profile:
+			_print_profile_timing(f"[{scenario}] extract_additional_lcis", time.perf_counter() - additional_started)
+
+		extend_started = time.perf_counter() if profile else 0.0
+		activities_fresh.extend(additional_activities)
+		if profile:
+			_print_profile_timing(f"[{scenario}] merge additional activities", time.perf_counter() - extend_started)
+
+		apply_started = time.perf_counter() if profile else 0.0
+		parametrized_activities = apply_parameters(
+			activities_fresh,
+			parameters[scenario],
+			effective_bg_db,
+		)
+		if profile:
+			_print_profile_timing(f"[{scenario}] apply_parameters total", time.perf_counter() - apply_started)
+
+		export_name = None
+		if original_format == "brightway" and isinstance(fg_db, str):
+			export_name = f"{fg_db}_{scenario}"
+
+		export(parametrized_activities, effective_bg_db, original_format, db_name=export_name)
+		all_parametrized[scenario] = parametrized_activities
+
+	if profile:
+		_print_profile_timing("update_metals total", time.perf_counter() - pipeline_started)
+
+	return all_parametrized

@@ -30,6 +30,7 @@ from ..utils.direct_emissions_utils import reduce_environmental_exchanges
 from ..utils.db_modification_utils import (
     add_exchange_to_activity,
     add_exchange_from_background,
+    add_exchange_from_background_or_additional,
     find_electricity_exchange,
     scale_exchange_amount,
 )
@@ -58,6 +59,9 @@ def model_var(key: str) -> float | tuple[float, float]:
 
 # Dictionary to hold all parameter handlers, i.e., parameter names mapped to their functions
 PARAMETER_HANDLERS = {}
+
+# Track one-time warnings to avoid repeated log noise across multiple matching flows.
+_water_circularity_warning_emitted = False
 
 # Decorator to register a parameter handler in PARAMETER_HANDLERS.
 def register_handler(parameter: str) -> Callable[[Callable[..., None]], Callable[..., None]]:
@@ -163,6 +167,10 @@ def apply_mine_electrification(
         parameter_value (float): Fraction of diesel to replace with electricity
             (e.g., 0.3 for 30% replacement).
     """
+    if exchange.get("unit") == "unit" or "kilometer" in exchange.get("unit"):
+        return  # skip if exchange is not an energy exchange
+
+
     # Calculate new exchange value for diesel
     original_diesel_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
 
@@ -257,6 +265,9 @@ def apply_electrification_of_equipment(
         parameter_value (float): Fraction of diesel to replace with electricity
             (e.g., 0.3 for 30% replacement).
     """
+    if exchange.get("unit") == "unit" or "kilometer" in exchange.get("unit"):
+        return  # skip if exchange is not an energy exchange
+    
     # Calculate new exchange value for diesel
     original_diesel_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
     
@@ -424,30 +435,20 @@ def apply_high_t_heat_generation_via_h2(
 
     # If the exchange unit is in energy
     if exchange.get("unit") == "megajoule": 
-        try:
-            # If premise is used as a bg db then an activity like the following will be available
-            add_exchange_from_background(
-                bg_db=bg_db,
-                activity=activity,
-                exchange=exchange,
-                producer_names="heat production, from hydrogen",
-                amount=original_heat_amount * parameter_value,
-                parameter_name=parameter_name,
-            )
-        except ValueError: 
-            # If no activity is found in the background db, add the exchange
-            # from additional imported inventories.
-            add_exchange_to_activity(
-                database=activities,
-                activity=activity,
-                producer_activity_name=(
-                    "heat production, from hydrogen-fired one gigawatt gas turbine"
-                ),
-                producer_reference_product="heat, district or industrial, hydrogen",
-                producer_location="GLO",
-                amount=original_heat_amount * parameter_value,
-                parameter_name=parameter_name,
-            )
+        add_exchange_from_background_or_additional(
+            bg_db=bg_db,
+            activity=activity,
+            exchange=exchange,
+            activities=activities,
+            amount=original_heat_amount * parameter_value,
+            parameter_name=parameter_name,
+            producer_name="heat production, from hydrogen",
+            fallback_producer_activity_name=(
+                "heat production, from hydrogen-fired one gigawatt gas turbine"
+            ),
+            fallback_producer_reference_product="heat, district or industrial, hydrogen",
+            fallback_producer_location="GLO",
+        )
 
     # If the exchange unit is in weight
     # TODO: move unit-type rule to config.
@@ -657,12 +658,15 @@ def apply_water_circularity(
     Args:
         parameter_value (float): Fractional reduction in water use (e.g., 0.2 for 20% reduction)
     """
-    # Warn for high recirculation values that may underestimate energy requirements.
-    if parameter_value > 0.4:
+
+    global _water_circularity_warning_emitted
+    # Warn once for high recirculation values that may underestimate energy requirements.
+    if parameter_value > 0.4 and not _water_circularity_warning_emitted:
         print(
             f"Warning: Water circularity parameter value of {parameter_value} "
             "is quite high. This may lead to underestimated energy requirements."
         )
+        _water_circularity_warning_emitted = True
 
     original_amount = exchange.get("amount", 0)
 

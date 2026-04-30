@@ -1,5 +1,7 @@
 """Map parameters and activity exchanges and modify exchange amount using parameter values."""
 
+import os
+import time
 from pathlib import Path
 from typing import Any
 
@@ -292,7 +294,7 @@ def _apply_parameter_handlers(
 def apply_parameters(
     activities: list[dict[str, Any]],
     parameter_values: dict[str, Any],
-    bg_db: str,
+    bg_db: str | list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
     """
     Apply parameter mappings from YAML to activity exchanges.
@@ -301,7 +303,7 @@ def apply_parameters(
         activities (list[dict[str, Any]]): List of activity dictionaries.
         parameter_values (dict[str, Any]): Parameter values for the active scenario.
             Supports both direct scalar values and dictionaries with "value"/"default".
-        bg_db (str): Background database name.
+        bg_db (str | list[dict[str, Any]]): Background database name or wurst list.
 
     Returns:
         list[dict[str, Any]]: Modified list of activity dictionaries.
@@ -317,9 +319,42 @@ def apply_parameters(
     material_aliases = _load_material_aliases()
     parameter_applied = 0
     exchange_modifications = 0
+    _start_time = time.time()
+    profile_enabled = os.getenv("LCI_MODEL_PROFILE", "0") == "1"
+    profile_param_seconds: dict[str, float] = {}
+    profile_param_handlers: dict[str, int] = {}
+    profile_handler_seconds = 0.0
+
+    # Cache activity metadata used repeatedly across parameters.
+    activity_names: list[str] = [activity.get("name", "") for activity in activities]
+    activity_locations: list[Any] = [activity.get("location") for activity in activities]
+
+    # Preselect activities that contain any known stage alias. Activities outside this
+    # set can never match stage selectors and are skipped in the heavy inner loops.
+    stage_candidate_indices: list[int] = [
+        idx
+        for idx, activity_name in enumerate(activity_names)
+        if _matches_stage(activity_name, "all", stage_aliases)
+    ]
+
+    # Build reusable stage-specific candidate indexes once to reduce repeated
+    # stage checks inside parameter loops.
+    stage_indices_by_name: dict[str, list[int]] = {"all": stage_candidate_indices}
+    for configured_stage in stage_aliases.keys():
+        stage_key = configured_stage.lower()
+        stage_indices_by_name[stage_key] = [
+            idx
+            for idx in stage_candidate_indices
+            if _matches_stage(activity_names[idx], stage_key, stage_aliases)
+        ]
+
+    _setup_time = time.time() - _start_time
 
     # Iterate through each parameter entry from the mapping configuration.
     for parameter_name, parameter_data in mapping.get("parameters", {}).items():
+        parameter_started = time.perf_counter() if profile_enabled else 0.0
+        parameter_handler_calls = 0
+
         # Skip parameters that are not active for this scenario.
         param_value, param_default_value, param_location = _parse_parameter_entry(
             parameter_values.get(parameter_name)
@@ -329,17 +364,24 @@ def apply_parameters(
 
         parameter_applied += 1
 
-        # Snapshot exchanges at parameter start so newly created exchanges are not
-        # reprocessed by the same parameter in this pass.
-        activity_exchanges_snapshot: dict[int, list[dict[str, Any]]] = {}
-        for act_idx, act in enumerate(activities):
-            activity_exchanges_snapshot[act_idx] = list(act.get("exchanges", []))
+        # Snapshot exchange counts at parameter start. This preserves expected behavior:
+        # exchanges added by earlier parameters are eligible for later parameters, while
+        # exchanges added during this parameter pass are not reprocessed immediately.
+        parameter_exchange_counts: list[int] = [
+            len(act.get("exchanges", []))
+            for act in activities
+        ]
 
         # Prevent duplicate updates of the same exchange for one parameter.
         modified_exchanges: set[tuple[int, int]] = set()
 
         # Read all flow specifications declared for this parameter.
         flows = parameter_data.get("flows", [])
+
+        # Cache candidate activities per (material, stage, location) within this parameter
+        # pass so repeated flow selectors don't rescan the full database.
+        candidate_activities_cache: dict[tuple[str, str, str], list[int]] = {}
+        material_match_cache: dict[tuple[int, str], bool] = {}
 
         # For each flow specification, find matching activities and exchanges.
         for flow_spec in flows:
@@ -362,29 +404,62 @@ def apply_parameters(
                     stage_names = stage_value if isinstance(stage_value, list) else [stage_value]
 
             # Resolve flow selectors including typed (technosphere/biosphere/production) forms.
-            flow_targets = _extract_flow_targets(flow_spec)
+            flow_targets = [
+                (flow_type, flow_name.lower())
+                for flow_type, flow_name in _extract_flow_targets(flow_spec)
+            ]
 
-            # Iterate through all material-stage-flow combinations.
+            # Iterate through all material-stage combinations and reuse matching activities
+            # for all flow targets defined under that combination.
             for material_name in material_names:
+                material_name_str = str(material_name)
                 for stage_name in stage_names:
+                    stage_name_str = str(stage_name)
+                    stage_key = stage_name_str.lower()
+                    location_key = str(param_location)
+                    candidate_key = (material_name_str, stage_name_str, location_key)
+
+                    candidate_indices = candidate_activities_cache.get(candidate_key)
+                    if candidate_indices is None:
+                        candidate_indices = []
+                        stage_pool = stage_indices_by_name.get(stage_key)
+                        if stage_pool is None:
+                            stage_pool = [
+                                idx
+                                for idx in stage_candidate_indices
+                                if _matches_stage(activity_names[idx], stage_name_str, stage_aliases)
+                            ]
+                            stage_indices_by_name[stage_key] = stage_pool
+
+                        for activity_idx in stage_pool:
+                            activity_name = activity_names[activity_idx]
+
+                            material_cache_key = (activity_idx, material_name_str.lower())
+                            matches_material = material_match_cache.get(material_cache_key)
+                            if matches_material is None:
+                                matches_material = _matches_material(
+                                    activity_name,
+                                    material_name_str,
+                                    material_aliases,
+                                )
+                                material_match_cache[material_cache_key] = matches_material
+
+                            if not matches_material:
+                                continue
+                            if not _matches_location(activity_locations[activity_idx], param_location):
+                                continue
+                            candidate_indices.append(activity_idx)
+                        candidate_activities_cache[candidate_key] = candidate_indices
+
                     for flow_type, flow_name in flow_targets:
-                        flow_name = flow_name.lower()
+                        for activity_idx in candidate_indices:
+                            activity = activities[activity_idx]
+                            # Evaluate only exchanges that existed at parameter start.
+                            original_exchange_count = parameter_exchange_counts[activity_idx]
+                            exchanges = activity.get("exchanges", [])
 
-                        # Iterate through activities to find matching material and stage.
-                        for activity_idx, activity in enumerate(activities):
-                            activity_name = activity.get("name", "")
-
-                            if not _matches_material(activity_name, material_name, material_aliases):
-                                continue
-                            if not _matches_stage(activity_name, stage_name, stage_aliases):
-                                continue
-                            if not _matches_location(activity.get("location"), param_location):
-                                continue
-
-                            exchanges_snapshot = activity_exchanges_snapshot[activity_idx]
-
-                            # Evaluate only exchanges that existed before this parameter pass started.
-                            for exchange_idx, exchange in enumerate(exchanges_snapshot):
+                            for exchange_idx in range(original_exchange_count):
+                                exchange = exchanges[exchange_idx]
                                 exchange_name = exchange.get("name", "").lower()
                                 exchange_type = exchange.get("type", "")
 
@@ -399,6 +474,7 @@ def apply_parameters(
 
                                 # Apply parameter when the flow selector matches.
                                 if _matches_flow(exchange_name, flow_name):
+                                    handler_started = time.perf_counter() if profile_enabled else 0.0
                                     _apply_parameter_handlers(
                                         activity,
                                         exchange,
@@ -408,8 +484,26 @@ def apply_parameters(
                                         param_default_value,
                                         bg_db,
                                     )
+                                    if profile_enabled:
+                                        profile_handler_seconds += time.perf_counter() - handler_started
+                                        parameter_handler_calls += 1
                                     modified_exchanges.add(exchange_key)
                                     exchange_modifications += 1
+
+        if profile_enabled:
+            profile_param_seconds[parameter_name] = time.perf_counter() - parameter_started
+            profile_param_handlers[parameter_name] = parameter_handler_calls
     
     print(f"Applied {parameter_applied} parameters with {exchange_modifications} modifications made.")
+    _total_time = time.time() - _start_time
+    print(f"Parametrization completed in {_total_time:.2f}s (setup: {_setup_time:.4f}s, processing: {_total_time - _setup_time:.2f}s)")
+
+    if profile_enabled:
+        print("Profiling (LCI_MODEL_PROFILE=1):")
+        sorted_params = sorted(profile_param_seconds.items(), key=lambda item: item[1], reverse=True)
+        for parameter_name, seconds in sorted_params:
+            handler_calls = profile_param_handlers.get(parameter_name, 0)
+            print(f"  - {parameter_name}: {seconds:.3f}s ({handler_calls} handler calls)")
+        print(f"  - Total handler time: {profile_handler_seconds:.3f}s")
+
     return activities
