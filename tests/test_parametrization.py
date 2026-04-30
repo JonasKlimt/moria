@@ -2,7 +2,8 @@ import bw2data as bd
 import pytest
 import copy
 
-from lci_model import extract_activity_db, extract_parameter_excel
+from lci_model.extract.extract_db import extract_activity_db
+from lci_model.extract.extract_parameters import extract_parameter_excel
 from lci_model.extract import extract_additional_lcis
 from lci_model.transform.parametrization import (
     load_yaml, 

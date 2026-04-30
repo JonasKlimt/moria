@@ -1,6 +1,6 @@
 import pytest
 
-from lci_model import extract_parameter_excel
+from lci_model.extract.extract_parameters import extract_parameter_excel
 
 
 @pytest.fixture

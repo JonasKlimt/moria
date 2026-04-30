@@ -70,6 +70,7 @@ def _check_stage_naming_convention(activities: List[Dict]) -> None:
     Returns:
         None: Results are printed to stdout.
     """
+    # TODO: add RM name check to logic
 
     # Load stage aliases from config file
     config = load_yaml(STAGE_ALIASES_FILE)
@@ -95,9 +96,9 @@ def _check_stage_naming_convention(activities: List[Dict]) -> None:
 
     matched = total - len(unmatched_names)
 
-    print(f"Matched {matched}/{total} activities to mineral processing stages, except:.")
-    for dataset_name in unmatched_names:
-        print(f"- {dataset_name}")
+    print(f"Matched {matched}/{total} activities to mineral processing stages.")
+    #for dataset_name in unmatched_names:
+    #    print(f"- {dataset_name}")
 
 
 def extract_activity_db(db) -> 'tuple[List[Dict], str]':
