@@ -1,0 +1,37 @@
+from lci_model.extract.extract_additional_lcis import _filter_activities_by_parameters
+
+
+def test_filter_keeps_mine_electrification_sheet_when_equipment_electrification_active():
+    additional_activities = [
+        {"name": "a", "worksheet name": "mine electrification"},
+        {"name": "b", "worksheet name": "tailings bioleaching"},
+        {"name": "c", "worksheet name": "metadata"},
+    ]
+
+    params = {
+        "electrification of equipment": {"value": 0.5, "default": 0},
+        "mine electrification": {"value": 0, "default": 0},
+        "tailings bioleaching": {"value": 0, "default": 0},
+    }
+
+    filtered = _filter_activities_by_parameters(additional_activities, params)
+    names = {item["name"] for item in filtered}
+
+    assert "a" in names
+    assert "b" not in names
+    assert "c" in names
+
+
+def test_filter_drops_mine_electrification_when_not_required_and_zero():
+    additional_activities = [
+        {"name": "a", "worksheet name": "mine electrification"},
+    ]
+
+    params = {
+        "electrification of equipment": {"value": 0, "default": 0},
+        "mine electrification": {"value": 0, "default": 0},
+    }
+
+    filtered = _filter_activities_by_parameters(additional_activities, params)
+
+    assert filtered == []
