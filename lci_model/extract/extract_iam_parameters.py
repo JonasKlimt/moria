@@ -42,8 +42,8 @@ def extract_parameter_iam(
             nested format as extract_parameter_excel, with IAM-specific support for
             multiple regional entries per parameter.
     """
-    iam_variables_data = iam_data["iam_variables"]
-    iam_to_ecoinvent_regions = iam_data["iam_to_ecoinvent_regions"]
+    iam_variables_data = iam_data["iam_data"]
+    iam_to_ecoinvent_regions = iam_data["region_mapping"]
 
     iam_variables = _coord_values(iam_variables_data, "variables")
     regions = _coord_values(iam_variables_data, "region")
