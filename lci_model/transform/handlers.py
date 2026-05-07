@@ -28,7 +28,6 @@ from typing import Any, Callable
 
 from ..utils.direct_emissions_utils import reduce_environmental_exchanges
 from ..utils.db_modification_utils import (
-    add_exchange_to_activity,
     add_exchange_from_background,
     add_exchange_from_background_or_additional,
     find_electricity_exchange,
@@ -181,14 +180,16 @@ def apply_mine_electrification(
     # If a machine-operation dataset in hours is present, exchange it with
     # its equivalent from the additional LCI.
     if exchange.get("unit") == "hour":
-        add_exchange_to_activity(
-            database=activities,
+        add_exchange_from_background_or_additional(
+            bg_db=bg_db,
             activity=activity,
-            producer_activity_name="usage, battery electric building machine, underground mining",
-            producer_reference_product="battery electric building machine, underground mining",
-            producer_location="GLO",
+            exchange=exchange,
+            activities=activities,
             amount=diesel_energy,
             parameter_name=parameter_name,
+            product_name="battery electric building machine, underground mining",
+            producer_name="usage, battery electric building machine, underground mining",
+            location="GLO",
         )
         return
 
@@ -226,14 +227,16 @@ def apply_mine_electrification(
 
     # Add battery electric building machine dataset as proxy from additional_inventories.xlsx
     if "building machine" in exchange.get("name", "").lower():
-        add_exchange_to_activity(
-            database=activities,
+        add_exchange_from_background_or_additional(
+            bg_db=bg_db,
             activity=activity,
-            producer_activity_name="usage, battery electric building machine",
-            producer_reference_product="battery electric building machine",
-            producer_location="GLO",
+            exchange=exchange,
+            activities=activities,
             amount=electricity_additional,
             parameter_name=parameter_name,
+            product_name="battery electric building machine",
+            producer_name="usage, battery electric building machine",
+            location="GLO",
         )
     else:
         # Reduce biosphere exchanges (i.e., emissions) from diesel combustion
@@ -278,14 +281,16 @@ def apply_electrification_of_equipment(
     # If a machine-operation dataset in hours is present, exchange it with
     # its equivalent from the additional LCI.
     if exchange.get("unit") == "hour":
-        add_exchange_to_activity(
-            database=activities,
+        add_exchange_from_background_or_additional(
+            bg_db=bg_db,
             activity=activity,
-            producer_activity_name="usage, battery electric building machine, underground mining",
-            producer_reference_product="battery electric building machine, underground mining",
-            producer_location="GLO",
+            exchange=exchange,
+            activities=activities,
             amount=diesel_energy,
             parameter_name=parameter_name,
+            product_name="battery electric building machine, underground mining",
+            producer_name="usage, battery electric building machine, underground mining",
+            location="GLO",
         )
         return
 
@@ -323,14 +328,16 @@ def apply_electrification_of_equipment(
 
     # Add battery electric building machine dataset as proxy from additional_inventories.xlsx
     if "building machine" in exchange.get("name", "").lower():
-        add_exchange_to_activity(
-            database=activities,
+        add_exchange_from_background_or_additional(
+            bg_db=bg_db,
             activity=activity,
-            producer_activity_name="usage, battery electric building machine",
-            producer_reference_product="battery electric building machine",
-            producer_location="GLO",
+            exchange=exchange,
+            activities=activities,
             amount=electricity_additional,
             parameter_name=parameter_name,
+            product_name="battery electric building machine",
+            producer_name="usage, battery electric building machine",
+            location="GLO",
         )
     else:
         # Reduce biosphere exchanges (i.e., emissions) from diesel combustion
@@ -436,6 +443,7 @@ def apply_high_t_heat_generation_via_h2(
 
     # If the exchange unit is in energy
     if exchange.get("unit") == "megajoule": 
+
         add_exchange_from_background_or_additional(
             bg_db=bg_db,
             activity=activity,
@@ -443,12 +451,9 @@ def apply_high_t_heat_generation_via_h2(
             activities=activities,
             amount=original_heat_amount * parameter_value,
             parameter_name=parameter_name,
-            producer_name="heat production, from hydrogen",
-            fallback_producer_activity_name=(
-                "heat production, from hydrogen-fired one gigawatt gas turbine"
-            ),
-            fallback_producer_reference_product="heat, district or industrial, hydrogen",
-            fallback_producer_location="GLO",
+            product_name="heat, district or industrial, hydrogen",
+            producer_name="heat production, from hydrogen-fired one gigawatt gas turbine",
+            location="GLO",
         )
 
     # If the exchange unit is in weight
@@ -508,14 +513,16 @@ def apply_tailings_bioleaching(
     bioleached_tailings = original_tailings_amount * parameter_value
 
     # Add the bioleaching exchange to the activity
-    add_exchange_to_activity(
-        database=activities,
+    add_exchange_from_background_or_additional(
+        bg_db=bg_db,
         activity=activity,
-        producer_activity_name="treatment of sulfidic tailings, generic, bioleaching",
-        producer_reference_product="sulfidic tailings, generic",
-        producer_location="GLO",
+        exchange=exchange,
+        activities=activities,
         amount=bioleached_tailings,
         parameter_name=parameter_name,
+        product_name="sulfidic tailings, generic",
+        producer_name="treatment of sulfidic tailings, generic, bioleaching",
+        location="GLO",
     )
 
 
@@ -543,14 +550,16 @@ def apply_tailings_backfilling(
     backfilled_tailings = original_tailings_amount * parameter_value
 
     # Add new tailings management exchange to the activity
-    add_exchange_to_activity(
-        database=activities,
+    add_exchange_from_background_or_additional(
+        bg_db=bg_db,
         activity=activity,
-        producer_activity_name="treatment of sulfidic tailings, generic, backfilling",
-        producer_reference_product="sulfidic tailings, generic",
-        producer_location="GLO",
+        exchange=exchange,
+        activities=activities,
         amount=backfilled_tailings,
         parameter_name=parameter_name,
+        product_name="sulfidic tailings, generic",
+        producer_name="treatment of sulfidic tailings, generic, backfilling",
+        location="GLO",
     )
 
 
@@ -632,14 +641,16 @@ def apply_biobased_reductant(
     
     # Calculate amount of alternative reductant to add
     alternative_amount = original_amount * parameter_value
-    add_exchange_to_activity(
-        database=activities,
+    add_exchange_from_background_or_additional(
+        bg_db=bg_db,
         activity=activity,
-        producer_activity_name="pelletized biocarbon production",
-        producer_reference_product="pelletized biocarbon",
-        producer_location="GLO",
+        exchange=exchange,
+        activities=activities,
         amount=alternative_amount,
         parameter_name=parameter_name,
+        product_name="pelletized biocarbon",
+        producer_name="pelletized biocarbon production",
+        location="GLO",
     )
 
 
@@ -677,14 +688,16 @@ def apply_water_circularity(
 
     recirculated_amount = original_amount * parameter_value
     if recirculated_amount > 0:
-        add_exchange_to_activity(
-            database=activities,
+        add_exchange_from_background_or_additional(
+            bg_db=bg_db,
             activity=activity,
-            producer_activity_name="flotation and mechanical dewatering of slurry",
-            producer_reference_product="water, recovered from slurry",
-            producer_location="GLO",
+            exchange=exchange,
+            activities=activities,
             amount=recirculated_amount,
             parameter_name=parameter_name,
+            product_name="water, recovered from slurry",
+            producer_name="flotation and mechanical dewatering of slurry",
+            location="GLO",
         )
 
 
@@ -711,15 +724,17 @@ def apply_on_site_renewable_energy(
     original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
     adjusted_amount = original_amount * parameter_value
 
-    add_exchange_to_activity(
-        database=activities,
+    add_exchange_from_background_or_additional(
+        bg_db=bg_db,
         activity=activity,
-        producer_activity_name=(
+        exchange=exchange,
+        activities=activities,
+        amount=adjusted_amount,
+        parameter_name=parameter_name,
+        product_name="electricity, high voltage",
+        producer_name=(
             "electricity production, renewable energy system, on-site, with "
             "LFP battery storage"
         ),
-        producer_reference_product="electricity, high voltage",
-        producer_location="GLO",
-        amount=adjusted_amount,
-        parameter_name=parameter_name,
+        location="GLO",
     )
