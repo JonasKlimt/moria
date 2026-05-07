@@ -166,10 +166,11 @@ def apply_mine_electrification(
     Args:
         parameter_value (float): Fraction of diesel to replace with electricity
             (e.g., 0.3 for 30% replacement).
+
+    # TODO: make this applicable to petrol as well?
     """
     if exchange.get("unit") == "unit" or "kilometer" in exchange.get("unit"):
         return  # skip if exchange is not an energy exchange
-
 
     # Calculate new exchange value for diesel
     original_diesel_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)

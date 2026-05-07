@@ -13,6 +13,12 @@ import bw2io as bi
 # Additional inventories live in lci_model/data
 ADDITIONAL_LCI_PATH = Path(__file__).parent.parent / "data" / "additional_inventories.xlsx"
 
+# Some parameters depend on inventories stored on a different worksheet.
+# Keep these sheets when the triggering parameter is enabled.
+DEPENDENT_SHEETS_BY_PARAMETER: dict[str, set[str]] = {
+    "electrification of equipment": {"mine electrification"},
+}
+
 
 def _match_to_wurst_format(additional_activities: list[dict[str, Any]]) -> None:
     """
@@ -82,15 +88,16 @@ def _match_exchanges_to_wurst_db(
 
 def _should_import_sheet(
     sheet_name: str,
-    parameters_dict: dict[str, dict[str, Any]],
+    parameters_dict: dict[str, Any],
 ) -> bool:
     """
     Determine whether a worksheet should be imported for the active scenario.
 
     Args:
         sheet_name (str): Name of the worksheet associated with an imported activity.
-        parameters_dict (dict[str, dict[str, Any]]): Mapping of parameter names to the
-            extracted parameter metadata for the active scenario.
+        parameters_dict (dict[str, Any]): Mapping of parameter names to the
+            extracted parameter metadata for the active scenario. Each parameter entry
+            can be either one dict or a list of dicts for region-specific assumptions.
 
     Returns:
         bool: True when the sheet should be imported. Sheets that do not correspond to
@@ -99,13 +106,20 @@ def _should_import_sheet(
     """
     if sheet_name not in parameters_dict:
         return True
-    param_value = parameters_dict[sheet_name].get("value")
-    return not pd.isna(param_value) and param_value != 0
+    parameter_entry = parameters_dict[sheet_name]
+    entries = parameter_entry if isinstance(parameter_entry, list) else [parameter_entry]
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        param_value = entry.get("value")
+        if not pd.isna(param_value) and param_value != 0:
+            return True
+    return False
 
 
 def _filter_activities_by_parameters(
     additional_activities: list[dict[str, Any]],
-    parameters_dict: dict[str, dict[str, Any]],
+    parameters_dict: dict[str, Any],
 ) -> list[dict[str, Any]]:
     """
     Filter imported activities using the worksheet-name to parameter mapping.
@@ -113,17 +127,35 @@ def _filter_activities_by_parameters(
     Args:
         additional_activities (list[dict[str, Any]]): Activities imported from the Excel
             file.
-        parameters_dict (dict[str, dict[str, Any]]): Mapping of parameter names to the
+        parameters_dict (dict[str, Any]): Mapping of parameter names to the
             extracted parameter metadata for the active scenario.
 
     Returns:
         list[dict[str, Any]]: Activities whose worksheet is either always imported or
             enabled by the active parameter values.
     """
+    required_sheets: set[str] = set()
+    for parameter_name, required in DEPENDENT_SHEETS_BY_PARAMETER.items():
+        param_entry = parameters_dict.get(parameter_name)
+        if param_entry is None:
+            continue
+        entries = param_entry if isinstance(param_entry, list) else [param_entry]
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            param_value = entry.get("value")
+            if not pd.isna(param_value) and param_value != 0:
+                required_sheets.update(required)
+                break
+
     filtered_activities: list[dict[str, Any]] = []
     for activity in additional_activities:
         sheet_name = activity.get("worksheet name")
-        if sheet_name is None or _should_import_sheet(sheet_name, parameters_dict):
+        if (
+            sheet_name is None
+            or sheet_name in required_sheets
+            or _should_import_sheet(sheet_name, parameters_dict)
+        ):
             filtered_activities.append(activity)
     return filtered_activities
 
@@ -131,7 +163,7 @@ def _filter_activities_by_parameters(
 def extract_additional_lcis(
     excel_path: Path = ADDITIONAL_LCI_PATH,
     bg_db: str | list[dict[str, Any]] | None = None,
-    parameters_dict: dict[str, dict[str, Any]] | None = None,
+    parameters_dict: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """
     Extract additional LCI activities from Excel file and convert to wurst format,
