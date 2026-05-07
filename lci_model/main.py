@@ -8,6 +8,7 @@ from typing import Any
 from lci_model.extract.extract_db import extract_activity_db
 from lci_model.extract.extract_parameters import extract_parameter_excel
 from lci_model.extract.extract_additional_lcis import extract_additional_lcis
+from lci_model.extract.extract_iam_parameters import extract_parameter_iam
 from lci_model.transform.parametrization import _load_stage_aliases, _matches_stage, apply_parameters
 from lci_model.load.export_db import export
 
@@ -30,7 +31,7 @@ def _is_wurst_list(db: Any) -> bool:
 def _resolve_mode(
 	fg_db: str | list[dict[str, Any]],
 	excel_filepath: str | None,
-	iam_data: dict[str, Any] | None,
+	iam_data: Any | None,
 	bg_db: str | None,
 ) -> str:
 	"""Resolve a valid invocation mode for update_metals."""
@@ -70,7 +71,7 @@ def update_metals(
 	fg_db: str | list[dict[str, Any]],
 	excel_filepath: str | None = None,
 	scenario_name: str | None = "all",
-	iam_data: dict[str, Any] | None = None,
+	iam_data: Any | None = None,
 	bg_db: str | None = None,
 ) -> list[dict[str, Any]] | dict[str, list[dict[str, Any]]]:
 	"""
@@ -84,8 +85,8 @@ def update_metals(
 			Excel-based runs (Modes 1 and 2).
 		scenario_name (str | None): Scenario name from the parameter file. When "all"
 			(default), all scenarios are applied.
-		iam_data (dict[str, Any] | None): Placeholder input for future IAM integration.
-			Currently accepted only in Mode 3 and not used.
+		iam_data (Any | None): IAM input data for Mode 3. Expected to provide
+			a variables-region structure used to derive parameter assumptions.
 		bg_db (str | None): Background brightway database name. Required for Mode 1.
 			Not needed for Mode 2: the fg_db list itself is used as the background.
 
@@ -97,41 +98,45 @@ def update_metals(
 	Raises:
 		ValueError: If arguments do not match one of the supported modes.
 	"""
+	# TODO: add more comments explaining the code
 	mode = _resolve_mode(fg_db, excel_filepath, iam_data, bg_db)
 	profile = _profile_enabled()
 	pipeline_started = time.perf_counter() if profile else 0.0
 
 	activities, original_format = extract_activity_db(fg_db)
+	effective_bg_db = bg_db if bg_db is not None else fg_db
+	effective_scenario_name = scenario_name or "all"
 
 	if mode == "mode_3_wurst_iam":
-		# Placeholder branch for future iam_data logic. Return a copy to avoid side effects.
-		return copy.deepcopy(activities)
+		if iam_data is None:
+			raise ValueError("iam_data is required for Mode 3 (Wurst + IAM).")
 
-	# At this point mode is either mode_1_brightway_excel or mode_2_wurst_excel.
-	if excel_filepath is None:
-		raise ValueError("excel_filepath is required for Excel-based modes.")
+		parameters = extract_parameter_iam(iam_data)
+		effective_scenario_name = next(iter(parameters.keys()))
+	else:
+		# At this point mode is either mode_1_brightway_excel or mode_2_wurst_excel.
+		if excel_filepath is None:
+			raise ValueError("excel_filepath is required for Excel-based modes.")
 
-	# In Mode 2 without an explicit bg_db the fg_db list itself acts as the
+		parameters = extract_parameter_excel(excel_filepath, scenario_name=effective_scenario_name)
+
+		# Mode 2 (Wurst+Excel) requires exactly one scenario to be resolved.
+		# If the user did not specify one (effective_scenario_name is still "all"),
+		# silently pick the single available scenario or raise a descriptive error.
+		if mode == "mode_2_wurst_excel" and effective_scenario_name == "all":
+			available = list(parameters.keys())
+			if len(available) == 1:
+				effective_scenario_name = available[0]
+			else:
+				raise ValueError(
+					"Mode 2 (Wurst + Excel) requires a single scenario but no scenario_name "
+					"was specified and the parameter file contains multiple scenarios: "
+					f"{available}. Pass scenario_name=<name> to select one."
+				)
+
+	# In Wurst modes without an explicit bg_db the fg_db list itself acts as the
 	# background database so all activity lookups are resolved within the
 	# provided wurst dataset.
-	effective_bg_db = bg_db if bg_db is not None else fg_db
-
-	effective_scenario_name = scenario_name or "all"
-	parameters = extract_parameter_excel(excel_filepath, scenario_name=effective_scenario_name)
-
-	# Mode 2 (Wurst+Excel) requires exactly one scenario to be resolved.
-	# If the user did not specify one (effective_scenario_name is still "all"),
-	# silently pick the single available scenario or raise a descriptive error.
-	if mode == "mode_2_wurst_excel" and effective_scenario_name == "all":
-		available = list(parameters.keys())
-		if len(available) == 1:
-			effective_scenario_name = available[0]
-		else:
-			raise ValueError(
-				"Mode 2 (Wurst + Excel) requires a single scenario but no scenario_name "
-				"was specified and the parameter file contains multiple scenarios: "
-				f"{available}. Pass scenario_name=<name> to select one."
-			)
 
 	if effective_scenario_name != "all":
 		if effective_scenario_name not in parameters:
@@ -142,10 +147,13 @@ def update_metals(
 
 		activities_to_modify = activities
 		if original_format == "wurst":
-			wurst_prepare_started = time.perf_counter() if profile else 0.0
-			activities_to_modify = _prefilter_parametrizable_activities(copy.deepcopy(activities))
-			if profile:
-				_print_profile_timing("wurst deepcopy + prefilter", time.perf_counter() - wurst_prepare_started)
+			if mode != "mode_3_wurst_iam":
+				wurst_prepare_started = time.perf_counter() if profile else 0.0
+				# Keep full wurst DB so internal technosphere links can still be resolved
+				# when exporting/writing the modified database.
+				activities_to_modify = copy.deepcopy(activities)
+				if profile:
+					_print_profile_timing("wurst deepcopy", time.perf_counter() - wurst_prepare_started)
 
 		additional_started = time.perf_counter() if profile else 0.0
 		additional_activities = extract_additional_lcis(
@@ -184,10 +192,12 @@ def update_metals(
 			activities_fresh, _ = extract_activity_db(fg_db)
 		else:
 			wurst_prepare_started = time.perf_counter() if profile else 0.0
-			activities_fresh = _prefilter_parametrizable_activities(copy.deepcopy(activities))
+			# Keep full wurst DB so internal technosphere links can still be resolved
+			# when exporting/writing the modified database.
+			activities_fresh = copy.deepcopy(activities)
 			if profile:
 				_print_profile_timing(
-					f"[{scenario}] wurst deepcopy + prefilter",
+					f"[{scenario}] wurst deepcopy",
 					time.perf_counter() - wurst_prepare_started,
 				)
 

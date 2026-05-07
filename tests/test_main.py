@@ -90,23 +90,57 @@ def test_update_metals_mode_2_wurst_excel_uses_fg_db_as_bg_db(monkeypatch):
     assert captured_bg["export"] is fg_db
 
 
-def test_update_metals_mode_3_wurst_iam_placeholder(monkeypatch):
-    fg_db = [{"name": "a", "exchanges": []}]
+def test_update_metals_mode_3_wurst_iam_uses_iam_parameters(monkeypatch):
+    fg_db = [{"name": "a", "database": "fg", "location": "EUR", "exchanges": []}]
+    captured = {}
 
     def fake_extract_activity_db(db):
         assert db is fg_db
         return db, "wurst"
 
-    def fail_if_called(*args, **kwargs):
-        raise AssertionError("Excel branch should not run in IAM placeholder mode")
+    def fake_extract_parameter_iam(iam_data):
+        assert iam_data == {"foo": 1}
+        return {
+            "iam": {
+                "energy efficiency": [
+                    {
+                        "value": 0.5,
+                        "default": None,
+                        "location": "EUR",
+                    }
+                ]
+            }
+        }
+
+    def fake_extract_additional_lcis(bg_db=None, parameters_dict=None):
+        captured["additional_bg"] = bg_db
+        captured["parameters_dict"] = parameters_dict
+        return []
+
+    def fake_apply_parameters(activities, parameter_values, bg_db):
+        captured["apply_bg"] = bg_db
+        captured["apply_values"] = parameter_values
+        return activities
+
+    def fake_export(activities, bg_db, original_format, db_name=None):
+        captured["export_bg"] = bg_db
+        captured["original_format"] = original_format
+        captured["db_name"] = db_name
 
     monkeypatch.setattr(main, "extract_activity_db", fake_extract_activity_db)
-    monkeypatch.setattr(main, "extract_parameter_excel", fail_if_called)
+    monkeypatch.setattr(main, "extract_parameter_iam", fake_extract_parameter_iam)
+    monkeypatch.setattr(main, "extract_additional_lcis", fake_extract_additional_lcis)
+    monkeypatch.setattr(main, "apply_parameters", fake_apply_parameters)
+    monkeypatch.setattr(main, "export", fake_export)
 
     result = main.update_metals(fg_db=fg_db, iam_data={"foo": 1})
 
-    assert result == fg_db
-    assert result is not fg_db
+    assert isinstance(result, list)
+    assert captured["additional_bg"] is fg_db
+    assert captured["apply_bg"] is fg_db
+    assert captured["export_bg"] is fg_db
+    assert captured["original_format"] == "wurst"
+    assert captured["db_name"] is None
 
 
 def test_update_metals_raises_on_invalid_combination():
