@@ -226,6 +226,7 @@ def add_exchange_from_background(
     product_names: str | List[str] | None = None,
     producer_names: str | List[str] | None = None,
     amount: float = 0,
+    default_location: str | List[str] | None = None,
     provider_cache: Dict | None = None,
 ) -> None:
     """
@@ -272,6 +273,10 @@ def add_exchange_from_background(
     if exch_loc:
         location_priority.append(exch_loc)
     location_priority.extend(["World", "GLO", "RoW"])
+    if isinstance(default_location, str):
+        location_priority.append(default_location)
+    elif default_location:
+        location_priority.extend(default_location)
     # Deduplicate while preserving order to keep cache keys stable
     seen = set()
     location_priority = [loc for loc in location_priority if not (loc in seen or seen.add(loc))]
@@ -381,18 +386,12 @@ def add_exchange_from_background_or_additional(
     activities: List[Dict],
     amount: float,
     parameter_name: str,
-    product_name: str | None = None,
-    producer_name: str | None = None,
-    fallback_producer_activity_name: str,
-    fallback_producer_reference_product: str,
-    fallback_producer_location: str,
+    product_name: str,
+    producer_name: str,
+    location: str,
 ) -> None:
     """Try adding from background first, otherwise fallback to additional inventories."""
-    can_try_bg = False
-    if product_name is not None:
-        can_try_bg = _bg_can_supply_product_name(bg_db, product_name)
-    elif producer_name is not None:
-        can_try_bg = _bg_can_supply_producer_name(bg_db, producer_name)
+    can_try_bg = _bg_can_supply_producer_name(bg_db, producer_name)
 
     if can_try_bg:
         try:
@@ -400,24 +399,21 @@ def add_exchange_from_background_or_additional(
                 bg_db=bg_db,
                 activity=activity,
                 exchange=exchange,
-                product_names=product_name,
                 producer_names=producer_name,
                 amount=amount,
+                default_location=location,
                 parameter_name=parameter_name,
             )
             return
         except ValueError:
-            if product_name is not None:
-                _set_bg_product_capability(bg_db, product_name, False)
-            elif producer_name is not None:
-                _set_bg_producer_capability(bg_db, producer_name, False)
+            _set_bg_producer_capability(bg_db, producer_name, False)
 
     add_exchange_to_activity(
         database=activities,
         activity=activity,
-        producer_activity_name=fallback_producer_activity_name,
-        producer_reference_product=fallback_producer_reference_product,
-        producer_location=fallback_producer_location,
+        producer_activity_name=producer_name,
+        producer_reference_product=product_name,
+        producer_location=location,
         amount=amount,
         parameter_name=parameter_name,
     )
