@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import bw2data as bd
 
 import bw2io as bi
 
@@ -160,6 +161,44 @@ def _filter_activities_by_parameters(
     return filtered_activities
 
 
+def _dataset_identity(dataset: dict[str, Any]) -> tuple[str, str, str] | None:
+    """Return a normalized (name, reference product, location) key for a dataset."""
+    name = dataset.get("name")
+    product = dataset.get("reference product") or dataset.get("product")
+    location = dataset.get("location")
+
+    if not (isinstance(name, str) and isinstance(product, str) and isinstance(location, str)):
+        return None
+
+    return (name.strip().lower(), product.strip().lower(), location.strip().lower())
+
+
+def _remove_activities_existing_in_background(
+    additional_activities: list[dict[str, Any]],
+    bg_db: str | list[dict[str, Any]] | None,
+) -> list[dict[str, Any]]:
+    """Drop additional activities that already exist in the background DB."""
+    if bg_db is None:
+        return additional_activities
+
+    if isinstance(bg_db, str):
+        background_datasets = list(bd.Database(bg_db))
+    else:
+        background_datasets = bg_db
+
+    existing_identities = {
+        identity
+        for dataset in background_datasets
+        if (identity := _dataset_identity(dataset)) is not None
+    }
+
+    return [
+        activity
+        for activity in additional_activities
+        if (identity := _dataset_identity(activity)) is None or identity not in existing_identities
+    ]
+
+
 def extract_additional_lcis(
     excel_path: Path = ADDITIONAL_LCI_PATH,
     bg_db: str | list[dict[str, Any]] | None = None,
@@ -203,6 +242,11 @@ def extract_additional_lcis(
         additional_activities = _filter_activities_by_parameters(
             additional_activities, parameters_dict
         )
+
+    additional_activities = _remove_activities_existing_in_background(
+        additional_activities,
+        bg_db,
+    )
 
     # change keys to match wurst format (i.e., "reference product" to "product")
     _match_to_wurst_format(additional_activities)

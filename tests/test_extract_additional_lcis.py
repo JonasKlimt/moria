@@ -1,4 +1,7 @@
-from lci_model.extract.extract_additional_lcis import _filter_activities_by_parameters
+from lci_model.extract.extract_additional_lcis import (
+    _filter_activities_by_parameters,
+    _remove_activities_existing_in_background,
+)
 
 
 def test_filter_keeps_mine_electrification_sheet_when_equipment_electrification_active():
@@ -35,3 +38,52 @@ def test_filter_drops_mine_electrification_when_not_required_and_zero():
     filtered = _filter_activities_by_parameters(additional_activities, params)
 
     assert filtered == []
+
+
+def test_remove_activities_existing_in_background_drops_duplicates():
+    additional_activities = [
+        {
+            "name": "treatment of sulfidic tailings, generic, backfilling",
+            "reference product": "sulfidic tailings, generic",
+            "location": "GLO",
+        },
+        {
+            "name": "treatment of sulfidic tailings, generic, bioleaching",
+            "reference product": "sulfidic tailings, generic",
+            "location": "GLO",
+        },
+    ]
+    bg_db = [
+        {
+            "name": "treatment of sulfidic tailings, generic, backfilling",
+            "reference product": "sulfidic tailings, generic",
+            "location": "GLO",
+        }
+    ]
+
+    filtered = _remove_activities_existing_in_background(additional_activities, bg_db)
+
+    assert len(filtered) == 1
+    assert filtered[0]["name"] == "treatment of sulfidic tailings, generic, bioleaching"
+
+
+def test_remove_activities_existing_in_background_keeps_non_duplicates():
+    additional_activities = [
+        {
+            "name": "treatment of sulfidic tailings, generic, backfilling",
+            "reference product": "sulfidic tailings, generic",
+            "location": "RER",
+        }
+    ]
+    bg_db = [
+        {
+            "name": "treatment of sulfidic tailings, generic, backfilling",
+            "reference product": "sulfidic tailings, generic",
+            "location": "GLO",
+        }
+    ]
+
+    filtered = _remove_activities_existing_in_background(additional_activities, bg_db)
+
+    assert len(filtered) == 1
+    assert filtered[0]["location"] == "RER"
