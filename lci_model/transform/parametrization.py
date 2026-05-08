@@ -365,6 +365,9 @@ def apply_parameters(
     for parameter_name, parameter_data in mapping.get("parameters", {}).items():
         parameter_started = time.perf_counter() if profile_enabled else 0.0
         parameter_handler_calls = 0
+        # Prevent duplicate updates of the same exchange across all entries
+        # of one parameter (e.g., overlapping location lists).
+        modified_exchanges: set[tuple[int, int]] = set()
 
         parameter_entries = _iter_parameter_entries(parameter_values.get(parameter_name))
         for param_value, param_default_value, param_location in parameter_entries:
@@ -381,9 +384,6 @@ def apply_parameters(
                 len(act.get("exchanges", []))
                 for act in activities
             ]
-
-            # Prevent duplicate updates of the same exchange for one parameter-entry.
-            modified_exchanges: set[tuple[int, int]] = set()
 
             # Read all flow specifications declared for this parameter.
             flows = parameter_data.get("flows", [])

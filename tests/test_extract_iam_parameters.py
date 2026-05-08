@@ -54,8 +54,8 @@ def make_dummy_iam_payload(seed: int = 42) -> dict:
         "OAS": ["UN-SEASIA"],
     }
     return {
-        "iam_variables": iam_variables,
-        "iam_to_ecoinvent_regions": iam_to_ecoinvent_regions,
+        "iam_data": iam_variables,
+        "region_mapping": iam_to_ecoinvent_regions,
     }
 
 
@@ -93,7 +93,7 @@ def test_extract_parameter_iam_expands_one_to_many_mapping_per_region():
 
     result = extract_parameter_iam(dummy_payload)
     scenario_params = result["iam"]
-    dummy = dummy_payload["iam_variables"]
+    dummy = dummy_payload["iam_data"]
 
     expected = float(
         dummy.sel(variables="Steel BF/BOF efficiency", region="USA").item()
@@ -106,7 +106,33 @@ def test_extract_parameter_iam_expands_one_to_many_mapping_per_region():
         tuple(entry["location"]): entry["value"]
         for entry in scenario_params["material efficiency"]
     }
-    usa_key = tuple(dummy_payload["iam_to_ecoinvent_regions"]["USA"])
+    usa_key = tuple(dummy_payload["region_mapping"]["USA"])
     assert energy_by_location[usa_key] == expected
     assert material_by_location[usa_key] == expected
+
+
+def test_extract_parameter_iam_world_region_forces_glo_row_mapping():
+    iam_variables = make_dummy_combined(seed=123)
+    iam_variables = iam_variables.reindex(region=list(iam_variables.coords["region"].values) + ["World"])
+    iam_variables.loc[{"region": "World"}] = iam_variables.loc[{"region": "EUR"}]
+
+    payload = {
+        "iam_data": iam_variables,
+        "region_mapping": {
+            "EUR": ["RER", "DE"],
+            "USA": ["US"],
+            "CHN": ["CN"],
+            "IND": ["IN"],
+            "LAM": ["RLA"],
+            "MEA": ["RME"],
+            "REF": ["RU"],
+            "OAS": ["UN-SEASIA"],
+            "World": ["CN", "RER", "GLO", "RoW"],
+        },
+    }
+
+    result = extract_parameter_iam(payload)
+    locations = [entry["location"] for entry in result["iam"]["energy efficiency"]]
+
+    assert ["GLO", "RoW"] in locations
 
