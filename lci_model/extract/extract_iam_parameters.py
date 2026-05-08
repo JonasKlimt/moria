@@ -62,6 +62,8 @@ def extract_parameter_iam(
         for region in regions:
             iam_value = float(iam_variables_data.sel(variables=iam_variable, region=region).item())
             location = iam_to_ecoinvent_regions.get(region, [region])
+            if str(region).strip().lower() == "world":
+                location = ["GLO", "RoW"]
 
             for parameter_name in parameters:
                 parameter_entries = scenario_parameters.setdefault(parameter_name, [])
