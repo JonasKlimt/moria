@@ -3,7 +3,7 @@
 #################################################################################
 
 PROJECT_NAME = parametrized_lci_model_mineralsupplychain
-PYTHON_VERSION = 3.12
+PYTHON_VERSION = 3.11
 PYTHON_INTERPRETER = python
 
 #################################################################################
