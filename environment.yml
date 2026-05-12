@@ -3,17 +3,16 @@ channels:
   - conda-forge
 dependencies:
   - python=3.11
-  - bw2data
-  - bw2io
-  - bw2calc
-  - bw2analyzer
+  - brightway25
   - wurst
   - pyyaml
   - pandas
   - openpyxl
-  - pip
-  - pip:
-      - .
+  - xarray
+  - numpy
   # optional for development/testing
-  # - pytest
-  # - pytest-mock
+  - pytest
+  - pytest-mock
+  # optional for documentation
+  - sphinx
+  - sphinx-rtd-theme
