@@ -58,7 +58,7 @@ Clone the repository and install the package in development mode:
 
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/JonasKlimt/parametrized_lci_model_mineralsupplychain
 cd parametrized_lci_model_mineralsupplychain
 
 # Create and activate conda environment
@@ -141,10 +141,10 @@ See `notebooks/(...).ipynb` (# TODO: update) for a complete example.
 
 - [Getting Started Guide](docs/source/getting-started.rst) - Detailed setup and usage instructions
 - [Parameters Documentation](docs/source/parameters.rst) - Available parameters and their effects
-- [API Documentation](docs/source/api.rst) - Module and function reference # TODO: to be updated
+- [API Documentation](docs/source/api.rst) - Module and function reference
 - [References](docs/source/references.rst) - Literature citations
 
-To build the full documentation locally: # TODO make this work
+To build the full documentation locally:
 
 ```bash
 cd docs
@@ -178,6 +178,10 @@ The package requires:
 Optional dependencies for development:
 
 - **pytest, pytest-mock**: Running tests
+
+Optional dependencies for documentation:
+
+- **sphinx, sphinx-rtd-theme**
 
 See `environment.yml` for the complete environment specification.
 
