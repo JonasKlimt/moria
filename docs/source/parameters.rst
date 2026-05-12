@@ -1,7 +1,25 @@
 Parameters Documentation
 =========================
 
-# TODO: Add a link to this in the excel parameter template
+Parameter Template and Configuration
+-------------------------------------
+
+A blank parameter template is available at:
+
+.. code-block:: text
+
+   lci_model/config/parameter_template_blank.xlsx
+
+Use this template to define your parameter assumptions for each scenario. The template should include:
+
+- A **"parameters" column** listing the parameters to be modified (expected names can be found in the ``parameter_mapping.yml`` file)
+- A **"location" column** specifying the ecoinvent dataset location to which the parameter applies (blank is assumed to apply to all locations)
+- A **"default" column** with default values for reference comparisons (only mandatory for ore grade parameters, to calculate relative changes)
+- One or multiple **scenario columns** listing the parameter values for each scenario (e.g., "base", "2050_low", "2050_high")
+
+Additionally, the following configuration file ``parameter_mapping.yml`` define to which raw material/mineral/metal, which stage (mining, concentration, purification, or refining), and which exchange the parameter applies to. The expected parameter name in the parameter excels is also specified in this file.
+
+When the model is called from within premise (i.e., using IAM variables to find parameter assumptions), the mapping between IAM variabels and parameters is defined in the ``iam_variable_mapping.yml`` file.
 
 Overview
 --------
@@ -21,7 +39,7 @@ The handler functions modify the activity or exchange in place.
 
 The file ``lci_model/config/parameter_mapping.yml`` specifies to which raw material/mineral/metal, which stage (mining, concentration, purification, or refining), and which exchange the parameter applies to. The expected parameter name in the parameter excels is also specified in this file.
 
-All model variables (e.g., ore grade-energy equation variables, electrification conversion factors, etc.) used in the parameter handlers are defined in the ``lci_model/config/parameter_variables.yml`` file.
+All model variables (e.g., ore grade-energy equation variables, electrification conversion factors, etc.) used in the parameter handlers are defined in the ``lci_model/config/model_variables.yml`` file.
 
 
 Available Parameters
