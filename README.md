@@ -1,9 +1,9 @@
-# parametrized_LCI_model_mineralsupplychain
+# simplm_parametrization
 
 ![Python](https://img.shields.io/badge/python-3.11-blue.svg)
 ![License](https://img.shields.io/badge/license-BSD--3--Clause-green.svg)
 
-This is an open-source Python-based parametrized model for generating life cycle inventories for mineral supply chains. The model enables parametrization of key processes in mining, concentration, purification, and refining stages, with support for scenario-based analysis using [premise](https://github.com/romainsacchi/premise) for integrated assessment model (IAM) data.
+This is an open-source Python-based parametrized model for generating life cycle inventories for mineral supply chains. The model enables parametrization of key processes in mining, concentration, purification, and refining stages based on the SIMPL-M approach [Klimt et al., 2026] (https://www.researchsquare.com/article/rs-8222189/v1), with support for scenario-based analysis using [premise](https://github.com/romainsacchi/premise) for integrated assessment model (IAM) data.
 
 ## Features
 
@@ -18,7 +18,7 @@ The following describes only the core extract > transform > load scripts of the 
 Utilities, test, notebooks, config files, etc. are excluded.
 
 ```
-├── lci_model
+├── simplm_parametrization
     |
     ├── main.py        <- Stores main function through which package can be used
     │
@@ -58,12 +58,12 @@ Clone the repository and install the package in development mode:
 
 ```bash
 # Clone the repository
-git clone https://github.com/JonasKlimt/parametrized_lci_model_mineralsupplychain
-cd parametrized_lci_model_mineralsupplychain
+git clone https://github.com/JonasKlimt/simplm_parametrization
+cd simplm_parametrization
 
 # Create and activate conda environment
 conda env create -f environment.yml
-conda activate lci_model
+conda activate simplm_parametrization
 
 # Install package in editable mode (development mode)
 pip install -e .
@@ -81,7 +81,7 @@ The model works with both brightway 2 and 2.5.
 Create your own parameter assumptions.
 A blank parameter template is available at:
 ```
-lci_model/config/parameter_template.xlsx
+simplm_parametrization/config/parameter_template.xlsx
 ```
 
 Use this template to define your parameter assumptions. Refer to the "info" sheet and the "description" column in the "parameters" sheet, or the [Parameters](docs/source/parameters.rst) documentation for detailed information.
@@ -90,18 +90,18 @@ The scenario name currently set to "base" will be used to identify which scenari
 
 ### 3. Basic Usage
 
-The main entry point is the `update_metals()` function, which applies parameter transformations to a life cycle inventory database:
+The main entry point is the `parametrize_inventories()` function, which applies parameter transformations to a life cycle inventory database:
 
  Using the model on a brightway project
 ```python
-from lci_model import update_metals
+from simplm_parametrization import parametrize_inventories
 import brightway2 as bw
 
 # Initialize your brightway project
 bw.projects.set_current('your_bw_project')
 
 # Calling the function will create a new brightway databased with the parametrized activites
-updated_db = update_metals(
+updated_db = parametrize_inventories(
     fg_db="foreground_db",          # Your foreground database in BW
     bg_db="background_db",          # Your background database in BW
     excel_filepath="parameters.xlsx",
@@ -111,7 +111,7 @@ updated_db = update_metals(
 
 Using the model on a wurst database
 ```python
-from lci_model import update_metals
+from simplm_parametrization import parametrize_inventories
 import brightway2 as bw
 import wurst as ws
 
@@ -120,7 +120,7 @@ bw.projects.set_current('your_bw_project')
 data = ws.extract_brightway2_databases(["your_database"]) # all foreground and background activites are expected in this database
 
 # Calling the function will give back a modified copy of the wurst datbase
-modified_db = update_metals(fg_db=data, excel_filepath=test_parameter_excel, scenario_name=test_scenario)
+modified_db = parametrize_inventories(fg_db=data, excel_filepath=test_parameter_excel, scenario_name=test_scenario)
 
 # Continue with your workflow, e.g.:
 ws.write_brightway2_database(modified_db, "premise_to_bw_test_01")

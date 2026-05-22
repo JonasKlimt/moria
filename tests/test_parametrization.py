@@ -1,11 +1,13 @@
+import copy
+from pathlib import Path
+
 import bw2data as bd
 import pytest
-import copy
 
-from lci_model.extract.extract_db import extract_activity_db
-from lci_model.extract.extract_parameters import extract_parameter_excel
-from lci_model.extract import extract_additional_lcis
-from lci_model.transform.parametrization import (
+from simplm_parametrization.extract.extract_db import extract_activity_db
+from simplm_parametrization.extract.extract_parameters import extract_parameter_excel
+from simplm_parametrization.extract import extract_additional_lcis
+from simplm_parametrization.transform.parametrization import (
     load_yaml, 
     _load_stage_aliases, 
     _load_material_aliases,
@@ -13,10 +15,10 @@ from lci_model.transform.parametrization import (
     apply_parameters,
     MAPPING_FILE
 )
-from lci_model.transform import handlers as parameter_handlers
+from simplm_parametrization.transform import handlers as parameter_handlers
 
 
-TEST_EXCEL_FILEPATH = r"C:\Users\jonas\OneDrive - Universiteit Leiden\RAWCLIC\parametrized_LCI_model\parametrized_lci_model_mineralsupplychain\tests\test_parameter_template.xlsx"
+TEST_EXCEL_FILEPATH = Path(__file__).with_name("test_parameter_template.xlsx")
 
 
 @pytest.fixture(scope="module")

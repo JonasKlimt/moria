@@ -1,4 +1,4 @@
-parametrized_LCI_model_mineralsupplychain
+simplm_parametrization
 ==========================================
 
 .. image:: https://img.shields.io/badge/python-3.11-blue.svg
@@ -7,7 +7,7 @@ parametrized_LCI_model_mineralsupplychain
 .. image:: https://img.shields.io/badge/license-BSD--3--Clause-green.svg
    :alt: License
 
-Welcome to the documentation for **parametrized_LCI_model_mineralsupplychain**, an open-source Python-based parametrized model for generating life cycle inventories (LCI) for mineral supply chains.
+Welcome to the documentation for **simplm_parametrization**, an open-source Python-based parametrized model for generating life cycle inventories (LCI) for mineral supply chains.
 
 This package allows users to modify life cycle inventory data through a set of configurable parameters, enabling the exploration of various sustainability scenarios in mineral extraction, processing, and supply.
 
@@ -42,7 +42,7 @@ Project Organization
 
 The project is organized as follows:
 
-- **lci_model/** - Main source code
+- **simplm_parametrization/** - Main source code
    - **extract/** - Extract and load LCI data from databases
    - **transform/** - Apply parameter-based transformations
    - **load/** - Export modified databases

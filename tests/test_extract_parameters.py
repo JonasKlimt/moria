@@ -1,12 +1,14 @@
+from pathlib import Path
+
 import pytest
 
-from lci_model.extract.extract_parameters import extract_parameter_excel
+from simplm_parametrization.extract.extract_parameters import extract_parameter_excel
 
 
 @pytest.fixture
 def test_excel_filepath():
     """Provide the path to the test Excel file"""
-    return r"C:\Users\jonas\OneDrive - Universiteit Leiden\RAWCLIC\parametrized_LCI_model\parametrized_lci_model_mineralsupplychain\tests\test_parameter_template.xlsx"
+    return Path(__file__).with_name("test_parameter_template.xlsx")
 
 def test_extract_parameter_excel_returns_dict(test_excel_filepath):
     """Test that function returns a dictionary"""

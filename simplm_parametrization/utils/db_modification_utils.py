@@ -3,7 +3,7 @@
 from typing import Any, Dict, List
 import bw2data as bd
 
-from lci_model.extract import extract_additional_lcis
+from simplm_parametrization.extract import extract_additional_lcis
 
 # Cache to avoid repeatedly scanning the background database for the same lookup
 _PROVIDER_CACHE = {}
