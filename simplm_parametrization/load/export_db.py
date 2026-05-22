@@ -29,17 +29,18 @@ def export(activities: List[Dict], bg_db: str, original_format: str, db_name: st
     Raises:
         ValueError: If original_format is "brightway" but db_name is not provided.
     """
-    print(
-        "\n"
-        "Exporting modified activities back to brightway...\n"
-        "--------------------------------------------------"
-    )
 
     # Used to suppress print output
     redirect = contextlib.redirect_stdout(io.StringIO())
     redirect_stderr = contextlib.redirect_stderr(io.StringIO())
 
     if original_format == "brightway":
+        print(
+            "\n"
+            "Exporting modified activities back to brightway...\n"
+            "--------------------------------------------------"
+        )
+
         if db_name is None:
             raise ValueError(
                 "db_name is required when exporting to brightway format. "
@@ -62,5 +63,9 @@ def export(activities: List[Dict], bg_db: str, original_format: str, db_name: st
         return None
 
     elif original_format == "wurst":
-        print("Returning modified activities in wurst format.")
+        print(
+            "\n"
+            "Returned modified activities in wurst format.\n"
+            "---------------------------------------------"
+        )
         return activities
