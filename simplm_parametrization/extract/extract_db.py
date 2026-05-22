@@ -125,6 +125,10 @@ def extract_activity_db(db) -> 'tuple[List[Dict], str]':
     
     # If brightway, extract activities using wurst's extract_brightway2_databases function
     if format_type == "brightway":
+        print(
+            "Extracting database from brightway...\n"
+            "-------------------------------------"
+        )
         # To suppress print output
         redirect = contextlib.redirect_stdout(io.StringIO())
         redirect_stderr = contextlib.redirect_stderr(io.StringIO())
@@ -138,6 +142,10 @@ def extract_activity_db(db) -> 'tuple[List[Dict], str]':
 
     # No need to transform if already in wurst format
     elif format_type == "wurst":
+        print(
+            "Scanning wurst format database...\n"
+            "---------------------------------"
+        )
         activities = db
 
     # Check if activity names contain stage aliases and print a summary
