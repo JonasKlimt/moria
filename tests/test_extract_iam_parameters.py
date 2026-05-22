@@ -3,7 +3,7 @@ import pytest
 
 xr = pytest.importorskip("xarray")
 
-from lci_model.extract.extract_iam_parameters import extract_parameter_iam
+from simplm_parametrization.extract.extract_iam_parameters import extract_parameter_iam
 
 
 def make_dummy_combined(seed: int = 42) -> "xr.DataArray":

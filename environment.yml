@@ -1,4 +1,4 @@
-name: mineral_LCI_model
+name: simplm_parametrization
 channels:
   - conda-forge
 dependencies:

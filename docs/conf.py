@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.abspath('../../'))
 
 # -- Project information -----------------------------------------------
 
-project = 'parametrized_LCI_model_mineralsupplychain'
+project = 'simplm_parametrization'
 copyright = '2024, Jonas Klimt, CML, Leiden University'
 author = 'Jonas Klimt, CML, Leiden University'
 release = '0.1.0'

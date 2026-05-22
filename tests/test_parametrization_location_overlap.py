@@ -1,4 +1,4 @@
-from lci_model.transform import parametrization
+from simplm_parametrization.transform import parametrization
 
 
 def test_overlapping_location_entries_apply_parameter_once(monkeypatch):

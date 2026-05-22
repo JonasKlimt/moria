@@ -7,7 +7,7 @@ Core Modules
 Main Module
 ~~~~~~~~~~~
 
-.. automodule:: lci_model.main
+.. automodule:: simplm_parametrization.main
    :members:
    :undoc-members:
    :show-inheritance:
@@ -18,7 +18,7 @@ Extract Module
 Database Extraction
 ^^^^^^^^^^^^^^^^^^^
 
-.. automodule:: lci_model.extract.extract_db
+.. automodule:: simplm_parametrization.extract.extract_db
    :members:
    :undoc-members:
    :show-inheritance:
@@ -26,7 +26,7 @@ Database Extraction
 Parameter Extraction
 ^^^^^^^^^^^^^^^^^^^^
 
-.. automodule:: lci_model.extract.extract_parameters
+.. automodule:: simplm_parametrization.extract.extract_parameters
    :members:
    :undoc-members:
    :show-inheritance:
@@ -34,7 +34,7 @@ Parameter Extraction
 Additional LCI Extraction
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. automodule:: lci_model.extract.extract_additional_lcis
+.. automodule:: simplm_parametrization.extract.extract_additional_lcis
    :members:
    :undoc-members:
    :show-inheritance:
@@ -45,7 +45,7 @@ Transform Module
 Parametrization
 ^^^^^^^^^^^^^^^
 
-.. automodule:: lci_model.transform.parametrization
+.. automodule:: simplm_parametrization.transform.parametrization
    :members:
    :undoc-members:
    :show-inheritance:
@@ -53,7 +53,7 @@ Parametrization
 Parameter Handlers
 ^^^^^^^^^^^^^^^^^^
 
-.. automodule:: lci_model.transform.handlers
+.. automodule:: simplm_parametrization.transform.handlers
    :members:
    :undoc-members:
    :show-inheritance:
@@ -61,7 +61,7 @@ Parameter Handlers
 Load Module
 ~~~~~~~~~~~
 
-.. automodule:: lci_model.load.export_db
+.. automodule:: simplm_parametrization.load.export_db
    :members:
    :undoc-members:
    :show-inheritance:
@@ -72,7 +72,7 @@ Utility Modules
 Database Modification
 ^^^^^^^^^^^^^^^^^^^^^
 
-.. automodule:: lci_model.utils.db_modification_utils
+.. automodule:: simplm_parametrization.utils.db_modification_utils
    :members:
    :undoc-members:
    :show-inheritance:
@@ -80,7 +80,7 @@ Database Modification
 Energy Conversion
 ^^^^^^^^^^^^^^^^^
 
-.. automodule:: lci_model.utils.energy_conversion_utils
+.. automodule:: simplm_parametrization.utils.energy_conversion_utils
    :members:
    :undoc-members:
    :show-inheritance:
@@ -88,7 +88,7 @@ Energy Conversion
 Reductant Conversion
 ^^^^^^^^^^^^^^^^^^^^
 
-.. automodule:: lci_model.utils.reductant_conversion_utils
+.. automodule:: simplm_parametrization.utils.reductant_conversion_utils
    :members:
    :undoc-members:
    :show-inheritance:
@@ -96,7 +96,7 @@ Reductant Conversion
 Renewables Utilities
 ^^^^^^^^^^^^^^^^^^^^
 
-.. automodule:: lci_model.utils.renewables_utils
+.. automodule:: simplm_parametrization.utils.renewables_utils
    :members:
    :undoc-members:
    :show-inheritance:
@@ -104,7 +104,7 @@ Renewables Utilities
 Load Utilities
 ^^^^^^^^^^^^^^
 
-.. automodule:: lci_model.utils.load_utils
+.. automodule:: simplm_parametrization.utils.load_utils
    :members:
    :undoc-members:
    :show-inheritance:
@@ -147,7 +147,7 @@ Configuration Files
 Parameter Mapping
 ~~~~~~~~~~~~~~~~~
 
-Location: ``lci_model/config/parameter_mapping.yml``
+Location: ``simplm_parametrization/config/parameter_mapping.yml``
 
 Defines which parameters apply to which activities and exchanges:
 
@@ -165,6 +165,6 @@ Defines which parameters apply to which activities and exchanges:
 Stage Aliases
 ~~~~~~~~~~~~~
 
-Location: ``lci_model/config/mineral_dataset_naming_convention.yml``
+Location: ``simplm_parametrization/config/mineral_dataset_naming_convention.yml``
 
 Maps activity name conventions to standard stage names for consistent parameter application.
