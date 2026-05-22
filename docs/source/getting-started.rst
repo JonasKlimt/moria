@@ -20,15 +20,15 @@ This package is currently distributed via GitHub. Clone the repository and insta
 
 .. code-block:: bash
 
-   git clone https://github.com/JonasKlimt/parametrized_lci_model_mineralsupplychain
-   cd parametrized_lci_model_mineralsupplychain
+   git clone https://github.com/JonasKlimt/simplm_parametrization
+   cd simplm_parametrization
 
 **Step 2: Create the Conda Environment**
 
 .. code-block:: bash
 
    conda env create -f environment.yml
-   conda activate lci_model
+   conda activate simplm_parametrization
 
 This creates an isolated environment with all required dependencies (Brightway2, Wurst, PyYAML, Pandas, Openpyxl, etc.).
 
@@ -52,7 +52,7 @@ Basic Usage
 Overview
 ~~~~~~~~
 
-The ``update_metals()`` function is the main entry point for applying parameter transformations to a life cycle inventory database. It supports three operation modes depending on your data source:
+The ``parametrize_inventories()`` function is the main entry point for applying parameter transformations to a life cycle inventory database. It supports three operation modes depending on your data source:
 
 - **Mode 1**: Brightway database with Excel parameters
 - **Mode 2**: Wurst database format with Excel parameters
@@ -65,7 +65,7 @@ A blank parameter template is available at:
 
 .. code-block:: text
 
-   lci_model/config/parameter_template.xlsx
+   simplm_parametrization/config/parameter_template.xlsx
 
 Use this template to define your parameter assumptions. The template structure is explained in the :doc:`parameters` documentation.
 
@@ -76,7 +76,7 @@ Mode 1: Brightway with Excel Parameters
 
 .. code-block:: python
 
-   from lci_model import update_metals
+   from simplm_parametrization import parametrize_inventories
    import brightway2 as bw
 
    # Initialize your brightway project
@@ -86,7 +86,7 @@ Mode 1: Brightway with Excel Parameters
    parameter_file = "path/to/your/parameter_assumptions.xlsx"
 
    # Apply parameters to modify the database
-   updated_db = update_metals(
+   updated_db = parametrize_inventories(
        fg_db="foreground_db_name",        # Your foreground database in BW
        bg_db="background_db_name",        # Your background database in BW
        excel_filepath=parameter_file,
@@ -102,7 +102,7 @@ Mode 2: Wurst Format with Excel Parameters
 
 .. code-block:: python
 
-   from lci_model import update_metals
+   from simplm_parametrization import parametrize_inventories
 
    # Load your database in Wurst format (list of dictionaries)
    wurst_db = [...]  # Your Wurst database
@@ -111,7 +111,7 @@ Mode 2: Wurst Format with Excel Parameters
    parameter_file = "path/to/your/parameter_assumptions.xlsx"
 
    # Apply parameters
-   updated_db = update_metals(
+   updated_db = parametrize_inventories(
        fg_db=wurst_db,                 # Your Wurst database contianign foreground and background
        excel_filepath=parameter_file,
        scenario_name="base"            # Scenario name from Excel
@@ -128,7 +128,7 @@ This advanced mode automatically extracts parameter values from IAM data and app
 
 .. code-block:: python
 
-   from lci_model import update_metals
+   from simplm_parametrization import parametrize_inventories
    from premise import get_iam_data
 
    # Load IAM data (e.g., from premise)
@@ -142,7 +142,7 @@ This advanced mode automatically extracts parameter values from IAM data and app
    wurst_db = [...]  # Your Wurst database
 
    # Apply IAM scenarios directly
-   updated_db = update_metals(
+   updated_db = parametrize_inventories(
        fg_db=wurst_db,
        iam_data=iam_data
    )

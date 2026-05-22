@@ -1,4 +1,4 @@
-from lci_model.extract.extract_additional_lcis import (
+from simplm_parametrization.extract.extract_additional_lcis import (
     _filter_activities_by_parameters,
     _remove_activities_existing_in_background,
 )

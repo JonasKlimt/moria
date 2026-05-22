@@ -2,10 +2,10 @@ import copy
 
 import pytest
 
-from lci_model import main
+from simplm_parametrization import main
 
 
-def test_update_metals_mode_1_brightway_excel(monkeypatch):
+def test_parametrize_inventories_mode_1_brightway_excel(monkeypatch):
     calls = {"export": []}
 
     def fake_extract_activity_db(db):
@@ -35,7 +35,7 @@ def test_update_metals_mode_1_brightway_excel(monkeypatch):
     monkeypatch.setattr(main, "apply_parameters", fake_apply_parameters)
     monkeypatch.setattr(main, "export", fake_export)
 
-    result = main.update_metals(
+    result = main.parametrize_inventories(
         fg_db="fg",
         excel_filepath="params.xlsx",
         scenario_name="scenario_a",
@@ -46,7 +46,7 @@ def test_update_metals_mode_1_brightway_excel(monkeypatch):
     assert calls["export"] == [("bg", "brightway", "fg_scenario_a")]
 
 
-def test_update_metals_mode_2_wurst_excel_uses_fg_db_as_bg_db(monkeypatch):
+def test_parametrize_inventories_mode_2_wurst_excel_uses_fg_db_as_bg_db(monkeypatch):
     """When no bg_db is supplied in Mode 2, the fg_db list itself is used as bg_db."""
     fg_db = [{"name": "activity", "database": "fg", "exchanges": []}]
     captured_bg = {}
@@ -77,7 +77,7 @@ def test_update_metals_mode_2_wurst_excel_uses_fg_db_as_bg_db(monkeypatch):
     monkeypatch.setattr(main, "apply_parameters", fake_apply_parameters)
     monkeypatch.setattr(main, "export", fake_export)
 
-    result = main.update_metals(
+    result = main.parametrize_inventories(
         fg_db=fg_db,
         excel_filepath="params.xlsx",
         scenario_name="scenario_a",
@@ -90,7 +90,7 @@ def test_update_metals_mode_2_wurst_excel_uses_fg_db_as_bg_db(monkeypatch):
     assert captured_bg["export"] is fg_db
 
 
-def test_update_metals_mode_3_wurst_iam_uses_iam_parameters(monkeypatch):
+def test_parametrize_inventories_mode_3_wurst_iam_uses_iam_parameters(monkeypatch):
     fg_db = [{"name": "a", "database": "fg", "location": "EUR", "exchanges": []}]
     captured = {}
 
@@ -133,7 +133,7 @@ def test_update_metals_mode_3_wurst_iam_uses_iam_parameters(monkeypatch):
     monkeypatch.setattr(main, "apply_parameters", fake_apply_parameters)
     monkeypatch.setattr(main, "export", fake_export)
 
-    result = main.update_metals(fg_db=fg_db, iam_data={"foo": 1})
+    result = main.parametrize_inventories(fg_db=fg_db, iam_data={"foo": 1})
 
     assert isinstance(result, list)
     assert captured["additional_bg"] is fg_db
@@ -143,12 +143,12 @@ def test_update_metals_mode_3_wurst_iam_uses_iam_parameters(monkeypatch):
     assert captured["db_name"] is None
 
 
-def test_update_metals_raises_on_invalid_combination():
+def test_parametrize_inventories_raises_on_invalid_combination():
     with pytest.raises(ValueError, match="Supported combinations"):
-        main.update_metals(fg_db="fg")
+        main.parametrize_inventories(fg_db="fg")
 
 
-def test_update_metals_mode_2_accepts_explicit_bg_db(monkeypatch):
+def test_parametrize_inventories_mode_2_accepts_explicit_bg_db(monkeypatch):
     fg_db = [{"name": "activity", "database": "fg", "exchanges": []}]
     captured = {"bg": None}
 
@@ -167,7 +167,7 @@ def test_update_metals_mode_2_accepts_explicit_bg_db(monkeypatch):
     monkeypatch.setattr(main, "apply_parameters", fake_apply_parameters)
     monkeypatch.setattr(main, "export", lambda activities, bg_db, original_format, db_name=None: None)
 
-    main.update_metals(
+    main.parametrize_inventories(
         fg_db=fg_db,
         excel_filepath="params.xlsx",
         scenario_name="scenario_a",
@@ -177,7 +177,7 @@ def test_update_metals_mode_2_accepts_explicit_bg_db(monkeypatch):
     assert captured["bg"] == "bg-explicit"
 
 
-def test_update_metals_mode_2_no_scenario_single_available_uses_it(monkeypatch):
+def test_parametrize_inventories_mode_2_no_scenario_single_available_uses_it(monkeypatch):
     """When no scenario_name is given in Mode 2 and the file has one scenario, use it silently."""
     fg_db = [{"name": "activity", "database": "fg", "exchanges": []}]
     captured = {"scenario": None}
@@ -197,13 +197,13 @@ def test_update_metals_mode_2_no_scenario_single_available_uses_it(monkeypatch):
     monkeypatch.setattr(main, "apply_parameters", fake_apply_parameters)
     monkeypatch.setattr(main, "export", lambda activities, bg_db, original_format, db_name=None: None)
 
-    result = main.update_metals(fg_db=fg_db, excel_filepath="params.xlsx")
+    result = main.parametrize_inventories(fg_db=fg_db, excel_filepath="params.xlsx")
 
     assert isinstance(result, list)
     assert captured["scenario"] == {"p1": {"value": 1, "default": 0}}
 
 
-def test_update_metals_mode_2_no_scenario_multiple_available_raises(monkeypatch):
+def test_parametrize_inventories_mode_2_no_scenario_multiple_available_raises(monkeypatch):
     """When no scenario_name is given in Mode 2 and the file has multiple scenarios, raise ValueError."""
     fg_db = [{"name": "activity", "database": "fg", "exchanges": []}]
 
@@ -218,4 +218,4 @@ def test_update_metals_mode_2_no_scenario_multiple_available_raises(monkeypatch)
     )
 
     with pytest.raises(ValueError, match="multiple scenarios"):
-        main.update_metals(fg_db=fg_db, excel_filepath="params.xlsx")
+        main.parametrize_inventories(fg_db=fg_db, excel_filepath="params.xlsx")

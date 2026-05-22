@@ -5,12 +5,12 @@ import os
 import time
 from typing import Any
 
-from lci_model.extract.extract_db import extract_activity_db
-from lci_model.extract.extract_parameters import extract_parameter_excel
-from lci_model.extract.extract_additional_lcis import extract_additional_lcis
-from lci_model.extract.extract_iam_parameters import extract_parameter_iam
-from lci_model.transform.parametrization import _load_stage_aliases, _matches_stage, apply_parameters
-from lci_model.load.export_db import export
+from simplm_parametrization.extract.extract_db import extract_activity_db
+from simplm_parametrization.extract.extract_parameters import extract_parameter_excel
+from simplm_parametrization.extract.extract_additional_lcis import extract_additional_lcis
+from simplm_parametrization.extract.extract_iam_parameters import extract_parameter_iam
+from simplm_parametrization.transform.parametrization import _load_stage_aliases, _matches_stage, apply_parameters
+from simplm_parametrization.load.export_db import export
 
 
 def _profile_enabled() -> bool:
@@ -34,7 +34,7 @@ def _resolve_mode(
 	iam_data: Any | None,
 	bg_db: str | None,
 ) -> str:
-	"""Resolve a valid invocation mode for update_metals."""
+	"""Resolve a valid invocation mode for parametrize_inventories."""
 	has_excel = excel_filepath is not None
 	has_iam = iam_data is not None
 
@@ -67,7 +67,7 @@ def _prefilter_parametrizable_activities(
 	]
 
 
-def update_metals(
+def parametrize_inventories(
 	fg_db: str | list[dict[str, Any]],
 	excel_filepath: str | None = None,
 	scenario_name: str | None = "all",
@@ -183,7 +183,7 @@ def update_metals(
 
 		export(parametrized_activities, effective_bg_db, original_format, db_name=export_name)
 		if profile:
-			_print_profile_timing("update_metals total", time.perf_counter() - pipeline_started)
+			_print_profile_timing("parametrize_inventories total", time.perf_counter() - pipeline_started)
 		return parametrized_activities
 
 	all_parametrized: dict[str, list[dict[str, Any]]] = {}
@@ -231,6 +231,6 @@ def update_metals(
 		all_parametrized[scenario] = parametrized_activities
 
 	if profile:
-		_print_profile_timing("update_metals total", time.perf_counter() - pipeline_started)
+		_print_profile_timing("parametrize_inventories total", time.perf_counter() - pipeline_started)
 
 	return all_parametrized
