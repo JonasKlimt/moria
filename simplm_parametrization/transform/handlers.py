@@ -627,6 +627,13 @@ def apply_biobased_reductant(
 ) -> None:
     """
     Substitutes a fraction of the reductant with an alternative reductant.
+    
+    The substitution with biocarbon reductant is 1:1 on a fixed C basis, but
+    not mass basis due to different compositions.
+    The following fixed C % are assumed (https://doi.org/10.1021/acsomega.4c00866):
+    - Metallurgical coke: 87%
+    - Coal: 60%
+    - Charcoal (biocarbon): 76% (65-87%)
 
     (...)
     Args:
@@ -640,7 +647,12 @@ def apply_biobased_reductant(
     original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
     
     # Calculate amount of alternative reductant to add
-    alternative_amount = original_amount * parameter_value
+    FIXED_C_BIOCHAR = 0.76
+    if "coal" in exchange.get("name"):
+        FIXED_C_DEFAULT = 0.60
+    elif "coke" in exchange.get("name"):
+        FIXED_C_DEFAULT = 0.87
+    alternative_amount = original_amount * parameter_value * FIXED_C_DEFAULT / FIXED_C_BIOCHAR
     add_exchange_from_background_or_additional(
         bg_db=bg_db,
         activity=activity,
