@@ -240,6 +240,7 @@ Mine Electrification
 Reduces diesel consumption in mining and concentration operations by replacing it with electricity, based on battery-electric truck technology. 
 Ratio diesel to electricity equivalent based on Balboa-Espinoza et al., 2023 (see :doc:`references`).
 If the dataset modelled the mining trucks as "diesel burned in building machines" then a proxy inventory is added for "electricity, used in buildinge machine" (to be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`) based on data from Balboa-Espinoza et al. (2023) and Dai et al. (2018) (see :doc:`references`).
+The handler assumes that fossil fuel mining trucks consume diesel as petrol or gasoline are not common.
 
 - **Parameter Value**: Fraction of diesel to be replaced by electricity (e.g., 0.3 for 30% replacement)
 - **Effect**: Reduces diesel exchange by multiplying by (1 - parameter_value), and adds equivalent electricity based on 72 kWh/eff.h for electric trucks vs 50 L/eff.h for diesel trucks (Balboa-Espinoza et al., 2023). If the dataset modelled the mining trucks (i.e., diesel burned in building machines) then a heavy duty battery electric truck is added as proxy for a battery electric mining truck.
@@ -335,7 +336,7 @@ Tailings Bioleaching
 **Handler:** ``apply_tailings_bioleaching()``
 
 Applies bioleaching treatment to sulfidic tailings in mining and concentration stages as an alternative processing method. The inventory for bioleaching is based on data from Di Maria et al. (2024) and can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`. 
-The multifunctionality of the co-products from the bioleaching process are handeled via subsitution as recommended by the ICMM (Berger, 2026) (see :doc:`references`).
+The multifunctionality of the co-products from the bioleaching process are handeled via economic allocation with an alternative dataset provided which handles subsitution as recommended by the ICMM (Berger, 2026) (see :doc:`references`).
 The share of alternative tailings management routes (bioleaching and backfilling) can not be greater than 100%.
 
 - **Parameter Value**: Fraction of tailings to be treated with bioleaching

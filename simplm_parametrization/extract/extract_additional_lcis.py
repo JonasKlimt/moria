@@ -234,7 +234,7 @@ def extract_additional_lcis(
         importer.apply_strategies()
         # If bg_db is a brightway database name, match imported activities to it using bw2io's linking.
         if isinstance(bg_db, str):
-            importer.match_database(bg_db) # TODO: if the wurst linking logic is robust we do not need this here
+            importer.match_database(bg_db)
 
     additional_activities = importer.data
 

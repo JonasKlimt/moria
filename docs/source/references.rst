@@ -94,11 +94,11 @@ Istrate et al. (2024)
     Joule, 8(11), 2992–3016.
     https://doi.org/10.1016/j.joule.2024.10.003
 
-Klimt et al. (2025)
-    Klimt, C., et al. (2025).
-    Preprint.
-    https://doi.org/10.21203/rs.3.rs-8222189/v1
-    # TODO: add full reference when published
+Klimt et al. (2026)
+    Klimt, J., Istrate, R., Barbarossa, V., Beylot, A., Lai, F., & Steubing, B. (2026).
+    Scenario-based inventory modelling for prospective life cycle assessment of mineral raw materials supply (SIMPL-Minerals).
+    The International Journal of Life Cycle Assessment, 31(6), 88.
+    https://doi.org/10.1007/s11367-026-02641-0
 
 Magdalena et al. (2021)
     Magdalena, R., Valero, A., Palacios, J.-L., & Valero, A. (2021).

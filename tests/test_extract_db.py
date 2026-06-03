@@ -15,8 +15,3 @@ def test_extract():
     assert result is not None
     assert len(result) > 0
     assert format_type == "brightway"
-
-
-# TODO:
-# - test check_db_format function with wurst input
-# - add tests for checking content of extracted data?
