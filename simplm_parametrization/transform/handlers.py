@@ -3,7 +3,6 @@ Parameter handler functions to modify activity exchanges based on parameter valu
 Each function corresponds to a specific parameter and implements the logic to adjust
 the exchange amount accordingly.
 
-
 The following arguments are passed to each handler function:
 
     Args:
