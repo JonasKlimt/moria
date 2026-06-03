@@ -58,11 +58,12 @@ def _check_db_format(db) -> str:
 
 def _check_stage_naming_convention(activities: List[Dict]) -> None:
     """
-    Print a summary of activities matched to known mineral processing stage aliases.
+    Print a summary of activities matched to stage and material aliases.
 
-    Stage aliases are loaded from the YAML naming convention config file. For each
-    activity, the name is checked against all known stage aliases (case-insensitive).
-    Activities whose names do not contain any alias are listed explicitly.
+    Stage aliases and material aliases are loaded from the YAML naming convention
+    config file. For each activity, the name is checked against both alias groups
+    (case-insensitive). Activities are considered matched only if their names
+    contain at least one stage alias and at least one material alias.
 
     Args:
         activities (List[Dict]): The database in wurst format (list of activity dicts).
@@ -70,35 +71,40 @@ def _check_stage_naming_convention(activities: List[Dict]) -> None:
     Returns:
         None: Results are printed to stdout.
     """
-    # TODO: add RM name check to logic
-
-    # Load stage aliases from config file
+    # Load aliases from config file
     config = load_yaml(STAGE_ALIASES_FILE)
     stage_aliases = config.get("stage_aliases", {})
+    material_aliases = config.get("material_aliases", {})
 
-    aliases = [
+    stage_alias_list = [
         str(alias).lower()
         for _, alias_list in stage_aliases.items()
+        for alias in alias_list
+    ]
+    material_alias_list = [
+        str(alias).lower()
+        for _, alias_list in material_aliases.items()
         for alias in alias_list
     ]
 
     total = len(activities)
     unmatched_names = []
 
-    # Check if activity names contain any of the stage aliases
+    # Check if activity names contain both a stage alias and a material alias
     for activity in activities:
         name = str(activity.get("name", ""))
         activity_lower = name.lower()
-        has_stage_alias = any(alias in activity_lower for alias in aliases)
+        has_stage_alias = any(alias in activity_lower for alias in stage_alias_list)
+        has_material_alias = any(alias in activity_lower for alias in material_alias_list)
 
-        if not has_stage_alias:
+        if not (has_stage_alias and has_material_alias):
             unmatched_names.append(name)
 
     matched = total - len(unmatched_names)
 
-    print(f"Matched {matched}/{total} activities to mineral processing stages.")
-    #for dataset_name in unmatched_names:
-    #    print(f"- {dataset_name}")
+    print(
+        f"Matched {matched}/{total} activities to mineral processing stages and materials."
+    )
 
 
 def extract_activity_db(db) -> 'tuple[List[Dict], str]':

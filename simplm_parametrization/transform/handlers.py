@@ -166,7 +166,6 @@ def apply_mine_electrification(
         parameter_value (float): Fraction of diesel to replace with electricity
             (e.g., 0.3 for 30% replacement).
 
-    # TODO: make this applicable to petrol as well?
     """
     if exchange.get("unit") == "unit" or "kilometer" in exchange.get("unit"):
         return  # skip if exchange is not an energy exchange
@@ -457,7 +456,6 @@ def apply_high_t_heat_generation_via_h2(
         )
 
     # If the exchange unit is in weight
-    # TODO: move unit-type rule to config.
     elif exchange.get("unit") in {"kilogram", "cubic meter"}:
 
         source_product = infer_carrier_from_source_product(exchange.get("name", ""))
