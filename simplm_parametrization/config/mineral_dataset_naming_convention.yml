@@ -52,29 +52,29 @@ stage_aliases:
 material_aliases:
   aluminium:
     - "Aluminium"
-    - " Al "
-    - " (Al) "
-    - " Alumina "
-    - " Aluminium oxide "
-    - " Aluminium hydroxide "
+    - "Al "
+    - "(Al) "
+    - "Alumina "
+    - "Aluminium oxide "
+    - "Aluminium hydroxide "
 
   copper:
     - "Copper"
-    - " Cu "
-    - " (Cu) "
+    - "Cu "
+    - "(Cu) "
 
   nickel:
-    - " Nickel"
-    - " Ni "
-    - " (Ni) "
-    - " FeNi "
-    - " (FeNi) "
-    - " NiO "
-    - " (NiO) "
-    - " NPI "
-    - " (NPI) "
-    - " NiSO4 "
-    - " (NiSO4) "
+    - "Nickel"
+    - "Ni "
+    - "(Ni) "
+    - "FeNi "
+    - "(FeNi) "
+    - "NiO "
+    - "(NiO) "
+    - "NPI "
+    - "(NPI) "
+    - "NiSO4 "
+    - "(NiSO4) "
 
   nickel sulfide:
     - "Nickel (Ni) sulfide"
@@ -98,41 +98,41 @@ material_aliases:
 
   lithium:
     - "Lithium"
-    - " Li "
-    - " (Li) "
+    - "Li "
+    - "(Li) "
 
   lithium spodumene:
     - "spodumene"
 
   lead:
     - "Lead"
-    - " Pb "
-    - " (Pb) "
-    - " Zn/Pb "
-    - " Pb/Zn "
+    - "Pb "
+    - "(Pb) "
+    - "Zn/Pb "
+    - "Pb/Zn "
 
   zinc:
     - "Zinc"
-    - " Zn "
-    - " (Zn)  "
-    - " Zn/Pb "
-    - " Pb/Zn "
-    - " ZnO2 "
-    - " (ZnO2) "
+    - "Zn "
+    - "(Zn) "
+    - "Zn/Pb "
+    - "Pb/Zn "
+    - "ZnO2 "
+    - "(ZnO2) "
 
   gold:
     - "Gold"    
-    - " Au "
-    - " (Au)"
+    - "Au "
+    - "(Au)"
 
   manganese:
     - "Manganese"
-    - " Mn "
-    - " (Mn) "
-    - " FeMn "
-    - " (FeMn) "
-    - " SiMn "
-    - " (SiMn) "
+    - "Mn "
+    - "(Mn) "
+    - "FeMn "
+    - "(FeMn) "
+    - "SiMn "
+    - "(SiMn) "
 
   PGM:
     - "Platinum group metals"

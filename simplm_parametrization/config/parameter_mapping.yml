@@ -215,6 +215,7 @@ parameters:
             "coke",
             "coal",
           ]
+          # should exclude coal gas (e.g., used in Magnesium Pidgeon process)
 
 
 ############## Energy Inputs ###############
