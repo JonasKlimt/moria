@@ -10,6 +10,22 @@ import wurst as ws
 from wurst import write_brightway2_database
 
 
+def _normalize_production_exchange_links(activities: List[Dict], target_db_name: str) -> None:
+    """Ensure production exchanges are self-linked to their owning activity."""
+    for activity in activities:
+        activity_code = activity.get("code")
+        if not activity_code:
+            continue
+
+        for exchange in activity.get("exchanges", []):
+            if exchange.get("type") != "production":
+                continue
+
+            exchange["database"] = target_db_name
+            exchange["input"] = (target_db_name, activity_code)
+            exchange["output"] = (target_db_name, activity_code)
+
+
 def export(activities: List[Dict], bg_db: str, original_format: str, db_name: str = None) -> 'List[Dict] | None':
     """
     Export the modified activity data back to its original format.
@@ -54,6 +70,7 @@ def export(activities: List[Dict], bg_db: str, original_format: str, db_name: st
             print(f"Creating new database '{db_name}'...")
 
         # Write the modified activities back to the brightway database
+        _normalize_production_exchange_links(activities, db_name)
         with redirect, redirect_stderr: # suppress print output from wurst
             write_brightway2_database(activities, db_name)
 
