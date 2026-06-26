@@ -3,7 +3,7 @@
 ![Python](https://img.shields.io/badge/python-3.11-blue.svg)
 ![License](https://img.shields.io/badge/license-BSD--3--Clause-green.svg)
 
-This is an open-source Python-based parametrized model for generating life cycle inventories for mineral supply chains. The model enables parametrization of key processes in mining, concentration, purification, and refining stages based on the SIMPL-M approach [Klimt et al., 2026] (https://www.researchsquare.com/article/rs-8222189/v1), with support for scenario-based analysis using [premise](https://github.com/romainsacchi/premise) for integrated assessment model (IAM) data.
+This is an open-source Python-based parametrized model for generating life cycle inventories for mineral supply chains. The model enables parametrization of key processes in mining, concentration, purification, and refining stages based on the SIMPL-M approach [Klimt et al., 2026] (https://doi.org/10.1007/s11367-026-02641-0), with support for scenario-based analysis using [premise](https://github.com/romainsacchi/premise) for integrated assessment model (IAM) data.
 
 ## Features
 

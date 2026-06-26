@@ -24,6 +24,11 @@ Adrianto et al. (2023)
     Science of the Total Environment, 871, 162038.
     https://doi.org/10.1016/j.scitotenv.2023.162038
 
+Aurubis (2021)
+    Aurubis (2021).
+    Aurubis: First copper anodes produced with hydrogen.
+    https://www.aurubis.com/en/media/press-releases/press-releases-2021/aurubis-first-copper-anodes-produced-with-hydrogen
+
 Balboa-Espinoza et al. (2023)
     Balboa-Espinoza, V., Segura-Salazar, J., Hunt, C., Aitken, D., & Campos, L. (2023).
     Comparative life cycle assessment of battery-electric and diesel underground mining trucks.
@@ -158,6 +163,12 @@ Terlouw et al. (2025)
     Global greenhouse gas emissions mitigation potential of existing and planned hydrogen projects.
     Nature Energy, 1–13.
     https://doi.org/10.1038/s41560-025-01892-9
+
+Tong et al. (2021)
+    Tong, D., Farnham, D. J., Duan, L., Zhang, Q., Lewis, N. S., Caldeira, K., & Davis, S. J. (2021).
+    Geophysical constraints on the reliability of solar and wind power worldwide.
+    Nature Communications, 12(1), 6146.
+    https://doi.org/10.1038/s41467-021-26355-z
 
 Van der Voet et al. (2019)
     Van der Voet, E., Van Oers, L., Verboon, M., & Kuipers, K. (2019).

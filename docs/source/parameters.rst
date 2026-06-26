@@ -53,6 +53,11 @@ This allows to calculate the relative change in energy requirement for the scena
 Eventhouhg the ore grade relation are based on energy, the scaling is applied to all exchanges in the activities as ore grade effects material use as well (Magdalena et al., 2021).
 This assumes that the relative change in energy demand due to ore grade decline can be used as a proxy for the relative change in all inputs of the activities, which is a common approach in LCA studies to model ore grade decline (e.g., Harpprecht et al., 2021; Manjong et al., 2021; Van der Voet et al., 2016) (see :doc:`references`).
 
+
+- **Modelling limitiations**:
+  - Energy ore grade relations are based on a limited number of case studies and may not be representative for all mining and concentration activities.
+  - The scaling assumes that the relative change in energy demand due to ore grade decline can be used as a proxy for the relative change in all inputs of the activities, while not all inputs might be affected in the same way by ore grade decline (e.g., tailings generation might follow a linear not exponential relation with ore grade decline).
+
 Ore Grade Copper
 ~~~~~~~~~~~~~~~~
 
@@ -255,6 +260,10 @@ The handler assumes that fossil fuel mining trucks consume diesel as petrol or g
 
   - \"diesel\"
 
+- **Modelling limitiations**:
+  - The parameter is based on efficiencies of battery electric mining trucks of one case study, and may not be representative for other battery electric trucks or other electrification technologies (e.g., trolley assist systems).
+  - The proxy used to model the mining truck may not be representative for all mining truck sizes.
+  - •	The efficiencies of haul trucks might not apply to other diesel powered equipment at site (e.g., excavators). 
 
 Electrification of Equipment
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -277,6 +286,8 @@ This parameter uses the same logic as mine electrification but applies to diesel
 
   - \"diesel\"
 
+- **Modelling limitiations**:
+  - The parameter is based on efficiencies of electric mining trucks and may not be representative for other electrification technologies.
 
 Low T Heat Electrification
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -302,6 +313,11 @@ Boilers can be electrified and pre-furnace heaters can be electrified using resi
   - \"liquefied petroleum gas\"
   - \"at boiler\"
 
+- **Modelling limitiations**:
+  - The parameter is based on efficiencies of electric boilers and resistance furnaces and may not be representative for other electrification technologies.
+  - The boiler or furnace itself is not modelled.
+  - The electrification option is treated as a drop-in solution and does not require any redesign of the process to be electrified.
+
 
 High T Heat Generation via Hydrogen
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -309,10 +325,11 @@ High T Heat Generation via Hydrogen
 **Handler:** ``apply_high_t_heat_generation_via_h2()``
 
 Replaces high temperature heat from fossil sources with heat from hydrogen combustion. 
-We assume that the hydrogen heat generation technology is a hydrogen-fired gas turbine as assumed in Terlouw et al. (2025).
+We assume that the hydrogen heat generation technology is a hydrogen-fired gas turbine as assumed in Terlouw et al. (2025) (see :doc:`references`).
 The inventory is either taken from the background database if it is premise or added as a new inventory adapted from premise 2.3.7 (Sacchi et al., 2022), which is based on parameters provided by Ozawa et al. (2019) (see :doc:`references`).
 The inventory can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`.
 If the fossil fuel heat carrier is a direct exchange in weight in the activity, then the hydrogen equivalent is in weight is added as an exchange and direct emissions from fossil fuel combustion are reduced.
+It is possible that natural gas is used as a reductant in some cases (e.g., anode furnace for copper smelting). In such cases we assume that hydrogen can be used as a drop-in solution as demonstrated by Aurubis with hydrogen ready furnaces from Metso (Aurubis, 2021) (see :doc:`references`).
 
 - **Parameter Value**: Fraction of high T heat supplied by fossil energy carriers to be replaced by hydrogen (e.g., 0.3 for 30% replacement)
 - **Effect**: Reduces high T heat exchange by multiplying by (1 - parameter_value), and adds equivalent heat from hydrogen combustion.
@@ -330,6 +347,11 @@ If the fossil fuel heat carrier is a direct exchange in weight in the activity, 
     - \"natural gas, liquefied\",
     - \"heavy fuel oil\",
 
+- **Modelling limitiations**:
+  - The inventory is based on gas turbine technology and may not be representative for other hydrogen heat generation technologies.
+  - The heat generated may not be equivalent (can be higher or lower) to the heat from fossil fuel combustion that is needed for a specific process.
+  - If natural gas is used as a reductant in a process, then hydrogen may not be a drop-in solution without further redesigned to use hydrogen as a reductant.
+
 Tailings Bioleaching
 ~~~~~~~~~~~~~~~~~~~~~
 
@@ -340,6 +362,8 @@ The multifunctionality of the co-products from the bioleaching process are hande
 The share of alternative tailings management routes (bioleaching and backfilling) can not be greater than 100%.
 
 - **Parameter Value**: Fraction of tailings to be treated with bioleaching
+- **Effect**: Reduces tailings exchange by multiplying by (1 - parameter_value), and adds equivalent of tailings treated with bioleaching.
+
 - **Expected parameter name in parameter excels:** "tailings bioleaching"
 - **Applies to:**
 
@@ -350,6 +374,9 @@ The share of alternative tailings management routes (bioleaching and backfilling
 
   - \"sulfidic tailings\"
 
+- **Modelling limitiations**:
+  - The inventory to model bioleaching is specific to one sulfidic tailings site and tailings composition (Di Maria et al., 2024) (see :doc:`references`) and may not be representative for other tailing compositions. This is also relevant as allocation of environmental impacts to co-products depends on the tailings composition and the resulting co-products quantity.
+  - Allocation of environmental impacts to co-products is based on economic allocation with average historic market prices, which may no be representative for future market prices.
 
 Tailings Backfilling
 ~~~~~~~~~~~~~~~~~~~~
@@ -372,6 +399,9 @@ The share of alternative tailings management routes (bioleaching and backfilling
 
   - \"sulfidic tailings\"
 
+- **Modelling limitiations**:
+  - The inventory to model backfilling is specific to sulfidic copper tailings (Adrianto et al., 2023) (see :doc:`references`) and may not be representative for other tailings types.
+  - The parameter does not consider local geological conditions, which may limit the feasibility of backfilling for specific mines, i.e., activity datasets (this is a modelling constraint but relates more to the assumption of how much tailings can be backfilled).
 
 Process Efficiency
 ^^^^^^^^^^^^^^^^^^
@@ -382,6 +412,7 @@ Energy Efficiency
 **Handler:** ``apply_energy_efficiency()``
 
 Reduces energy use in technosphere exchanges through improved efficiency measures.
+This refers to energy efficiency improvements from process integration, automation, management systems integration, heat recovery, technology upgrades e.g., high pressure grinding rolls vs ball mills, in-pit crushing and conveyer belt transportation, and other efficiency measures that can be applied to the existing processes without major changes of the underlying technology.
 
 - **Parameter Value**: Fractional reduction (e.g., 0.2 for 20% reduction in energy use)
 - **Effect**: Multiplies exchange amount by (1 - parameter_value)
@@ -404,6 +435,10 @@ Reduces energy use in technosphere exchanges through improved efficiency measure
   - \"steam\"
   - \"compressed air\"
 
+- **Modelling limitiations**:
+  - The parameter is assumed to affect all energy exchanges in the same way, although in reality some exchanges may be more affected than others.
+
+# TODO: split this for stages
 
 Material Efficiency
 ~~~~~~~~~~~~~~~~~~~
@@ -441,6 +476,9 @@ Reduces material use in technosphere exchanges through improved efficiency measu
   - \"silica\"
   - \"silicon\"
 
+- **Modelling limitiations**:
+  - The parameter is assumed to affect all material exchanges in the same way, although in reality some exchanges may be more affected than others.
+
 
 Recovery Efficiency
 ~~~~~~~~~~~~~~~~~~~
@@ -464,6 +502,8 @@ We also assume that recovery efficiency increases only apply to mining and conce
 
   - all
 
+- **Modelling limitiations**:
+  - The parameter is assumed to affect all exchanges in the same way, although in reality some exchanges may be more affected than others.
 
 Material Inputs
 ^^^^^^^^^^^^^^^
@@ -492,6 +532,11 @@ We assume that other parameters regarding the tailings management (e.g., tailing
 
   - \"water\"
 
+- **Modelling limitiations**:
+  - The inventory for slurry dewatering is specific to coal mine tailings Adiansyah et al. (2017) (see :doc:`references`) and may not be representative for all tailings types.
+  - The inventory for slurry dewatering is based on a specific treatment process and may not be representative for all treatment processes.
+  - Other auxiliar processes for water recirculation (e.g., pumping of water, pumping of thickened slurry), as well as changed tailings storage are not accounted for
+  - The relation between recoverd water and energy inputs is modelled linearly although in reality it is likely exponential Adiansyah et al. (2016) (see :doc:`references`).
 
 Biobased Reductant
 ~~~~~~~~~~~~~~~~~~
@@ -519,6 +564,9 @@ If the reductant is modelled as an energy exchange in th original activity, then
   - \"coke\"
   - \"coal\"
 
+- **Modelling limitiations**:
+  - The inventory from Gul et al. (2021) (see :doc:`references`) is used as a proxy for generic bio-based reductants. The inventory is specific to application in the steel industry.
+  - The inventory is based on a specific feedstock (wood) and specific production process (pyrolysis). Other feedstocks and production processes may have different environmental impacts.
 
 Hydrogen Reductant
 ~~~~~~~~~~~~~~~~~~
@@ -542,6 +590,8 @@ Using hydrogen as a reductant can require significant changes to the processes (
 
   - \"coke\"
   - \"coal\"
+
+# TODO: to be added to handlers for RM specifc routes
 
 
 
@@ -568,3 +618,7 @@ Inventories for renewable generation and battery storage are based on Istrate et
 - **Exchanges modified (if exchange name contains):**
 
   - \"electricity\"
+
+- **Modelling limitiations**:
+  - Renewable energy system on-site is a generic system with a wind/solar split of 0.64/0.36 based on average optimal system design from Tong et al. (2021) (see :doc:`references`). This does not consider regional differences in renewable energy potential.
+  - The sizing of the renewable energy system is not scaled to site specific absolute electricity demand but is based on an average scaling used by Istrate et al. (2023) (see :doc:`references`).
