@@ -32,6 +32,16 @@ docs/build/
 
 # Notebook and log artifacts
 .ipynb_checkpoints/
+*.log
+notebooks/export/
+notebooks/stats/
+
+# Brightway
 notebooks/bw25_project_setup.ipynb
 notebooks/bw2_project_setup.ipynb
-*.log
+
+# Pathways
+notebooks/pathways.ipynb
+notebooks/image-SSP2.zip
+notebooks/missing_classifications.csv
+notebooks/pathways_temp/

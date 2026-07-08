@@ -390,7 +390,28 @@ def add_exchange_from_background_or_additional(
     producer_name: str,
     location: str,
 ) -> None:
-    """Try adding from background first, otherwise fallback to additional inventories."""
+    """Try adding from background first, otherwise fallback to additional inventories.
+
+    If a technosphere exchange whose name contains producer_name already exists in
+    the activity, the amount is added to that exchange and the comment is updated
+    instead of creating a duplicate.
+    """
+    # Merge into an existing exchange rather than creating a duplicate.
+    needle = producer_name.lower()
+    existing = next(
+        (
+            exch for exch in activity.get("exchanges", [])
+            if exch.get("type") == "technosphere"
+            and needle in exch.get("name", "").lower()
+        ),
+        None,
+    )
+    if existing is not None:
+        existing["amount"] = existing.get("amount", 0) + amount
+        _add_parameter_comment(existing, amount, parameter_name)
+        return
+
+    # No matching exchange found — use the standard pipeline.
     can_try_bg = _bg_can_supply_producer_name(bg_db, producer_name)
 
     if can_try_bg:
