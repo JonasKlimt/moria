@@ -514,7 +514,7 @@ Water Circularity
 
 **Handler:** ``apply_water_circularity()``
 
-Reduces water use in biosphere exchanges through improved water recycling and adds activity for slurry dewatering based on data from Adiansyah et al. (2017), which can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`.
+Reduces water use in biosphere and technosphere exchanges through improved water recycling and adds activity for slurry dewatering based on data from Adiansyah et al. (2017), which can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`.
 Adding the inventory for slurry dewater treatment allows to capture the environmental impacts of the additional treatment steps to recirculate the water, like energy and material inputs.
 We do not account for potentially increasing energy demand for pumps with for thickened slurry transportation Adiansyah et al. (2016) (see :doc:`references`). 
 We also do not account for potentially reduced land use impacts from reduced tailings volumes.
@@ -531,13 +531,40 @@ We assume that other parameters regarding the tailings management (e.g., tailing
 
 - **Exchanges modified (if exchange name contains):**
 
-  - \"water\"
+  - \"water\" (biosphere)
+  - \"tap water\" (technosphere)
 
 - **Modelling limitiations**:
   - The inventory for slurry dewatering is specific to coal mine tailings Adiansyah et al. (2017) (see :doc:`references`) and may not be representative for all tailings types.
   - The inventory for slurry dewatering is based on a specific treatment process and may not be representative for all treatment processes.
   - Other auxiliar processes for water recirculation (e.g., pumping of water, pumping of thickened slurry), as well as changed tailings storage are not accounted for
   - The relation between recoverd water and energy inputs is modelled linearly although in reality it is likely exponential Adiansyah et al. (2016) (see :doc:`references`).
+
+Water Source
+~~~~~~~~~~~~
+
+**Handler:** ``apply_water_source()``
+
+Reduces water use in biosphere and technosphere exchanges by substituting freshwater with desalinated seawater.
+The dataset used to model desalinated seawater is based on the ecoinvent dataset "tap water production, seawater reverse osmosis, conventional pretreatment, baseline module, single stage".
+
+- **Parameter Value**: Fractional subsitution (e.g., 0.2 for 20% subsitution of water source)
+- **Effect**: Reduces water input amounts by multiplying by (1 - parameter_value) and adds equivalent amount of water from desalinated seawater.
+
+- **Expected parameter name in parameter excels:** "water source"
+- **Applies to:**
+
+  - Mining and concentration stages
+  - All raw materials/minerals/metals
+
+- **Exchanges modified (if exchange name contains):**
+
+  - \"water\" (biosphere)
+  - \"tap water\" (technosphere)
+
+- **Modelling limitiations**:
+  - The inventory for desalinated seawater is based on a specific treatment process and may not be representative for all treatment processes (see other datasets in ecoinvent).
+  - The inventory may not represent the transportation distance from the desalination plant to the mine site well, as this is highly site specific.
 
 Biobased Reductant
 ~~~~~~~~~~~~~~~~~~

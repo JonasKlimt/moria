@@ -201,6 +201,23 @@ parameters:
     flows:
       - material: "all"
         stage: ["mining", "concentration"]
+        technosphere:
+          names_included: [
+            "tap water",
+          ]
+        biosphere:
+          names_included: [
+            "water",
+          ]
+
+  water source:
+    flows:
+      - material: "all"
+        stage: ["mining", "concentration"]
+        technosphere:
+          names_included: [
+            "tap water",
+          ]
         biosphere:
           names_included: [
             "water",

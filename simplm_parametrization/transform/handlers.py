@@ -712,6 +712,39 @@ def apply_water_circularity(
         )
 
 
+@register_handler("water source")
+def apply_water_source(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+    parameter_name: str,
+) -> None:
+    """
+    Applies water source substitution by replacing a fraction of freshwater
+    with desalinated seawater from reverse osmosis.
+
+    Args:
+        parameter_value (float): Fraction of freshwater to replace with desalinated seawater
+            (e.g., 0.3 for 30% replacement).
+    """
+    original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
+    alternative_amount = original_amount * parameter_value
+
+    add_exchange_from_background_or_additional(
+        bg_db=bg_db,
+        activity=activity,
+        exchange=exchange,
+        activities=activities,
+        amount=alternative_amount,
+        parameter_name=parameter_name,
+        product_name="tap water",
+        producer_name="tap water production, seawater reverse osmosis, conventional pretreatment, baseline module, single stage",
+        location="GLO",
+    )
+
+
 ######################################### Energy Inputs #########################################
 
 @register_handler("on-site renewable energy")
