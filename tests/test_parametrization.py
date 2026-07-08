@@ -246,7 +246,7 @@ class TestApplyParameterMapping:
         # Assert that biocarbon exchanges exist in activities with coke
         assert activities_with_biocarbon, "No activities found with both coke and biocarbon exchanges"
         
-        # Second pass: verify coke decrease and hydrogen increase (only where both exist)
+        # Second pass: verify coke decrease and biobased reductant increase (only where both exist)
         for i, activity in enumerate(result):
             for j, exchange in enumerate(activity.get("exchanges", [])):
                 exchange_name = exchange.get("name", "").lower()

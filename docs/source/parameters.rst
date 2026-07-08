@@ -377,6 +377,7 @@ The share of alternative tailings management routes (bioleaching and backfilling
 - **Modelling limitiations**:
   - The inventory to model bioleaching is specific to one sulfidic tailings site and tailings composition (Di Maria et al., 2024) (see :doc:`references`) and may not be representative for other tailing compositions. This is also relevant as allocation of environmental impacts to co-products depends on the tailings composition and the resulting co-products quantity.
   - Allocation of environmental impacts to co-products is based on economic allocation with average historic market prices, which may no be representative for future market prices.
+  - Co-products are assumed to be sold and not recirculated in a closed-loop.
 
 Tailings Backfilling
 ~~~~~~~~~~~~~~~~~~~~
@@ -563,6 +564,10 @@ If the reductant is modelled as an energy exchange in th original activity, then
 
   - \"coke\"
   - \"coal\"
+
+- **Exchanges excluded (if exchange name contains):**
+
+  - \"coal gas\" (e.g., coal gas used in the Magnesium Pidgeon process is not a solid reductant and should not be substituted)
 
 - **Modelling limitiations**:
   - The inventory from Gul et al. (2021) (see :doc:`references`) is used as a proxy for generic bio-based reductants. The inventory is specific to application in the steel industry.

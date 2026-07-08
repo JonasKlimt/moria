@@ -9,7 +9,7 @@ def test_overlapping_location_entries_apply_parameter_once(monkeypatch):
                     {
                         "material": "all",
                         "stage": "all",
-                        "name": "diesel",
+                        "names_included": "diesel",
                     }
                 ]
             }

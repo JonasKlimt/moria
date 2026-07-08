@@ -108,6 +108,20 @@ def _matches_flow(exchange_name: str, flow_name: str) -> bool:
     return flow_name.lower() == "all" or flow_name.lower() in exchange_name.lower()
 
 
+def _matches_any_exclusion(exchange_name: str, excluded_names: list[str]) -> bool:
+    """
+    Check whether an exchange matches any exclusion selector.
+
+    Args:
+        exchange_name (str): Name of the exchange flow (pre-lowercased).
+        excluded_names (list[str]): Pre-lowercased exclusion selectors from the mapping configuration.
+
+    Returns:
+        bool: True when any exclusion selector is contained in the exchange name.
+    """
+    return any(excl in exchange_name for excl in excluded_names)
+
+
 def _as_list(value: Any) -> list[Any]:
     """
     Normalize a value to list form.
@@ -124,21 +138,22 @@ def _as_list(value: Any) -> list[Any]:
     return value if isinstance(value, list) else [value]
 
 
-def _extract_flow_targets(flow_spec: dict[str, Any]) -> list[tuple[str | None, str]]:
-    """Extract flow targets as (exchange_type, flow_name) tuples from a flow specification.
+def _extract_flow_targets(flow_spec: dict[str, Any]) -> list[tuple[str | None, str, list[str]]]:
+    """Extract flow targets as (exchange_type, flow_name, excluded_names) tuples from a flow specification.
 
     Supports both schemas:
-    - Legacy: name/names at flow level.
-    - Exchange-type grouped: technosphere/biosphere/production blocks with name/names.
+    - Legacy: names_included at flow level (no typed block).
+    - Exchange-type grouped: technosphere/biosphere/production blocks with names_included and names_excluded.
 
     Args:
         flow_spec (dict[str, Any]): Flow mapping entry from parameter_mapping.yml.
 
     Returns:
-        list[tuple[str | None, str]]: Resolved flow targets. The exchange type is
-            None for legacy untyped mappings.
+        list[tuple[str | None, str, list[str]]]: Resolved flow targets. Each tuple contains the
+            exchange type (None for untyped), the included flow name selector, and a pre-lowercased
+            list of excluded name selectors.
     """
-    targets: list[tuple[str | None, str]] = []
+    targets: list[tuple[str | None, str, list[str]]] = []
 
     for exchange_type in ("technosphere", "biosphere", "production"):
         type_spec = flow_spec.get(exchange_type)
@@ -146,21 +161,19 @@ def _extract_flow_targets(flow_spec: dict[str, Any]) -> list[tuple[str | None, s
             continue
 
         if isinstance(type_spec, dict):
-            type_names = _as_list(type_spec.get("names"))
-            if not type_names:
-                type_names = _as_list(type_spec.get("name"))
+            type_names = _as_list(type_spec.get("names_included"))
+            excluded_names = [str(e).lower() for e in _as_list(type_spec.get("names_excluded"))]
         else:
             # Allow shorthand like: technosphere: "all" or ["diesel", "electricity"]
             type_names = _as_list(type_spec)
+            excluded_names = []
 
-        targets.extend((exchange_type, str(name)) for name in type_names)
+        targets.extend((exchange_type, str(name), excluded_names) for name in type_names)
 
-    # Backward compatibility with legacy mapping format.
+    # Legacy mapping format: names_included at flow level (no typed block).
     if not targets:
-        flow_names = _as_list(flow_spec.get("names"))
-        if not flow_names:
-            flow_names = _as_list(flow_spec.get("name"))
-        targets.extend((None, str(name)) for name in flow_names)
+        flow_names = _as_list(flow_spec.get("names_included"))
+        targets.extend((None, str(name), []) for name in flow_names)
 
     return targets
 
@@ -415,8 +428,8 @@ def apply_parameters(
 
                 # Resolve flow selectors including typed (technosphere/biosphere/production) forms.
                 flow_targets = [
-                    (flow_type, flow_name.lower())
-                    for flow_type, flow_name in _extract_flow_targets(flow_spec)
+                    (flow_type, flow_name.lower(), excluded_names)
+                    for flow_type, flow_name, excluded_names in _extract_flow_targets(flow_spec)
                 ]
 
                 # Iterate through all material-stage combinations and reuse matching activities
@@ -461,7 +474,7 @@ def apply_parameters(
                                 candidate_indices.append(activity_idx)
                             candidate_activities_cache[candidate_key] = candidate_indices
 
-                        for flow_type, flow_name in flow_targets:
+                        for flow_type, flow_name, excluded_names in flow_targets:
                             for activity_idx in candidate_indices:
                                 activity = activities[activity_idx]
                                 # Evaluate only exchanges that existed at parameter-entry start.
@@ -482,8 +495,8 @@ def apply_parameters(
                                     if flow_type is not None and exchange_type != flow_type:
                                         continue
 
-                                    # Apply parameter when the flow selector matches.
-                                    if _matches_flow(exchange_name, flow_name):
+                                    # Apply parameter when the flow selector matches and no exclusion matches.
+                                    if _matches_flow(exchange_name, flow_name) and not _matches_any_exclusion(exchange_name, excluded_names):
                                         handler_started = time.perf_counter() if profile_enabled else 0.0
                                         _apply_parameter_handlers(
                                             activity,

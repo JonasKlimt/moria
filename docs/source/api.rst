@@ -155,12 +155,15 @@ Defines which parameters apply to which activities and exchanges:
 
    parameters:
      parameter_name:
-       description: Description
-       stages: [list of stages]
-       exchanges:
-         - type: technosphere|biosphere
-           name_contains: search_string
-           unit: optional_unit
+       flows:
+         - material: material_name|all
+           stage: [list of stages]|all
+           technosphere:
+             names_included: [search_string, ...]|all
+             names_excluded: [exclusion_string, ...]  # optional
+           biosphere:
+             names_included: [search_string, ...]|all
+             names_excluded: [exclusion_string, ...]  # optional
 
 Stage Aliases
 ~~~~~~~~~~~~~

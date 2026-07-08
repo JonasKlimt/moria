@@ -21,6 +21,10 @@ ENERGY_DENSITIES_KWH: Dict[str, Dict[str, float]] = {
         "kilogram": 7.0,          # kWh per kg (typical bituminous coal)
         "megajoule": 0.19444      # kWh per MJ
     },
+    "coke": {
+        "kilogram": 7.5,          # kWh per kg (typical coke)
+        "megajoule": 0.20833      # kWh per MJ
+    },
     "liquefied petroleum gas": {
         "liter": 6.9,             # kWh per liter
         "kilogram": 12.8,         # kWh per kg

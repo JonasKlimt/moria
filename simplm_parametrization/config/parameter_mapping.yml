@@ -10,72 +10,72 @@ parameters:
       - material: "copper"
         stage: ["mining", "concentration"]
         technosphere:
-          name: "all"
+          names_included: "all"
         biosphere:
-          name: "all"
+          names_included: "all"
 
   ore grade nickel sulfide:
     flows:
       - material: "nickel sulfide"
         stage: ["mining", "concentration"]
         technosphere:
-          name: "all"
+          names_included: "all"
         biosphere:
-          name: "all"
+          names_included: "all"
 
   ore grade nickel laterite:
     flows:
     - material: "nickel laterite"
       stage: ["mining", "concentration"]
       technosphere:
-        name: "all"
+        names_included: "all"
       biosphere:
-        name: "all"
+        names_included: "all"
 
   ore grade lithium spodumene:
     flows:
       - material: "lithium spodumene"
         stage: ["mining", "concentration"]
         technosphere:
-          name: "all"
+          names_included: "all"
         biosphere:
-          name: "all"
+          names_included: "all"
 
   ore grade lead:
     flows:
       - material: "lead"
         stage: ["mining", "concentration"]
         technosphere:
-          name: "all"
+          names_included: "all"
         biosphere:
-          name: "all"
+          names_included: "all"
 
   ore grade zinc:
     flows:
       - material: "zinc"
         stage: ["mining", "concentration"]
         technosphere:
-          name: "all"
+          names_included: "all"
         biosphere:
-          name: "all"
+          names_included: "all"
 
   ore grade gold:
     flows:
       - material: "gold"
         stage: ["mining", "concentration", "purification"]
         technosphere:
-          name: "all"
+          names_included: "all"
         biosphere:
-          name: "all"
+          names_included: "all"
 
   ore grade manganese:
     flows:
       - material: "manganese"
         stage: ["mining", "concentration"]
         technosphere:
-          name: "all"
+          names_included: "all"
         biosphere:
-          name: "all"
+          names_included: "all"
 
 
 ############# New Technology ##############
@@ -85,7 +85,7 @@ parameters:
       - material: "all"
         stage: ["mining", "concentration"] # This will also affect activities which represent an aggregation of multiple stages. We assume that if diesel is present in the activity, it is used for mining/concentration.
         technosphere:
-          name: [
+          names_included: [
             "diesel",
           ]
 
@@ -94,7 +94,7 @@ parameters:
       - material: "all"
         stage: ["purification", "refining"]
         technosphere:
-          name: [
+          names_included: [
             "diesel"
           ]
 
@@ -103,7 +103,7 @@ parameters:
       - material: "all"
         stage: ["concentration", "purification", "refining"]
         technosphere:
-          name: [
+          names_included: [
             "light fuel oil",
             "liquefied petroleum gas",
             "at boiler"
@@ -114,7 +114,7 @@ parameters:
       - material: "all"
         stage: "all"
         technosphere:
-          name: [
+          names_included: [
             "heat, district or industrial",
             "natural gas, high pressure",
             "natural gas, low pressure",
@@ -127,7 +127,7 @@ parameters:
       - material: "all"
         stage: ["concentration", "purification"]
         technosphere:
-          name: [
+          names_included: [
             "sulfidic tailings",
           ]
 
@@ -136,7 +136,7 @@ parameters:
       - material: "all"
         stage: ["concentration", "purification"]
         technosphere:
-          name: [
+          names_included: [
             "sulfidic tailings",
           ]
 
@@ -148,7 +148,7 @@ parameters:
       - material: "all"
         stage: "all"
         technosphere:
-          name: [
+          names_included: [
             "heat",
             "electricity",
             "natural gas",
@@ -165,7 +165,7 @@ parameters:
       - material: "all"
         stage: "all"
         technosphere:
-          name: [
+          names_included: [
             "lime",
             "magensium",
             "sulfur",
@@ -190,9 +190,9 @@ parameters:
       - material: "all"
         stage: ["mining", "concentration"]
         technosphere:
-          name: "all"
+          names_included: "all"
         biosphere:
-          name: "all"
+          names_included: "all"
 
 
 ############# Material Inputs ##############
@@ -202,7 +202,7 @@ parameters:
       - material: "all"
         stage: ["mining", "concentration"]
         biosphere:
-          name: [
+          names_included: [
             "water",
           ]
 
@@ -211,11 +211,14 @@ parameters:
       - material: "all"
         stage: ["purification", "refining"]
         technosphere:
-          name: [
+          names_included: [
             "coke",
             "coal",
           ]
-          # should exclude coal gas (e.g., used in Magnesium Pidgeon process)
+          names_excluded: [
+            "coal gas",
+            "heat" # this will exclude datasets that use coal as heat source
+          ]
 
 
 ############## Energy Inputs ###############
@@ -225,6 +228,6 @@ parameters:
       - material: "all"
         stage: ["mining", "concentration"]
         technosphere:
-          name: [
+          names_included: [
             "electricity",
           ]

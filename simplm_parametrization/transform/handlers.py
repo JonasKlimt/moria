@@ -630,14 +630,28 @@ def apply_biobased_reductant(
         parameter_value (float): Fraction of reductant to substitute
             (e.g., 0.3 for 30% substitution).
     """
-    # Only consider mass-based exchanges; heat-energy exchanges are ignored.
-    if exchange.get("unit") != "kilogram":
+    unit = exchange.get("unit")
+
+    # Only consider mass-based (kilogram) or energy-based (megajoule) exchanges.
+    if unit not in ("kilogram", "megajoule"):
         return
-    
+
     original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
-    
-    # Calculate amount of alternative reductant to add
-    alternative_amount = original_amount * parameter_value
+    replaced_amount = original_amount * parameter_value
+
+    # Convert megajoule to kilogram so the alternative reductant is added in mass units.
+    if unit == "megajoule":
+        carrier = infer_carrier_from_source_product(exchange.get("name", ""))
+        alternative_amount = convert_energy(
+            source_carrier=carrier,
+            source_unit="megajoule",
+            source_amount=replaced_amount,
+            target_carrier=carrier,
+            target_unit="kilogram",
+        )
+    else:
+        alternative_amount = replaced_amount
+
     add_exchange_from_background_or_additional(
         bg_db=bg_db,
         activity=activity,
