@@ -60,7 +60,7 @@ def extract_parameter_iam(
 
         default_value = specification.get("default")
         for region in regions:
-            iam_value = float(iam_variables_data.sel(variables=iam_variable, region=region).item())
+            iam_value = max(0.0, min(1.0, float(iam_variables_data.sel(variables=iam_variable, region=region).item())))
             location = iam_to_ecoinvent_regions.get(region, [region])
             if str(region).strip().lower() == "world":
                 location = ["GLO", "RoW"]
