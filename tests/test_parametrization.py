@@ -263,9 +263,9 @@ class TestApplyParameterMapping:
                             f"Flow '{exchange['name']}' should be increased (was {original_values[key]}, now {exchange['amount']})"
                         
     
-    def test_on_site_renewable_energy_generation(self, setup_data):
-        """Test applying parameters with on-site renewable energy generation."""
-        data = setup_data("test on-site renewable energy", db_name="Niobium", bw_project="test_paramLCImodel")
+    def test_on_site_renewable_electricity_generation(self, setup_data):
+        """Test applying parameters with on-site renewable electricity generation."""
+        data = setup_data("test on-site renewable electricity", db_name="Niobium", bw_project="test_paramLCImodel")
         result = data["result"]
 
         target_name = "electricity production, renewable energy system, on-site, with lfp battery storage"

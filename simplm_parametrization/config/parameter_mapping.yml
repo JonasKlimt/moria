@@ -240,7 +240,7 @@ parameters:
 
 ############## Energy Inputs ###############
 
-  on-site renewable energy:
+  on-site renewable electricity:
     flows:
       - material: "all"
         stage: ["mining", "concentration"]

@@ -9,7 +9,7 @@ iam_to_parameters:
 
   "Wind and PV renewable shares in electricity mix":
     parameters:
-      - "on-site renewable energy"
+      - "on-site renewable electricity"
 
   "Electric truck share (highest weight class)":
     parameters:

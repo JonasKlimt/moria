@@ -292,7 +292,7 @@ This parameter uses the same logic as mine electrification but applies to diesel
 Low T Heat Electrification
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**Handler:** ``apply_thermal_process_electrification()``
+**Handler:** ``apply_low_t_heat_electrification()``
 
 Electrifies thermal processes by replacing heat from fuel boilers or industrial heat sources with electric heating. Electric boilers and resistance furnaces are assumed to have 99% efficiency compared to 82% for fuel boilers (Schoeneberger et al., 2022; Frauenhofer ISI, 2024) (see :doc:`references`).
 We assume here that thermal processes that can be fully electrified are boilers and auxiliar/start-up heat sources for furnaces. These are typically operated on light fuel oil or liquified petroleum gas. Natural gas can also be used in boilers.
@@ -630,18 +630,18 @@ Using hydrogen as a reductant can require significant changes to the processes (
 Energy Inputs
 ^^^^^^^^^^^^^
 
-On-Site Renewable Energy
-~~~~~~~~~~~~~~~~~~~~~~~~
+On-Site Renewable Electricity
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**Handler:** ``apply_on_site_renewable_energy()``
+**Handler:** ``apply_on_site_renewable_electricity()``
 
-Reduces grid electricity consumption by replacing it with on-site renewable energy generation.
+Reduces grid electricity consumption by replacing it with on-site renewable electricity generation.
 Inventories for renewable generation and battery storage are based on Istrate et al. (2024) (see :doc:`references`) and can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`.
 
 - **Parameter Value**: Fraction of grid electricity to be replaced by on-site renewables (e.g., 0.3 for 30% replacement)
 - **Effect**: Reduces grid electricity exchange by multiplying by (1 - parameter_value), and adds renewable generation and battery storage
 
-- **Expected parameter name in parameter excels:** "on-site renewable energy"
+- **Expected parameter name in parameter excels:** "on-site renewable electricity"
 - **Applies to:**
 
   - Mining and concentration stages

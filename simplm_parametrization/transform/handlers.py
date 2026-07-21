@@ -747,8 +747,8 @@ def apply_water_source(
 
 ######################################### Energy Inputs #########################################
 
-@register_handler("on-site renewable energy")
-def apply_on_site_renewable_energy(
+@register_handler("on-site renewable electricity")
+def apply_on_site_renewable_electricity(
     activity: dict[str, Any],
     exchange: dict[str, Any],
     activities: list[dict[str, Any]],
@@ -757,12 +757,12 @@ def apply_on_site_renewable_energy(
     parameter_name: str,
 ) -> None:
     """
-    Reduces grid electricity consumption by on-site renewable generation.
+    Reduces grid electricity consumption by on-site renewable electricity generation.
 
     (...)
     Args:
         parameter_value (float): Fraction of grid electricity replaced by
-            on-site renewables (e.g., 0.3 for 30% replacement).
+            on-site renewable electricity (e.g., 0.3 for 30% replacement).
 
     """
     original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
