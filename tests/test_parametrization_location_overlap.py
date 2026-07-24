@@ -4,7 +4,7 @@ from simplm_parametrization.transform import parametrization
 def test_overlapping_location_entries_apply_parameter_once(monkeypatch):
     mapping = {
         "parameters": {
-            "energy efficiency": {
+            "energy efficiency M/C": {
                 "flows": [
                     {
                         "material": "all",
@@ -17,7 +17,7 @@ def test_overlapping_location_entries_apply_parameter_once(monkeypatch):
     }
 
     parameter_values = {
-        "energy efficiency": [
+        "energy efficiency M/C": [
             {"value": 0.2, "default": 0, "location": ["CH", "DE"]},
             {"value": 0.1, "default": 0, "location": ["CH"]},
         ]
@@ -48,4 +48,4 @@ def test_overlapping_location_entries_apply_parameter_once(monkeypatch):
     assert exchange["amount"] == 80.0
 
     comment = str(exchange.get("comment", ""))
-    assert comment.count('Applying the parameter "energy efficiency"') == 1
+    assert comment.count('Applying the parameter "energy efficiency M/C"') == 1

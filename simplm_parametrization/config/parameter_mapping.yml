@@ -143,10 +143,10 @@ parameters:
 
 ########### Process Efficiency ############
 
-  energy efficiency:
+  energy efficiency M/C:
     flows:
       - material: "all"
-        stage: "all"
+        stage: ["mining", "concentration"]
         technosphere:
           names_included: [
             "heat",
@@ -160,14 +160,31 @@ parameters:
             "compressed air"
           ]
 
-  material efficiency:
+  energy efficiency P/R:
     flows:
       - material: "all"
-        stage: "all"
+        stage: ["purification", "refining"]
+        technosphere:
+          names_included: [
+            "heat",
+            "electricity",
+            "natural gas",
+            "diesel",
+            "fuel oil",
+            "gasoline",
+            "petrol",
+            "steam",
+            "compressed air"
+          ]
+
+  material efficiency M/C:
+    flows:
+      - material: "all"
+        stage: ["mining", "concentration"]
         technosphere:
           names_included: [
             "lime",
-            "magensium",
+            "magnesium",
             "sulfur",
             "acid",
             "coal",
@@ -185,7 +202,32 @@ parameters:
             "silicon"
           ]
 
-  recovery efficiency:
+  material efficiency P/R:
+    flows:
+      - material: "all"
+        stage: ["purification", "refining"]
+        technosphere:
+          names_included: [
+            "lime",
+            "magnesium",
+            "sulfur",
+            "acid",
+            "coal",
+            "coke",
+            "argon",
+            "sodium",
+            "chemical",
+            "chloride",
+            "peroxide",
+            "hydroxide",
+            "ammonia",
+            "ammonium",
+            "hydrogen",
+            "silica",
+            "silicon"
+          ]
+
+  recovery efficiency M/C:
     flows:
       - material: "all"
         stage: ["mining", "concentration"]
@@ -193,6 +235,16 @@ parameters:
           names_included: "all"
         biosphere:
           names_included: "all"
+
+  recovery efficiency P/R:
+    flows:
+      - material: "all"
+        stage: ["purification", "refining"]
+        technosphere:
+          names_included: "all"
+        biosphere:
+          names_included: "all"
+
 
 
 ############# Material Inputs ##############

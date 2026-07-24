@@ -562,8 +562,23 @@ def apply_tailings_backfilling(
 
 ###################################### Process Efficiency ######################################
 
-@register_handler("energy efficiency")
-def apply_energy_efficiency(
+@register_handler("energy efficiency M/C")
+def apply_energy_efficiency_mc(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+) -> None:
+    """
+    (...)
+    Args:
+        parameter_value (float): Fractional reduction in energy use (e.g., 0.2 for 20% reduction)
+    """
+    scale_exchange_amount(exchange, 1 - parameter_value)
+
+@register_handler("energy efficiency P/R")
+def apply_energy_efficiency_pr(
     activity: dict[str, Any],
     exchange: dict[str, Any],
     activities: list[dict[str, Any]],
@@ -578,8 +593,23 @@ def apply_energy_efficiency(
     scale_exchange_amount(exchange, 1 - parameter_value)
 
 
-@register_handler("material efficiency")
-def apply_material_efficiency(
+@register_handler("material efficiency M/C")
+def apply_material_efficiency_mc(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+) -> None:
+    """
+    (...)
+    Args:
+        parameter_value (float): Fractional reduction in material use (e.g., 0.2 for 20% reduction)
+    """
+    scale_exchange_amount(exchange, 1 - parameter_value)
+
+@register_handler("material efficiency P/R")
+def apply_material_efficiency_pr(
     activity: dict[str, Any],
     exchange: dict[str, Any],
     activities: list[dict[str, Any]],
@@ -594,8 +624,8 @@ def apply_material_efficiency(
     scale_exchange_amount(exchange, 1 - parameter_value)
 
 
-@register_handler("recovery efficiency")
-def apply_recovery_efficiency(
+@register_handler("recovery efficiency M/C")
+def apply_recovery_efficiency_mc(
     activity: dict[str, Any],
     exchange: dict[str, Any],
     activities: list[dict[str, Any]],
@@ -610,6 +640,21 @@ def apply_recovery_efficiency(
     """
     scale_exchange_amount(exchange, 1 - parameter_value)
 
+@register_handler("recovery efficiency P/R")
+def apply_recovery_efficiency_pr(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+) -> None:
+    """
+    (...)
+    Args:
+        parameter_value (float): Fractional increase in recovery efficiency
+            (e.g., 0.2 for 20% increase), reducing input exchanges.
+    """
+    scale_exchange_amount(exchange, 1 - parameter_value)
 
 ######################################## Material Inputs ########################################
 

@@ -410,15 +410,16 @@ Process Efficiency
 Energy Efficiency
 ~~~~~~~~~~~~~~~~~~
 
-**Handler:** ``apply_energy_efficiency()``
+**Handler:** ``apply_energy_efficiency_mc()`` / ``apply_energy_efficiency_pr()``
 
+Exists separately for mining/concentration and purification/refining stages to allow for different energy efficiency assumptions for these stages.
 Reduces energy use in technosphere exchanges through improved efficiency measures.
 This refers to energy efficiency improvements from process integration, automation, management systems integration, heat recovery, technology upgrades e.g., high pressure grinding rolls vs ball mills, in-pit crushing and conveyer belt transportation, and other efficiency measures that can be applied to the existing processes without major changes of the underlying technology.
 
 - **Parameter Value**: Fractional reduction (e.g., 0.2 for 20% reduction in energy use)
 - **Effect**: Multiplies exchange amount by (1 - parameter_value)
 
-- **Expected parameter name in parameter excels:** "energy efficiency"
+-- **Expected parameter name in parameter excels:** "energy efficiency M/C" / "energy efficiency P/R"
 - **Applies to:**
 
   - All stages (mining, concentration, purification, refining)
@@ -444,14 +445,15 @@ This refers to energy efficiency improvements from process integration, automati
 Material Efficiency
 ~~~~~~~~~~~~~~~~~~~
 
-**Handler:** ``apply_material_efficiency()``
+**Handler:** ``apply_material_efficiency_mc()`` / ``apply_material_efficiency_pr()``
 
+Exists separately for mining/concentration and purification/refining stages to allow for different material efficiency assumptions for these stages.
 Reduces material use in technosphere exchanges through improved efficiency measures.
 
 - **Parameter Value**: Fractional reduction (e.g., 0.2 for 20% reduction in material use)
 - **Effect**: Multiplies exchange amount by (1 - parameter_value)
 
-- **Expected parameter name in parameter excels:** "material efficiency"
+-- **Expected parameter name in parameter excels:** "material efficiency M/C" / "material efficiency P/R"
 - **Applies to:**
 
   - All stages (mining, concentration, purification, refining)
@@ -484,8 +486,9 @@ Reduces material use in technosphere exchanges through improved efficiency measu
 Recovery Efficiency
 ~~~~~~~~~~~~~~~~~~~
 
-**Handler:** ``apply_recovery_efficiency()``
+**Handler:** ``apply_recovery_efficiency_mc()`` / ``apply_recovery_efficiency_pr()``
 
+Exists separately for mining/concentration and purification/refining stages to allow for different recovery efficiency assumptions for these stages.
 Reduces all exchange amounts, as recovery efficiency increases, i.e., producing the same product amount with less exchanges.
 Here we assume that recovery efficiency improvements also affect outputs to the biosphere and technosphere.
 We also assume that recovery efficiency increases only apply to mining and concentration stages, as recovery efficiency improvements in purification and refining stages are usulally quite high already, leaving less room for improvement compared to mining and concentration stages (Nassar et al., 2022) (see :doc:`references`).
@@ -493,7 +496,7 @@ We also assume that recovery efficiency increases only apply to mining and conce
 - **Parameter Value**: Fractional reduction (e.g., 0.2 for 20% improvment of recovery efficiency)
 - **Effect**: Multiplies exchange amount by (1 - parameter_value)
 
-- **Expected parameter name in parameter excels:** "recovery efficiency"
+-- **Expected parameter name in parameter excels:** "recovery efficiency M/C" / "recovery efficiency P/R"
 - **Applies to:**
 
   - Mining and concentration stages
