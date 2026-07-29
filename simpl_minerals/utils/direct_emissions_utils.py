@@ -133,7 +133,7 @@ def reduce_environmental_exchanges(
 			# Match exchange name directly against emission key (case-insensitive)
 			if gas_key.lower() in name:
 				current_amount = exchange.get("amount", 0)
-				exchange["amount"] = current_amount - emission_amount
+				exchange["amount"] = max(0, current_amount - emission_amount)
 				applied[gas_key] = emission_amount
 				remaining[gas_key] = 0.0
 				break  # Move to next exchange once matched
