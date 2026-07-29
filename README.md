@@ -188,29 +188,3 @@ See `environment.yml` for the complete environment specification.
 ## License
 
 This project is licensed under the **BSD 3-Clause License** - see the [LICENSE](LICENSE) file for details.
-
-## Contributing
-
-Contributions are welcome! If you encounter issues or have suggestions, please:
-
-1. Open a GitHub issue to discuss the problem or feature
-2. For bug fixes, include steps to reproduce the issue
-3. For new features, describe the motivation and expected behavior
-
-We follow standard Git workflows:
-- Create a feature branch for your changes
-- Keep commits focused and well-documented
-- Include tests for new functionality
-- Ensure all tests pass before submitting a pull request
-
-## Citation
-
-If you use this package in your research, please cite it appropriately. Citation information will be provided once the package is published.
-
-## Authors
-
-- Jonas Klimt (Institute of Environmental Sciences (CML), Leiden University)
-
-## Acknowledgments
-
-This project builds on the [Brightway2](https://brightway.dev/) LCA framework and integrates with [premise](https://github.com/romainsacchi/premise).
