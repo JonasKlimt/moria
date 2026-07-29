@@ -127,6 +127,33 @@ ws.write_brightway2_database(modified_db, "premise_to_bw_test_01")
 
 ```
 
+
+
+Using the model in superstructure mode
+
+Superstructure mode (Mode 4) requires the same Brightway inputs as Mode 1 (`fg_db` as a
+database name, `excel_filepath`, and `bg_db`). Instead of writing one database per scenario,
+it writes a single base database plus a scenario difference file describing every exchange
+that differs between scenarios.
+```python
+from simpl_minerals import parametrize_inventories
+import brightway2 as bw
+
+# Initialize your brightway project
+bw.projects.set_current('your_bw_project')
+
+# Superstructure mode always spans all scenarios defined in the parameter file
+result = parametrize_inventories(
+    fg_db="foreground_db",
+    bg_db="background_db",
+    excel_filepath="parameters.xlsx",
+    superstructure=True,
+    path_to_scenario_difference_file="scenario_difference_file.csv"  # optional
+)
+
+# result is a dict with keys 'superstructure_db', 'scenario_difference_file' and 'sdf'
+```
+
 ### 4. Integration with IAM Data
 
 For scenario-based analysis using integrated assessment model data from [premise](https://github.com/romainsacchi/premise):
