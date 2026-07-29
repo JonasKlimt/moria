@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Any
 
-from simplm_parametrization.utils.load_utils import load_yaml
+from simpl_minerals.utils.load_utils import load_yaml
 
 
 CONFIG_DIR = Path(__file__).parent.parent / "config"

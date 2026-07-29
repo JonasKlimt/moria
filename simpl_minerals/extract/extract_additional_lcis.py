@@ -11,7 +11,7 @@ import bw2data as bd
 import bw2io as bi
 
 
-# Additional inventories live in simplm_parametrization/data
+# Additional inventories live in simpl_minerals/data
 ADDITIONAL_LCI_PATH = Path(__file__).parent.parent / "data" / "additional_inventories.xlsx"
 
 # Some parameters depend on inventories stored on a different worksheet.

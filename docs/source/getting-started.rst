@@ -20,15 +20,15 @@ This package is currently distributed via GitHub. Clone the repository and insta
 
 .. code-block:: bash
 
-   git clone https://github.com/JonasKlimt/simplm_parametrization
-   cd simplm_parametrization
+   git clone https://github.com/JonasKlimt/simpl_minerals
+   cd simpl_minerals
 
 **Step 2: Create the Conda Environment**
 
 .. code-block:: bash
 
    conda env create -f environment.yml
-   conda activate simplm_parametrization
+   conda activate simpl_minerals
 
 This creates an isolated environment with all required dependencies (Brightway2, Wurst, PyYAML, Pandas, Openpyxl, etc.).
 
@@ -65,7 +65,7 @@ A blank parameter template is available at:
 
 .. code-block:: text
 
-   simplm_parametrization/config/parameter_template.xlsx
+   simpl_minerals/config/parameter_template.xlsx
 
 Use this template to define your parameter assumptions. The template structure is explained in the :doc:`parameters` documentation.
 
@@ -76,7 +76,7 @@ Mode 1: Brightway with Excel Parameters
 
 .. code-block:: python
 
-   from simplm_parametrization import parametrize_inventories
+   from simpl_minerals import parametrize_inventories
    import brightway2 as bw
 
    # Initialize your brightway project
@@ -102,7 +102,7 @@ Mode 2: Wurst Format with Excel Parameters
 
 .. code-block:: python
 
-   from simplm_parametrization import parametrize_inventories
+   from simpl_minerals import parametrize_inventories
 
    # Load your database in Wurst format (list of dictionaries)
    wurst_db = [...]  # Your Wurst database
@@ -128,7 +128,7 @@ This advanced mode automatically extracts parameter values from IAM data and app
 
 .. code-block:: python
 
-   from simplm_parametrization import parametrize_inventories
+   from simpl_minerals import parametrize_inventories
    from premise import get_iam_data
 
    # Load IAM data (e.g., from premise)

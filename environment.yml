@@ -1,4 +1,4 @@
-name: simplm_parametrization
+name: simpl_minerals
 channels:
   - conda-forge
 dependencies:

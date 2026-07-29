@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from simplm_parametrization.extract.extract_parameters import extract_parameter_excel
+from simpl_minerals.extract.extract_parameters import extract_parameter_excel
 
 
 @pytest.fixture

@@ -3,7 +3,7 @@
 from typing import Any, Dict, List
 import bw2data as bd
 
-from simplm_parametrization.extract import extract_additional_lcis
+from simpl_minerals.extract import extract_additional_lcis
 
 # Cache to avoid repeatedly scanning the background database for the same lookup
 _PROVIDER_CACHE = {}

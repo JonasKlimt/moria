@@ -20,7 +20,7 @@ scenario. There is exactly one row per ``(from key, to key, flow type)`` matrix 
 differs from the base value -- so a consumer of the file overrides the base matrix only where
 needed.
 
-See ``simplm_parametrization.main.parametrize_inventories(..., superstructure=True)``.
+See ``simpl_minerals.main.parametrize_inventories(..., superstructure=True)``.
 """
 
 from __future__ import annotations

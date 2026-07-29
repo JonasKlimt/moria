@@ -2,7 +2,7 @@ import copy
 
 import pytest
 
-from simplm_parametrization import main
+from simpl_minerals import main
 
 
 def test_parametrize_inventories_mode_1_brightway_excel(monkeypatch):

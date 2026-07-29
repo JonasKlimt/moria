@@ -1,6 +1,6 @@
 import bw2data as bd
 
-from simplm_parametrization.extract.extract_db import extract_activity_db
+from simpl_minerals.extract.extract_db import extract_activity_db
 
 
 def _extract_niobium():

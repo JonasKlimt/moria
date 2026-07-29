@@ -1,4 +1,4 @@
-# simplm_parametrization
+# simpl_minerals
 
 ![Python](https://img.shields.io/badge/python-3.11-blue.svg)
 ![License](https://img.shields.io/badge/license-BSD--3--Clause-green.svg)
@@ -18,7 +18,7 @@ The following describes only the core extract > transform > load scripts of the 
 Utilities, test, notebooks, config files, etc. are excluded.
 
 ```
-├── simplm_parametrization
+├── simpl_minerals
     |
     ├── main.py        <- Stores main function through which package can be used
     │
@@ -58,12 +58,12 @@ Clone the repository and install the package in development mode:
 
 ```bash
 # Clone the repository
-git clone https://github.com/JonasKlimt/simplm_parametrization
-cd simplm_parametrization
+git clone https://github.com/JonasKlimt/simpl_minerals
+cd simpl_minerals
 
 # Create and activate conda environment
 conda env create -f environment.yml
-conda activate simplm_parametrization
+conda activate simpl_minerals
 
 # Install package in editable mode (development mode)
 pip install -e .
@@ -81,7 +81,7 @@ The model works with both brightway 2 and 2.5.
 Create your own parameter assumptions.
 A blank parameter template is available at:
 ```
-simplm_parametrization/config/parameter_template.xlsx
+simpl_minerals/config/parameter_template.xlsx
 ```
 
 Use this template to define your parameter assumptions. Refer to the "info" sheet and the "description" column in the "parameters" sheet, or the [Parameters](docs/source/parameters.rst) documentation for detailed information.
@@ -94,7 +94,7 @@ The main entry point is the `parametrize_inventories()` function, which applies 
 
  Using the model on a brightway project
 ```python
-from simplm_parametrization import parametrize_inventories
+from simpl_minerals import parametrize_inventories
 import brightway2 as bw
 
 # Initialize your brightway project
@@ -111,7 +111,7 @@ updated_db = parametrize_inventories(
 
 Using the model on a wurst database
 ```python
-from simplm_parametrization import parametrize_inventories
+from simpl_minerals import parametrize_inventories
 import brightway2 as bw
 import wurst as ws
 

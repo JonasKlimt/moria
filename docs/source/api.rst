@@ -7,7 +7,7 @@ Core Modules
 Main Module
 ~~~~~~~~~~~
 
-.. automodule:: simplm_parametrization.main
+.. automodule:: simpl_minerals.main
    :members:
    :undoc-members:
    :show-inheritance:
@@ -18,7 +18,7 @@ Extract Module
 Database Extraction
 ^^^^^^^^^^^^^^^^^^^
 
-.. automodule:: simplm_parametrization.extract.extract_db
+.. automodule:: simpl_minerals.extract.extract_db
    :members:
    :undoc-members:
    :show-inheritance:
@@ -26,7 +26,7 @@ Database Extraction
 Parameter Extraction
 ^^^^^^^^^^^^^^^^^^^^
 
-.. automodule:: simplm_parametrization.extract.extract_parameters
+.. automodule:: simpl_minerals.extract.extract_parameters
    :members:
    :undoc-members:
    :show-inheritance:
@@ -34,7 +34,7 @@ Parameter Extraction
 Additional LCI Extraction
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. automodule:: simplm_parametrization.extract.extract_additional_lcis
+.. automodule:: simpl_minerals.extract.extract_additional_lcis
    :members:
    :undoc-members:
    :show-inheritance:
@@ -45,7 +45,7 @@ Transform Module
 Parametrization
 ^^^^^^^^^^^^^^^
 
-.. automodule:: simplm_parametrization.transform.parametrization
+.. automodule:: simpl_minerals.transform.parametrization
    :members:
    :undoc-members:
    :show-inheritance:
@@ -53,7 +53,7 @@ Parametrization
 Parameter Handlers
 ^^^^^^^^^^^^^^^^^^
 
-.. automodule:: simplm_parametrization.transform.handlers
+.. automodule:: simpl_minerals.transform.handlers
    :members:
    :undoc-members:
    :show-inheritance:
@@ -61,7 +61,7 @@ Parameter Handlers
 Load Module
 ~~~~~~~~~~~
 
-.. automodule:: simplm_parametrization.load.export_db
+.. automodule:: simpl_minerals.load.export_db
    :members:
    :undoc-members:
    :show-inheritance:
@@ -72,7 +72,7 @@ Utility Modules
 Database Modification
 ^^^^^^^^^^^^^^^^^^^^^
 
-.. automodule:: simplm_parametrization.utils.db_modification_utils
+.. automodule:: simpl_minerals.utils.db_modification_utils
    :members:
    :undoc-members:
    :show-inheritance:
@@ -80,7 +80,7 @@ Database Modification
 Energy Conversion
 ^^^^^^^^^^^^^^^^^
 
-.. automodule:: simplm_parametrization.utils.energy_conversion_utils
+.. automodule:: simpl_minerals.utils.energy_conversion_utils
    :members:
    :undoc-members:
    :show-inheritance:
@@ -88,7 +88,7 @@ Energy Conversion
 Reductant Conversion
 ^^^^^^^^^^^^^^^^^^^^
 
-.. automodule:: simplm_parametrization.utils.reductant_conversion_utils
+.. automodule:: simpl_minerals.utils.reductant_conversion_utils
    :members:
    :undoc-members:
    :show-inheritance:
@@ -96,7 +96,7 @@ Reductant Conversion
 Renewables Utilities
 ^^^^^^^^^^^^^^^^^^^^
 
-.. automodule:: simplm_parametrization.utils.renewables_utils
+.. automodule:: simpl_minerals.utils.renewables_utils
    :members:
    :undoc-members:
    :show-inheritance:
@@ -104,7 +104,7 @@ Renewables Utilities
 Load Utilities
 ^^^^^^^^^^^^^^
 
-.. automodule:: simplm_parametrization.utils.load_utils
+.. automodule:: simpl_minerals.utils.load_utils
    :members:
    :undoc-members:
    :show-inheritance:
@@ -147,7 +147,7 @@ Configuration Files
 Parameter Mapping
 ~~~~~~~~~~~~~~~~~
 
-Location: ``simplm_parametrization/config/parameter_mapping.yml``
+Location: ``simpl_minerals/config/parameter_mapping.yml``
 
 Defines which parameters apply to which activities and exchanges:
 
@@ -168,6 +168,6 @@ Defines which parameters apply to which activities and exchanges:
 Stage Aliases
 ~~~~~~~~~~~~~
 
-Location: ``simplm_parametrization/config/mineral_dataset_naming_convention.yml``
+Location: ``simpl_minerals/config/mineral_dataset_naming_convention.yml``
 
 Maps activity name conventions to standard stage names for consistent parameter application.

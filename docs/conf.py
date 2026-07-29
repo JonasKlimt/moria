@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.abspath('../../'))
 
 # -- Project information -----------------------------------------------
 
-project = 'simplm_parametrization'
+project = 'simpl_minerals'
 copyright = '2024, Jonas Klimt, CML, Leiden University'
 author = 'Jonas Klimt, CML, Leiden University'
 release = '0.1.0'

@@ -5,13 +5,13 @@ import os
 import time
 from typing import Any
 
-from simplm_parametrization.extract.extract_db import extract_activity_db
-from simplm_parametrization.extract.extract_parameters import extract_parameter_excel
-from simplm_parametrization.extract.extract_additional_lcis import extract_additional_lcis
-from simplm_parametrization.extract.extract_iam_parameters import extract_parameter_iam
-from simplm_parametrization.transform.parametrization import _load_stage_aliases, _matches_stage, apply_parameters
-from simplm_parametrization.load.export_db import export
-from simplm_parametrization.load.export_scenario_difference import (
+from simpl_minerals.extract.extract_db import extract_activity_db
+from simpl_minerals.extract.extract_parameters import extract_parameter_excel
+from simpl_minerals.extract.extract_additional_lcis import extract_additional_lcis
+from simpl_minerals.extract.extract_iam_parameters import extract_parameter_iam
+from simpl_minerals.transform.parametrization import _load_stage_aliases, _matches_stage, apply_parameters
+from simpl_minerals.load.export_db import export
+from simpl_minerals.load.export_scenario_difference import (
 	build_scenario_difference,
 	export_scenario_difference_file,
 	_default_sdf_path,

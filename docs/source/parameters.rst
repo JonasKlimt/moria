@@ -8,7 +8,7 @@ A blank parameter template is available at:
 
 .. code-block:: text
 
-   simplm_parametrization/config/parameter_template_blank.xlsx
+   simpl_minerals/config/parameter_template_blank.xlsx
 
 Use this template to define your parameter assumptions for each scenario. The template should include:
 
@@ -24,7 +24,7 @@ When the model is called from within premise (i.e., using IAM variables to find 
 Overview
 --------
 
-Parameters are the core mechanism for modifying life cycle inventory data in the mineral supply chain model. Each parameter corresponds to a specific change of activities or exchanges in the database and is implemented as a handler function in the ``simplm_parametrization.transform.handlers`` module.
+Parameters are the core mechanism for modifying life cycle inventory data in the mineral supply chain model. Each parameter corresponds to a specific change of activities or exchanges in the database and is implemented as a handler function in the ``simpl_minerals.transform.handlers`` module.
 
 All parameter handlers follow a standard interface and are registered using the ``@register_handler`` decorator. Handler functions receive:
 
@@ -37,9 +37,9 @@ All parameter handlers follow a standard interface and are registered using the 
 
 The handler functions modify the activity or exchange in place.
 
-The file ``simplm_parametrization/config/parameter_mapping.yml`` specifies to which raw material/mineral/metal, which stage (mining, concentration, purification, or refining), and which exchange the parameter applies to. The expected parameter name in the parameter excels is also specified in this file.
+The file ``simpl_minerals/config/parameter_mapping.yml`` specifies to which raw material/mineral/metal, which stage (mining, concentration, purification, or refining), and which exchange the parameter applies to. The expected parameter name in the parameter excels is also specified in this file.
 
-All model variables (e.g., ore grade-energy equation variables, electrification conversion factors, etc.) used in the parameter handlers are defined in the ``simplm_parametrization/config/model_variables.yml`` file.
+All model variables (e.g., ore grade-energy equation variables, electrification conversion factors, etc.) used in the parameter handlers are defined in the ``simpl_minerals/config/model_variables.yml`` file.
 
 
 Available Parameters

@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 import pytest
 
-from simplm_parametrization.load.export_db import _find_input_values, _validate_production_exchanges
+from simpl_minerals.load.export_db import _find_input_values, _validate_production_exchanges
 
 
 def test_find_input_values_accepts_product_field_on_exchange():
@@ -30,7 +30,7 @@ def test_find_input_values_accepts_product_field_on_exchange():
         }
     ]
 
-    with patch("simplm_parametrization.load.export_db.bd.Database", return_value=background_activities):
+    with patch("simpl_minerals.load.export_db.bd.Database", return_value=background_activities):
         result = _find_input_values(activities, "ecoinvent")
 
     assert result[0]["exchanges"][0]["input"] == ("ecoinvent", "bg-1")
@@ -61,7 +61,7 @@ def test_find_input_values_accepts_product_field_on_background_activity():
         }
     ]
 
-    with patch("simplm_parametrization.load.export_db.bd.Database", return_value=background_activities):
+    with patch("simpl_minerals.load.export_db.bd.Database", return_value=background_activities):
         result = _find_input_values(activities, "ecoinvent")
 
     assert result[0]["exchanges"][0]["input"] == ("ecoinvent", "bg-2")
@@ -82,7 +82,7 @@ def test_find_input_values_raises_when_reference_product_alias_is_missing():
         }
     ]
 
-    with patch("simplm_parametrization.load.export_db.bd.Database", return_value=[]):
+    with patch("simpl_minerals.load.export_db.bd.Database", return_value=[]):
         with pytest.raises(ValueError, match="reference product/product"):
             _find_input_values(activities, "ecoinvent")
 

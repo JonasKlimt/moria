@@ -4,10 +4,10 @@ from pathlib import Path
 import bw2data as bd
 import pytest
 
-from simplm_parametrization.extract.extract_db import extract_activity_db
-from simplm_parametrization.extract.extract_parameters import extract_parameter_excel
-from simplm_parametrization.extract import extract_additional_lcis
-from simplm_parametrization.transform.parametrization import (
+from simpl_minerals.extract.extract_db import extract_activity_db
+from simpl_minerals.extract.extract_parameters import extract_parameter_excel
+from simpl_minerals.extract import extract_additional_lcis
+from simpl_minerals.transform.parametrization import (
     load_yaml, 
     _load_stage_aliases, 
     _load_material_aliases,
@@ -15,7 +15,7 @@ from simplm_parametrization.transform.parametrization import (
     apply_parameters,
     MAPPING_FILE
 )
-from simplm_parametrization.transform import handlers as parameter_handlers
+from simpl_minerals.transform import handlers as parameter_handlers
 
 
 TEST_EXCEL_FILEPATH = Path(__file__).with_name("test_parameter_template.xlsx")
