@@ -10,6 +10,8 @@ import bw2data as bd
 
 import bw2io as bi
 
+from ..utils.parameter_value_utils import resolve_parameter_value
+
 
 # Additional inventories live in simpl_minerals/data
 ADDITIONAL_LCI_PATH = Path(__file__).parent.parent / "data" / "additional_inventories.xlsx"
@@ -87,6 +89,20 @@ def _match_exchanges_to_wurst_db(
                 exchange["database"] = producer.get("database")
 
 
+def _is_entry_active(parameter_name: str, entry: dict[str, Any]) -> bool:
+    """Return True when a parameter entry is applied (its effective value is not None)."""
+    return (
+        resolve_parameter_value(
+            parameter_name,
+            entry.get("value"),
+            entry.get("default"),
+            bool(entry.get("relative_to_default", False)),
+            warn=False,
+        )
+        is not None
+    )
+
+
 def _should_import_sheet(
     sheet_name: str,
     parameters_dict: dict[str, Any],
@@ -112,8 +128,7 @@ def _should_import_sheet(
     for entry in entries:
         if not isinstance(entry, dict):
             continue
-        param_value = entry.get("value")
-        if not pd.isna(param_value) and param_value != 0:
+        if _is_entry_active(sheet_name, entry):
             return True
     return False
 
@@ -144,8 +159,7 @@ def _filter_activities_by_parameters(
         for entry in entries:
             if not isinstance(entry, dict):
                 continue
-            param_value = entry.get("value")
-            if not pd.isna(param_value) and param_value != 0:
+            if _is_entry_active(parameter_name, entry):
                 required_sheets.update(required)
                 break
 

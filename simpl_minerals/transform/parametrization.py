@@ -9,6 +9,7 @@ import pandas as pd
 
 from .handlers import PARAMETER_HANDLERS
 from ..utils.load_utils import load_yaml
+from ..utils.parameter_value_utils import resolve_parameter_value
 
 CONFIG_DIR = Path(__file__).parent.parent / "config"
 MAPPING_FILE = CONFIG_DIR / "parameter_mapping.yml"
@@ -178,28 +179,36 @@ def _extract_flow_targets(flow_spec: dict[str, Any]) -> list[tuple[str | None, s
     return targets
 
 
-def _parse_parameter_entry(parameter_entry: Any) -> tuple[Any, Any | None, Any | None]:
+def _parse_parameter_entry(
+    parameter_entry: Any,
+) -> tuple[Any, Any | None, Any | None, bool]:
     """
-    Parse a parameter entry into scenario value, default value, and location.
+    Parse a parameter entry into scenario value, default value, location and delta flag.
 
     Args:
         parameter_entry (Any): Either a scalar value or a dict containing
-            "value", optional "default", and optional "location".
+            "value", optional "default", optional "location", and optional
+            "relative_to_default" (True for Excel input, where the value is applied as
+            the difference to the default).
 
     Returns:
-        tuple[Any, Any | None, Any | None]: Scenario value, default value, and location.
-            Location is None when not provided, or NaN when the Excel cell was empty.
+        tuple[Any, Any | None, Any | None, bool]: Scenario value, default value, location,
+            and whether the value is defined relative to the default. Location is None when
+            not provided, or NaN when the Excel cell was empty.
     """
     if isinstance(parameter_entry, dict):
         return (
             parameter_entry.get("value"),
             parameter_entry.get("default"),
             parameter_entry.get("location"),
+            bool(parameter_entry.get("relative_to_default", False)),
         )
-    return parameter_entry, None, None
+    return parameter_entry, None, None, False
 
 
-def _iter_parameter_entries(parameter_entry: Any) -> list[tuple[Any, Any | None, Any | None]]:
+def _iter_parameter_entries(
+    parameter_entry: Any,
+) -> list[tuple[Any, Any | None, Any | None, bool]]:
     """Normalize one or many parameter entries to a list of parsed tuples."""
     if isinstance(parameter_entry, list):
         return [_parse_parameter_entry(entry) for entry in parameter_entry]
@@ -239,6 +248,7 @@ def _append_parameter_change_comment(
     exchange: dict[str, Any],
     parameter_name: str,
     original_amount: Any,
+    value_note: str = "",
 ) -> None:
     """
     Append a human-readable change note to an exchange comment field.
@@ -247,6 +257,7 @@ def _append_parameter_change_comment(
         exchange (dict[str, Any]): Exchange dictionary to annotate.
         parameter_name (str): Name of the applied parameter.
         original_amount (Any): Exchange amount before modification.
+        value_note (str): Optional note on how the applied value was derived.
     """
     original = float(original_amount)
     updated = float(exchange.get("amount", original_amount))
@@ -258,6 +269,7 @@ def _append_parameter_change_comment(
     comment_line = (
         f"Applying the parameter \"{parameter_name}\" changed this flow "
         f"by {formatted_change} {unit}."
+        f"{value_note}"
     )
 
     existing_comment = exchange.get("comment", "")
@@ -279,6 +291,7 @@ def _apply_parameter_handlers(
     parameter_value: Any,
     parameter_default_value: Any | None,
     bg_db: str,
+    value_note: str = "",
 ) -> None:
     """
     Apply the parameter-specific handler to one exchange.
@@ -288,9 +301,12 @@ def _apply_parameter_handlers(
         exchange (dict[str, Any]): Exchange dictionary, modified in place.
         activities (list[dict[str, Any]]): Full list of activities.
         parameter_name (str): The name of the parameter to apply.
-        parameter_value (Any): Scenario-specific parameter value.
+        parameter_value (Any): Value passed to the handler (the delta to the default for
+            non-ore-grade Excel parameters).
         parameter_default_value (Any | None): Default parameter value from Excel.
         bg_db (str): Background database name.
+        value_note (str): Optional note on how the applied value was derived, added to
+            the exchange comment.
 
     Returns:
         None: Modifications are made in place.
@@ -312,7 +328,7 @@ def _apply_parameter_handlers(
         parameter_default_value=parameter_default_value,
         parameter_name=parameter_name,
     )
-    _append_parameter_change_comment(exchange, parameter_name, original_amount)
+    _append_parameter_change_comment(exchange, parameter_name, original_amount, value_note)
 
 
 def apply_parameters(
@@ -383,10 +399,26 @@ def apply_parameters(
         modified_exchanges: set[tuple[int, int]] = set()
 
         parameter_entries = _iter_parameter_entries(parameter_values.get(parameter_name))
-        for param_value, param_default_value, param_location in parameter_entries:
-            # Skip inactive values for this scenario.
-            if param_value is None or pd.isna(param_value) or param_value == 0:
+        for (
+            scenario_value,
+            param_default_value,
+            param_location,
+            relative_to_default,
+        ) in parameter_entries:
+            # Excel values are applied as the delta to the default already in the inventories.
+            # Skip inactive values (blank, zero, or not above the default) for this scenario.
+            param_value = resolve_parameter_value(
+                parameter_name, scenario_value, param_default_value, relative_to_default
+            )
+            if param_value is None:
                 continue
+            value_note = (
+                f" (scenario value {scenario_value}, default "
+                f"{0 if pd.isna(param_default_value) else param_default_value}, "
+                f"applied value {param_value:.6g})"
+                if relative_to_default and param_value != scenario_value
+                else ""
+            )
 
             parameter_applied += 1
 
@@ -506,6 +538,7 @@ def apply_parameters(
                                             param_value,
                                             param_default_value,
                                             bg_db,
+                                            value_note,
                                         )
                                         if profile_enabled:
                                             profile_handler_seconds += time.perf_counter() - handler_started

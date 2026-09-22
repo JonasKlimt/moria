@@ -14,7 +14,7 @@ Use this template to define your parameter assumptions for each scenario. The te
 
 - A **"parameters" column** listing the parameters to be modified (expected names can be found in the ``parameter_mapping.yml`` file)
 - A **"location" column** specifying the ecoinvent dataset location to which the parameter applies (blank is assumed to apply to all locations)
-- A **"default" column** with default values for reference comparisons (only mandatory for ore grade parameters, to calculate relative changes)
+- A **"default" column** with the parameter values already embodied in the input inventories. For ore grade parameters it is mandatory and used to calculate relative changes. For all other parameters the model applies the difference between scenario value and default (a blank default counts as 0). Scenario values below the default are not supported: they are not applied and a warning is printed. This only applies to Excel input; IAM values are applied as absolute values.
 - One or multiple **scenario columns** listing the parameter values for each scenario (e.g., "base", "2050_low", "2050_high")
 
 Additionally, the following configuration file ``parameter_mapping.yml`` define to which raw material/mineral/metal, which stage (mining, concentration, purification, or refining), and which exchange the parameter applies to. The expected parameter name in the parameter excels is also specified in this file.

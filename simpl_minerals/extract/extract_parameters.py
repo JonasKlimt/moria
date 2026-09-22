@@ -142,6 +142,18 @@ def extract_parameter_excel(
         dict(zip(parameter_names, df[location_col])) if location_col is not None else {}
     )
 
+    # Default values have to be between 0 and 1
+    invalid_defaults = [
+        f'Parameter "{name}", default {value}'
+        for name, value in default_values.items()
+        if isinstance(value, Real) and not pd.isna(value) and not 0 <= value <= 1
+    ]
+    if invalid_defaults:
+        raise ValueError(
+            "Default values outside the allowed range [0, 1] were found in the Excel file:\n"
+            + "\n".join(invalid_defaults)
+        )
+
     scenarios: dict[str, dict[str, dict[str, Any]]] = {}
     for scenario in df.columns[1:]:
         if str(scenario).strip().lower() in IGNORED_PARAMETER_COLUMNS:
@@ -159,6 +171,8 @@ def extract_parameter_excel(
                 "value": scenario_values.get(parameter_name),
                 "default": default_values.get(parameter_name),
                 "location": location_values.get(parameter_name),
+                # Excel values are applied as the difference to the default.
+                "relative_to_default": True,
             }
             for parameter_name in parameter_names
         }

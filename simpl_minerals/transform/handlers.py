@@ -17,6 +17,11 @@ The following arguments are passed to each handler function:
     The parameter_value is described in each function's docstring.
     Other arguments are standard for all handler functions.
 
+    For Excel input, parameter_value of all non-ore-grade handlers is the difference between the
+    scenario value and the default value (the inventories already embody the default), applied
+    to the current exchange amount. Ore-grade handlers receive the absolute scenario value and
+    the default and compute the relative change themselves.
+
 Parameters are grouped according to the classification in Klimt et al. (2026).
 """
 
@@ -58,6 +63,10 @@ def model_var(key: str) -> float | tuple[float, float]:
 # Dictionary to hold all parameter handlers, i.e., parameter names mapped to their functions
 PARAMETER_HANDLERS = {}
 
+# Parameters whose handlers use the absolute scenario value and the default themselves
+# (ore grade). All other parameters receive the delta between scenario value and default.
+DEFAULT_BASED_PARAMETERS: set[str] = set()
+
 # Track one-time warnings to avoid repeated log noise across multiple matching flows.
 _water_circularity_warning_emitted = False
 
@@ -66,6 +75,8 @@ def register_handler(parameter: str) -> Callable[[Callable[..., None]], Callable
     def decorator(func: Callable[..., None]) -> Callable[..., None]:
         accepts_default = "parameter_default_value" in inspect.signature(func).parameters
         accepts_parameter_name = "parameter_name" in inspect.signature(func).parameters
+        if accepts_default:
+            DEFAULT_BASED_PARAMETERS.add(parameter)
 
         def wrapper(
             activity: dict[str, Any],
