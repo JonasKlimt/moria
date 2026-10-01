@@ -5,6 +5,11 @@ import bw2data as bd
 
 from simpl_minerals.extract import extract_additional_lcis
 
+# Caches keyed on id() of an in-memory list store (source, value) entries and are read
+# through _cache_get, which verifies the source is still the same object. CPython reuses
+# ids of garbage-collected lists (e.g. per-scenario database copies), so an id alone
+# could hand back dicts belonging to a dead database.
+
 # Cache to avoid repeatedly scanning the background database for the same lookup
 _PROVIDER_CACHE = {}
 # Cache background database content as a list to prevent re-instantiation and full iteration
@@ -13,10 +18,27 @@ _BG_DATASETS_CACHE = {}
 _BG_PROVIDER_INDEX_CACHE = {}
 # Cache producer lookups for additional inventories to avoid repeated ws.get_one scans
 _ADDITIONAL_PRODUCER_INDEX_CACHE = {}
-# Cache electricity exchange lookups per exchange-list identity and size
-_ELECTRICITY_EXCHANGE_CACHE = {}
 # Cache whether a background source can resolve specific product/producer lookups
 _BG_CAPABILITY_CACHE = {}
+# Cache biosphere flow template indexes per wurst activities-list identity and size
+_BIOSPHERE_FLOW_TEMPLATE_CACHE = {}
+
+
+def clear_lookup_caches() -> None:
+    """Clear per-run lookup caches so references to previous databases are released.
+
+    The Brightway dataset cache (_BG_DATASETS_CACHE) is keyed by database name and kept,
+    since re-reading a background database is expensive and its content does not change
+    within a session.
+    """
+    for cache in (
+        _PROVIDER_CACHE,
+        _BG_PROVIDER_INDEX_CACHE,
+        _ADDITIONAL_PRODUCER_INDEX_CACHE,
+        _BG_CAPABILITY_CACHE,
+        _BIOSPHERE_FLOW_TEMPLATE_CACHE,
+    ):
+        cache.clear()
 
 
 def _bg_cache_key(bg_db: Any) -> Any:
@@ -24,56 +46,77 @@ def _bg_cache_key(bg_db: Any) -> Any:
     return id(bg_db) if isinstance(bg_db, list) else bg_db
 
 
+def _cache_get(cache: dict, key: Any, source: Any) -> Any:
+    """Return the cached value for key if it was stored for this source, else None.
+
+    Lists are compared by identity (their id may be reused after garbage collection);
+    other sources such as Brightway database names are compared by equality.
+    """
+    entry = cache.get(key)
+    if entry is None:
+        return None
+    cached_source, value = entry
+    same = cached_source is source if isinstance(source, list) else cached_source == source
+    return value if same else None
+
+
+def _cache_set(cache: dict, key: Any, source: Any, value: Any) -> None:
+    """Store value under key together with the source it was derived from."""
+    cache[key] = (source, value)
+
+
 def _bg_can_supply_producer_name(bg_db: Any, producer_name: str) -> bool:
     """Return whether bg_db appears to contain a producer matching producer_name."""
     key = (_bg_cache_key(bg_db), f"producer::{producer_name}")
-    cached = _BG_CAPABILITY_CACHE.get(key)
+    cached = _cache_get(_BG_CAPABILITY_CACHE, key, bg_db)
     if cached is not None:
         return cached
 
     # For named Brightway DBs keep behavior of trying lookup directly.
     if isinstance(bg_db, str):
-        _BG_CAPABILITY_CACHE[key] = True
+        _cache_set(_BG_CAPABILITY_CACHE, key, bg_db, True)
         return True
 
     needle = producer_name.lower()
     can_supply = any(needle in str(ds.get("name", "")).lower() for ds in bg_db)
-    _BG_CAPABILITY_CACHE[key] = can_supply
+    _cache_set(_BG_CAPABILITY_CACHE, key, bg_db, can_supply)
     return can_supply
 
 
 def _set_bg_producer_capability(bg_db: Any, producer_name: str, value: bool) -> None:
     """Update cached producer capability for a background source."""
-    _BG_CAPABILITY_CACHE[(_bg_cache_key(bg_db), f"producer::{producer_name}")] = value
+    key = (_bg_cache_key(bg_db), f"producer::{producer_name}")
+    _cache_set(_BG_CAPABILITY_CACHE, key, bg_db, value)
 
 
 def _bg_can_supply_product_name(bg_db: Any, product_name: str) -> bool:
     """Return whether bg_db appears to contain a provider with product_name."""
     key = (_bg_cache_key(bg_db), f"product::{product_name}")
-    cached = _BG_CAPABILITY_CACHE.get(key)
+    cached = _cache_get(_BG_CAPABILITY_CACHE, key, bg_db)
     if cached is not None:
         return cached
 
     # For named Brightway DBs keep behavior of trying lookup directly.
     if isinstance(bg_db, str):
-        _BG_CAPABILITY_CACHE[key] = True
+        _cache_set(_BG_CAPABILITY_CACHE, key, bg_db, True)
         return True
 
     needle = product_name.lower()
     can_supply = any(needle == str(ds.get("reference product", "")).lower() for ds in bg_db)
-    _BG_CAPABILITY_CACHE[key] = can_supply
+    _cache_set(_BG_CAPABILITY_CACHE, key, bg_db, can_supply)
     return can_supply
 
 
 def _set_bg_product_capability(bg_db: Any, product_name: str, value: bool) -> None:
     """Update cached product capability for a background source."""
-    _BG_CAPABILITY_CACHE[(_bg_cache_key(bg_db), f"product::{product_name}")] = value
+    key = (_bg_cache_key(bg_db), f"product::{product_name}")
+    _cache_set(_BG_CAPABILITY_CACHE, key, bg_db, value)
 
 
 def _get_additional_producer_index(database: List[Dict]) -> dict[tuple[str, str, str], Dict]:
     """Build or return cached producer index for additional inventory lookups."""
     cache_key = (id(database), len(database))
-    cached = _ADDITIONAL_PRODUCER_INDEX_CACHE.get(cache_key)
+    cached = _cache_get(_ADDITIONAL_PRODUCER_INDEX_CACHE, cache_key, database)
     if cached is not None:
         return cached
 
@@ -86,7 +129,7 @@ def _get_additional_producer_index(database: List[Dict]) -> dict[tuple[str, str,
             continue
         index.setdefault((name, product, location), ds)
 
-    _ADDITIONAL_PRODUCER_INDEX_CACHE[cache_key] = index
+    _cache_set(_ADDITIONAL_PRODUCER_INDEX_CACHE, cache_key, database, index)
     return index
 
 
@@ -106,8 +149,9 @@ def _get_bg_datasets(bg_db):
 
 def _get_provider_indexes(bg_db_key: Any, datasets: List[Dict]) -> tuple[dict, dict]:
     """Return cached provider indexes for fast product/location and name/location queries."""
-    if bg_db_key in _BG_PROVIDER_INDEX_CACHE:
-        return _BG_PROVIDER_INDEX_CACHE[bg_db_key]
+    cached = _cache_get(_BG_PROVIDER_INDEX_CACHE, bg_db_key, datasets)
+    if cached is not None:
+        return cached
 
     # (reference product, location) -> (market_provider, any_provider)
     by_product_location: dict[tuple[str, str], tuple[Dict | None, Dict | None]] = {}
@@ -135,7 +179,7 @@ def _get_provider_indexes(bg_db_key: Any, datasets: List[Dict]) -> tuple[dict, d
 
         by_product_location[key] = (current_market, current_any)
 
-    _BG_PROVIDER_INDEX_CACHE[bg_db_key] = (by_product_location, by_location)
+    _cache_set(_BG_PROVIDER_INDEX_CACHE, bg_db_key, datasets, (by_product_location, by_location))
     return by_product_location, by_location
 
 
@@ -156,6 +200,131 @@ def _add_parameter_comment(exchange: Dict, amount: float, parameter_name: str) -
         f"Applying the parameter \"{parameter_name}\" added this flow "
         f"with {sign}{formatted_change} {unit}."
     )
+
+
+def append_parameter_change_comment(
+    exchange: Dict,
+    parameter_name: str,
+    original_amount: Any,
+    value_note: str = "",
+) -> None:
+    """
+    Append a human-readable change note to an exchange comment field.
+
+    Args:
+        exchange (Dict): Exchange dictionary to annotate.
+        parameter_name (str): Name of the applied parameter.
+        original_amount (Any): Exchange amount before modification.
+        value_note (str): Optional note on how the applied value was derived.
+    """
+    original = float(original_amount)
+    updated = float(exchange.get("amount", original_amount))
+
+    change = updated - original
+
+    formatted_change = f"{change:.6g}"
+    unit = exchange.get("unit", "")
+    comment_line = (
+        f"Applying the parameter \"{parameter_name}\" changed this flow "
+        f"by {formatted_change} {unit}."
+        f"{value_note}"
+    )
+
+    existing_comment = exchange.get("comment", "")
+    if existing_comment is None:
+        existing_comment = ""
+    existing_comment = str(existing_comment)
+
+    if existing_comment and not existing_comment.endswith("\n"):
+        existing_comment += "\n"
+
+    exchange["comment"] = f"{existing_comment}{comment_line}\n"
+
+
+def scale_and_comment_exchange(exchange: Dict, factor: float, parameter_name: str) -> None:
+    """
+    Scale an exchange amount by a factor and record the change in its comment.
+
+    Args:
+        exchange (Dict): Exchange dictionary, modified in place.
+        factor (float): Multiplier applied to the exchange amount.
+        parameter_name (str): Name of the parameter responsible for the change.
+    """
+    original_amount, _ = scale_exchange_amount(exchange, factor)
+    append_parameter_change_comment(exchange, parameter_name, original_amount)
+
+
+def get_production_amount(activity: Dict, default: float = 1.0) -> float:
+    """
+    Return the amount of the activity's production exchange.
+
+    Args:
+        activity (Dict): Activity dict containing exchanges.
+        default (float): Amount returned when no production exchange exists.
+
+    Returns:
+        float: Production exchange amount, or default when none is found.
+    """
+    for exch in activity.get("exchanges", []):
+        if exch.get("type") == "production":
+            return exch.get("amount", default)
+    return default
+
+
+def find_exchange_by_name(
+    activity: Dict, name_part: str, exchange_type: str = "technosphere"
+) -> Dict | None:
+    """
+    Find the first exchange of a type whose name contains a substring (case-insensitive).
+
+    Args:
+        activity (Dict): Activity dict containing exchanges.
+        name_part (str): Substring to look for in the exchange name.
+        exchange_type (str): Exchange type to consider.
+
+    Returns:
+        Dict | None: The first matching exchange, or None if not found.
+    """
+    needle = name_part.lower()
+    return next(
+        (
+            exch
+            for exch in activity.get("exchanges", [])
+            if exch.get("type") == exchange_type and needle in exch.get("name", "").lower()
+        ),
+        None,
+    )
+
+
+def find_supplying_activity(activities: List[Dict], exchange: Dict) -> Dict | None:
+    """
+    Find the activity in a wurst database that supplies a technosphere exchange.
+
+    The exchange's "input" (database, code) key is used first; if it does not resolve,
+    the activity is matched by name, reference product and location.
+
+    Args:
+        activities (List[Dict]): The complete wurst database.
+        exchange (Dict): Technosphere exchange whose supplier is searched.
+
+    Returns:
+        Dict | None: The supplying activity, or None if not found.
+    """
+    input_key = exchange.get("input")
+    if input_key:
+        for act in activities:
+            if (act.get("database"), act.get("code")) == tuple(input_key):
+                return act
+
+    product = exchange.get("product") or exchange.get("reference product")
+    for act in activities:
+        if (
+            act.get("name") == exchange.get("name")
+            and act.get("location") == exchange.get("location")
+            and (product is None or act.get("reference product") == product)
+        ):
+            return act
+    return None
 
 
 def add_exchange_to_activity(
@@ -291,7 +460,7 @@ def add_exchange_from_background(
         tuple(location_priority),
     )
 
-    provider = cache.get(cache_key)
+    provider = _cache_get(cache, cache_key, bg_db)
 
     # Fast-path: cached provider lookup avoids rebuilding/reading indexes.
     if provider is None:
@@ -358,7 +527,7 @@ def add_exchange_from_background(
             f"No provider found in background DB '{bg_db}' for any of the {', '.join(search_info)}"
         )
 
-    cache.setdefault(cache_key, provider)
+    _cache_set(cache, cache_key, bg_db, provider)
 
     new_exchange = {
         "name": provider.get("name"),
@@ -440,6 +609,97 @@ def add_exchange_from_background_or_additional(
     )
 
 
+def _get_biosphere_flow_template_index(
+    activities: List[Dict],
+) -> tuple[dict[tuple[str, tuple], Dict], dict[tuple[str, str], Dict]]:
+    """Build or return cached biosphere flow indexes for template lookups.
+
+    Indexes existing biosphere exchanges across the wurst database, both by
+    exact (name, categories) and by (name, top-level compartment), so a new
+    exchange can be linked by cloning a real flow's unit/input/database.
+    """
+    cache_key = (id(activities), len(activities))
+    cached = _cache_get(_BIOSPHERE_FLOW_TEMPLATE_CACHE, cache_key, activities)
+    if cached is not None:
+        return cached
+
+    index_exact: dict[tuple[str, tuple], Dict] = {}
+    index_by_compartment: dict[tuple[str, str], Dict] = {}
+    for act in activities:
+        for exch in act.get("exchanges", []):
+            if exch.get("type") != "biosphere":
+                continue
+            name = exch.get("name")
+            categories = exch.get("categories")
+            if not isinstance(name, str) or not categories:
+                continue
+            categories = tuple(categories)
+            index_exact.setdefault((name, categories), exch)
+            index_by_compartment.setdefault((name, categories[0]), exch)
+
+    result = (index_exact, index_by_compartment)
+    _cache_set(_BIOSPHERE_FLOW_TEMPLATE_CACHE, cache_key, activities, result)
+    return result
+
+
+def add_biosphere_exchange(
+    activities: List[Dict],
+    activity: Dict,
+    name: str,
+    categories: tuple,
+    amount: float,
+    parameter_name: str,
+) -> Dict:
+    """
+    Add a biosphere exchange to an activity, cloning its unit/input/database
+    from an existing matching biosphere flow found anywhere in the wurst
+    database.
+
+    An exact (name, categories) match is preferred; if none exists, the first
+    flow with the same name and top-level compartment (categories[0]) is used
+    instead, and the new exchange's categories follow that template so
+    input/code and categories always stay consistent.
+
+    Args:
+        activities (List[Dict]): The complete wurst database to search for a template flow.
+        activity (Dict): The activity to which the exchange should be added.
+        name (str): Name of the biosphere flow to add (e.g., "Carbon dioxide, fossil").
+        categories (tuple): Preferred categories for the new exchange (e.g., ("air",)).
+        amount (float): The amount of the exchange.
+        parameter_name (str): Name of the parameter responsible for creating this exchange.
+    Returns:
+        Dict: The newly created exchange dictionary (also appended to the activity).
+    Raises:
+        ValueError: If no matching biosphere flow exists anywhere in activities.
+    """
+    index_exact, index_by_compartment = _get_biosphere_flow_template_index(activities)
+    template = index_exact.get((name, categories)) or index_by_compartment.get(
+        (name, categories[0])
+    )
+
+    if template is None:
+        raise ValueError(
+            f"No existing biosphere flow found in the database for "
+            f"name='{name}', compartment='{categories[0]}'; cannot create a linked exchange."
+        )
+
+    new_exchange = {
+        "name": template.get("name"),
+        "categories": template.get("categories"),
+        "amount": amount,
+        "unit": template.get("unit"),
+        "type": "biosphere",
+        "input": template.get("input"),
+        "database": template.get("database"),
+    }
+
+    _add_parameter_comment(new_exchange, amount, parameter_name)
+
+    activity.setdefault("exchanges", []).append(new_exchange)
+
+    return new_exchange
+
+
 def find_electricity_exchange(activity: Dict) -> Dict | None:
     """Find an existing electricity exchange in an activity by voltage priority.
 
@@ -453,21 +713,15 @@ def find_electricity_exchange(activity: Dict) -> Dict | None:
     """
     exchanges = activity.get("exchanges", [])
 
-    cache_key = (id(exchanges), len(exchanges))
-    if cache_key in _ELECTRICITY_EXCHANGE_CACHE:
-        return _ELECTRICITY_EXCHANGE_CACHE[cache_key]
-
     def _find_by_voltage(voltage: str) -> Dict | None:
         for exch in exchanges:
             if exch.get("type") == "technosphere" and voltage in exch.get("name", "").lower():
                 return exch
         return None
 
-    result = (
+    return (
         _find_by_voltage("high voltage")
         or _find_by_voltage("medium voltage")
         or _find_by_voltage("low voltage")
     )
-    _ELECTRICITY_EXCHANGE_CACHE[cache_key] = result
-    return result
 

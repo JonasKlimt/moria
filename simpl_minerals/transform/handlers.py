@@ -32,13 +32,20 @@ from typing import Any, Callable
 
 from ..utils.direct_emissions_utils import reduce_environmental_exchanges
 from ..utils.db_modification_utils import (
+    _add_parameter_comment,
+    add_biosphere_exchange,
     add_exchange_from_background,
     add_exchange_from_background_or_additional,
     find_electricity_exchange,
+    find_exchange_by_name,
+    find_supplying_activity,
+    get_production_amount,
+    scale_and_comment_exchange,
     scale_exchange_amount,
 )
 from ..utils.energy_conversion_utils import convert_energy, infer_carrier_from_source_product
 from ..utils.load_utils import load_yaml
+from ..utils.mol_conversion_utils import convert_mol
 from ..utils.ore_grade_utils import calculate_ore_grade_scaling
 
 
@@ -69,6 +76,15 @@ DEFAULT_BASED_PARAMETERS: set[str] = set()
 
 # Track one-time warnings to avoid repeated log noise across multiple matching flows.
 _water_circularity_warning_emitted = False
+
+# Hidden key stashed on an activity dict to accumulate biobased-reductant CO2 state across the
+# handler's multiple calls on that activity (e.g. once for coke, once for hard coal) within one
+# apply_parameters() pass. Safe to store here: apply_parameters always runs against a fresh
+# copy.deepcopy() of the base activities per scenario (see export_scenario_difference.py), so the
+# key never leaks between scenarios, and downstream consumers (link_internal, the SDF's
+# _coordinate_amounts) only read specific known fields off activity/exchange dicts and ignore
+# anything else -- the same way an ad hoc "comment" key on an exchange is already tolerated.
+_BIOBASED_REDUCTANT_STATE_KEY = "_biobased_reductant_co2_state"
 
 # Decorator to register a parameter handler in PARAMETER_HANDLERS.
 def register_handler(parameter: str) -> Callable[[Callable[..., None]], Callable[..., None]]:
@@ -571,6 +587,163 @@ def apply_tailings_backfilling(
     )
 
 
+@register_handler("H2 plasma reduction FeNi")
+def apply_h2_plasma_reduction_feni(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+    parameter_name: str,
+) -> None:
+    """
+    Substitutes FeNi from the rotary-kiln electric furnace (RKEF) route with FeNi from
+    hydrogen-plasma smelting reduction (HPSR), 1:1 per kg of FeNi (Manzoor et al., 2025).
+
+    (...)
+    Args:
+        parameter_value (float): Fraction of RKEF FeNi supplied via HPSR instead
+            (e.g., 0.5 for 50% substitution).
+    """
+    original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
+
+    add_exchange_from_background_or_additional(
+        bg_db=bg_db,
+        activity=activity,
+        exchange=exchange,
+        activities=activities,
+        amount=original_amount * parameter_value,
+        parameter_name=parameter_name,
+        product_name="FeNi",
+        producer_name=(
+            "Purification and refining of ferronickel (FeNi) - "
+            "hydrogen-plasma smelting reduction (HPSR)"
+        ),
+        location="GLO",
+    )
+
+# TODO: move to db modification utils script
+def _was_modified_by(exchange: dict[str, Any], parameter_name: str) -> bool:
+    """
+    Check whether an exchange comment already records a change by a parameter.
+
+    Args:
+        exchange (dict[str, Any]): Exchange dictionary to check.
+        parameter_name (str): Name of the parameter.
+
+    Returns:
+        bool: True when the exchange comment mentions the parameter.
+    """
+    return f'Applying the parameter "{parameter_name}"' in str(exchange.get("comment") or "")
+
+# TODO: move helper functions into separate script? Refractor to reuse across parameters?
+def _scale_electrolysis_for_low_consumable_anode(
+    electrolysis: dict[str, Any],
+    parameter_value: float,
+    parameter_name: str,
+) -> None:
+    """
+    Scales the electrolysis electricity demand to the low consumable anode cell and
+    reduces the fossil CO2 from carbon anode consumption. The electrolysis activity is
+    scaled only once, even if several activities consume it.
+
+    Args:
+        electrolysis (dict[str, Any]): Electrolysis activity, modified in place.
+        parameter_value (float): Share of Al produced with the low consumable anode.
+        parameter_name (str): Name of the applied parameter.
+    """
+    electricity_exchange = find_electricity_exchange(electrolysis)
+    if electricity_exchange is None:
+        print(
+            f"Warning: No electricity exchange found in '{electrolysis.get('name')}' "
+            f"({electrolysis.get('location')}); electricity not adjusted for {parameter_name}."
+        )
+        return
+
+    # Electrolysis activities shared by several consumers are scaled only once.
+    if _was_modified_by(electricity_exchange, parameter_name):
+        print(
+            f"Warning: '{electrolysis.get('name')}' ({electrolysis.get('location')}) was "
+            f"already adjusted for {parameter_name}; skipping repeated scaling."
+        )
+        return
+
+    # Share p of Al uses the new cell, the rest (1 - p) keeps the conventional demand.
+    electricity_ratio = model_var("LOW_CONSUMABLE_ANODE_ELECTRICITY_RATIO")
+    scale_and_comment_exchange(
+        electricity_exchange, 1 + parameter_value * (electricity_ratio - 1), parameter_name
+    )
+
+    # TODO: carbon-anode related emissions need a more thorough treatment (SO2, PAH, PFCs, ...).
+    for exch in electrolysis.get("exchanges", []):
+        if exch.get("type") == "biosphere" and exch.get("name") == "Carbon dioxide, fossil":
+            scale_and_comment_exchange(exch, 1 - parameter_value, parameter_name)
+
+
+@register_handler("Low consumable anode use")
+def apply_low_consumable_anode(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str,
+    parameter_name: str,
+) -> None:
+    """
+    Substitutes the conventional carbon anode of Hall-Heroult electrolysis with a low
+    consumable NiFe2O4-NiO-Ni-Cu anode and increases the electricity demand of the
+    electrolysis accordingly (Paz et al., 2026).
+
+    The substitute is a usage dataset per kg of Al, so it is added per kg of Al
+    electrolysed (the amount of the activity's electrolysis exchange).
+
+    (...)
+    Args:
+        parameter_value (float): Share of Al produced with the low consumable anode
+            (e.g., 0.5 for 50%).
+    """
+    # TODO: make dataset agnostic - also handle datasets where the anode is a direct input
+    # to the electrolysis activity itself (e.g. China).
+    scale_exchange_amount(exchange, 1 - parameter_value)
+
+    electrolysis_exchange = find_exchange_by_name(activity, "electrolysis")
+    if electrolysis_exchange is None:
+        print(
+            f"Warning: No electrolysis exchange found in '{activity.get('name')}' "
+            f"({activity.get('location')}); {parameter_name} is added per production "
+            "amount and electricity is not adjusted."
+        )
+        aluminium_amount = get_production_amount(activity)
+    else:
+        aluminium_amount = electrolysis_exchange.get("amount", 0)
+
+    add_exchange_from_background_or_additional(
+        bg_db=bg_db,
+        activity=activity,
+        exchange=exchange,
+        activities=activities,
+        amount=aluminium_amount * parameter_value,
+        parameter_name=parameter_name,
+        product_name="Low consumable anode usage",
+        producer_name="Low consumable anode usage per 1kg of Al ingot",
+        location="GLO",
+    )
+
+    if electrolysis_exchange is None:
+        return
+
+    electrolysis = find_supplying_activity(activities, electrolysis_exchange)
+    if electrolysis is None:
+        print(
+            f"Warning: Electrolysis activity '{electrolysis_exchange.get('name')}' "
+            f"({electrolysis_exchange.get('location')}) not found; electricity not "
+            f"adjusted for {parameter_name}."
+        )
+        return
+
+    _scale_electrolysis_for_low_consumable_anode(electrolysis, parameter_value, parameter_name)
+
+
 ###################################### Process Efficiency ######################################
 
 @register_handler("energy efficiency M/C")
@@ -707,6 +880,65 @@ def apply_biobased_reductant(
         )
     else:
         alternative_amount = replaced_amount
+
+    # Estimate the CO2-equivalent carbon content of the biocarbon added (i.e., what would be
+    # emitted if it were fully oxidised to CO2), and check whether the activity's existing
+    # CO2 + CO biosphere flows (the latter expressed as CO2-equivalent) already account for it.
+    calc_co2 = alternative_amount * model_var("PELLETIZED_BIOCARBON_CO2_UPTAKE")
+
+    existing_co2 = 0.0
+    existing_co2_exchange = None
+    existing_co = 0.0
+    for exch in activity.get("exchanges", []):
+        if exch.get("type") != "biosphere" or not exch.get("categories"):
+            continue
+        if exch["categories"][0] != "air":
+            continue
+        if exch.get("name") == "Carbon dioxide, fossil":
+            existing_co2 += exch.get("amount", 0)
+            if existing_co2_exchange is None:
+                existing_co2_exchange = exch
+        elif exch.get("name") == "Carbon monoxide, fossil":
+            existing_co += exch.get("amount", 0)
+
+    existing_co_as_co2 = convert_mol(
+        convert_from="carbon monoxide", convert_to="carbon dioxide", amount_convert_from=existing_co
+    )
+
+    # An activity can have more than one reductant exchange substituted by this same handler
+    # (e.g. both coke and hard coal), called once per exchange. A plain per-call comparison
+    # against the (already-mutated) running CO2 total would collapse to the max() of the calls'
+    # calc_co2 instead of their sum, since each call would see the previous call's own top-up as
+    # already-sufficient "existing" CO2. Track the true pre-substitution base (snapshotted once,
+    # on the first call for this activity) and the running required total across calls, and set
+    # -- not increment -- the CO2 exchange to the max of the two, recomputed fresh each call.
+    state = activity.get(_BIOBASED_REDUCTANT_STATE_KEY)
+    if state is None:
+        state = {"true_base_co2": existing_co2 + existing_co_as_co2, "cumulative_required": 0.0}
+        activity[_BIOBASED_REDUCTANT_STATE_KEY] = state
+
+    state["cumulative_required"] += calc_co2
+    target_co2_total = max(state["true_base_co2"], state["cumulative_required"])
+    final_diff_co2 = target_co2_total - existing_co2 - existing_co_as_co2
+
+    # If the dataset already reports at least as much CO2 (directly, or as CO expressed as
+    # CO2-equivalent) as the biocarbon's carbon content requires, there is nothing to add;
+    # skip straight to the reductant substitution.
+    if final_diff_co2 > 0:
+        if existing_co2_exchange is not None:
+            existing_co2_exchange["amount"] = (
+                existing_co2_exchange.get("amount", 0) + final_diff_co2
+            )
+            _add_parameter_comment(existing_co2_exchange, final_diff_co2, parameter_name)
+        else:
+            add_biosphere_exchange(
+                activities=activities,
+                activity=activity,
+                name="Carbon dioxide, fossil",
+                categories=("air",),
+                amount=final_diff_co2,
+                parameter_name=parameter_name,
+            )
 
     add_exchange_from_background_or_additional(
         bg_db=bg_db,

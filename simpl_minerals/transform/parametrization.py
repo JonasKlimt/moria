@@ -2,18 +2,24 @@
 
 import os
 import time
+from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import pandas as pd
 
 from .handlers import PARAMETER_HANDLERS
+from ..utils.db_modification_utils import append_parameter_change_comment, clear_lookup_caches
 from ..utils.load_utils import load_yaml
 from ..utils.parameter_value_utils import resolve_parameter_value
 
 CONFIG_DIR = Path(__file__).parent.parent / "config"
 MAPPING_FILE = CONFIG_DIR / "parameter_mapping.yml"
 STAGE_ALIASES = CONFIG_DIR / "mineral_dataset_naming_convention.yml"
+
+# Separators of the name-selector syntax used in parameter_mapping.yml.
+AND_SEPARATOR = " + "
+OR_SEPARATOR = " | "
 
 
 def _load_stage_aliases() -> dict[str, list[str]]:
@@ -63,13 +69,76 @@ def _matches_material(
     return any(alias.lower() in activity_lower for alias in material_aliases)
 
 
+@lru_cache(maxsize=None)
+def _parse_name_expression(expression: str) -> tuple[tuple[str, ...], ...]:
+    """
+    Parse a name selector into AND-groups of OR-alternatives.
+
+    " + " separates AND-groups and " | " separates alternatives within a group, so
+    "a | b + c" means (a OR b) AND c. A "+" without surrounding spaces (e.g. "[P+R]")
+    is part of a term. A selector without separators yields one single-term group.
+
+    Args:
+        expression (str): Selector string from the mapping configuration.
+
+    Returns:
+        tuple[tuple[str, ...], ...]: Lowercased terms, grouped as AND-groups of
+            OR-alternatives.
+    """
+    return tuple(
+        tuple(term for term in group.split(OR_SEPARATOR) if term)
+        for group in expression.lower().split(AND_SEPARATOR)
+    )
+
+
+def _matches_expression(
+    name_lower: str,
+    expression: str,
+    term_matcher: Callable[[str, str], bool],
+) -> bool:
+    """
+    Check whether a name satisfies a parsed name selector.
+
+    Args:
+        name_lower (str): Lowercased activity or exchange name.
+        expression (str): Selector string from the mapping configuration.
+        term_matcher (Callable[[str, str], bool]): Called as term_matcher(name_lower, term)
+            to test a single term.
+
+    Returns:
+        bool: True when every AND-group has at least one matching alternative.
+    """
+    return all(
+        any(term_matcher(name_lower, term) for term in group)
+        for group in _parse_name_expression(expression)
+    )
+
+
+def _contains_term(name_lower: str, term: str) -> bool:
+    """
+    Check whether a lowercased term is a substring of a lowercased name.
+
+    Args:
+        name_lower (str): Lowercased activity or exchange name.
+        term (str): Lowercased selector term.
+
+    Returns:
+        bool: True when the term is contained in the name.
+    """
+    return term in name_lower
+
+
 def _matches_stage(
     activity_name: str,
     stage_name: str,
     aliases: dict[str, list[str]],
 ) -> bool:
     """
-    Check whether an activity name matches a configured stage selector.
+    Check whether an activity name matches a stage selector.
+
+    The selector may combine terms with " + " (AND) and " | " (OR). A term that is a
+    configured stage key matches any of its aliases; any other term is matched
+    literally against the activity name.
 
     Args:
         activity_name (str): Name of the candidate activity.
@@ -91,9 +160,13 @@ def _matches_stage(
         ]
         return any(alias.lower() in activity_lower for alias in all_stage_aliases)
 
-    # Otherwise, check if activity name contains any alias for the specified stage
-    stage_aliases = aliases.get(stage_key, [])
-    return any(alias.lower() in activity_lower for alias in stage_aliases)
+    def _matches_stage_term(name_lower: str, term: str) -> bool:
+        if term in aliases:
+            return any(alias.lower() in name_lower for alias in aliases[term])
+        return term in name_lower
+
+    return _matches_expression(activity_lower, stage_key, _matches_stage_term)
+
 
 def _matches_flow(exchange_name: str, flow_name: str) -> bool:
     """
@@ -101,12 +174,15 @@ def _matches_flow(exchange_name: str, flow_name: str) -> bool:
 
     Args:
         exchange_name (str): Name of the exchange flow.
-        flow_name (str): Flow selector from the mapping configuration.
+        flow_name (str): Flow selector from the mapping configuration, optionally
+            combining terms with " + " (AND) and " | " (OR).
 
     Returns:
-        bool: True when the flow selector is "all" or is contained in the exchange name.
+        bool: True when the flow selector is "all" or matches the exchange name.
     """
-    return flow_name.lower() == "all" or flow_name.lower() in exchange_name.lower()
+    return flow_name.lower() == "all" or _matches_expression(
+        exchange_name.lower(), flow_name, _contains_term
+    )
 
 
 def _matches_any_exclusion(exchange_name: str, excluded_names: list[str]) -> bool:
@@ -115,12 +191,15 @@ def _matches_any_exclusion(exchange_name: str, excluded_names: list[str]) -> boo
 
     Args:
         exchange_name (str): Name of the exchange flow (pre-lowercased).
-        excluded_names (list[str]): Pre-lowercased exclusion selectors from the mapping configuration.
+        excluded_names (list[str]): Pre-lowercased exclusion selectors from the mapping
+            configuration, optionally combining terms with " + " (AND) and " | " (OR).
 
     Returns:
-        bool: True when any exclusion selector is contained in the exchange name.
+        bool: True when any exclusion selector matches the exchange name.
     """
-    return any(excl in exchange_name for excl in excluded_names)
+    return any(
+        _matches_expression(exchange_name, excl, _contains_term) for excl in excluded_names
+    )
 
 
 def _as_list(value: Any) -> list[Any]:
@@ -244,45 +323,6 @@ def _matches_location(activity_location: Any, parameter_location: Any) -> bool:
     return activity_location == parameter_location
 
 
-def _append_parameter_change_comment(
-    exchange: dict[str, Any],
-    parameter_name: str,
-    original_amount: Any,
-    value_note: str = "",
-) -> None:
-    """
-    Append a human-readable change note to an exchange comment field.
-
-    Args:
-        exchange (dict[str, Any]): Exchange dictionary to annotate.
-        parameter_name (str): Name of the applied parameter.
-        original_amount (Any): Exchange amount before modification.
-        value_note (str): Optional note on how the applied value was derived.
-    """
-    original = float(original_amount)
-    updated = float(exchange.get("amount", original_amount))
-
-    change = updated - original
-
-    formatted_change = f"{change:.6g}"
-    unit = exchange.get("unit", "")
-    comment_line = (
-        f"Applying the parameter \"{parameter_name}\" changed this flow "
-        f"by {formatted_change} {unit}."
-        f"{value_note}"
-    )
-
-    existing_comment = exchange.get("comment", "")
-    if existing_comment is None:
-        existing_comment = ""
-    existing_comment = str(existing_comment)
-
-    if existing_comment and not existing_comment.endswith("\n"):
-        existing_comment += "\n"
-
-    exchange["comment"] = f"{existing_comment}{comment_line}\n"
-
-
 def _apply_parameter_handlers(
     activity: dict[str, Any],
     exchange: dict[str, Any],
@@ -328,7 +368,7 @@ def _apply_parameter_handlers(
         parameter_default_value=parameter_default_value,
         parameter_name=parameter_name,
     )
-    _append_parameter_change_comment(exchange, parameter_name, original_amount, value_note)
+    append_parameter_change_comment(exchange, parameter_name, original_amount, value_note)
 
 
 def apply_parameters(
@@ -353,6 +393,9 @@ def apply_parameters(
         "Transforming activities by applying parameters...\n"
         "-------------------------------------------------"
     )
+
+    # Drop lookup caches from earlier runs so they do not pin previous scenario databases.
+    clear_lookup_caches()
 
     mapping: dict[str, Any] = load_yaml(MAPPING_FILE)
     stage_aliases = _load_stage_aliases()
@@ -479,10 +522,12 @@ def apply_parameters(
                             candidate_indices = []
                             stage_pool = stage_indices_by_name.get(stage_key)
                             if stage_pool is None:
+                                # Name expressions / literal stages can match activities without
+                                # any stage alias, so search all activities.
                                 stage_pool = [
                                     idx
-                                    for idx in stage_candidate_indices
-                                    if _matches_stage(activity_names[idx], stage_name_str, stage_aliases)
+                                    for idx, activity_name in enumerate(activity_names)
+                                    if _matches_stage(activity_name, stage_name_str, stage_aliases)
                                 ]
                                 stage_indices_by_name[stage_key] = stage_pool
 

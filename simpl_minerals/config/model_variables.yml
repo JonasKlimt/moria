@@ -15,6 +15,14 @@ model:
     baseline: 0.82
     comment: Fuel boilers are assumed to be 82% efficient (Schoeneberger et al., 2022).
 
+  PELLETIZED_BIOCARBON_CO2_UPTAKE:
+    baseline: 3.673
+    comment: CO2 (kg) taken up during biomass growth per kg of pelletized biocarbon reductant, manually calculated (-3.589 kgCO2-eq/kg biocarbon from carbon dioxide, in air uptake and -0.083 kgCO2-eq/kg biocarbon from cabon dioxide, non-fossil, resource correction) for the pelletized biocarbon inventory (Gul et al., 2021).
+
+  LOW_CONSUMABLE_ANODE_ELECTRICITY_RATIO:
+    baseline: 1.21396
+    comment: Electrolysis cell electricity efficiency with low consumable anode vs. prebaked anode, 16 kWh / 13.18 kWh per kg Al (Paz et al., 2026).
+
   COPPER_ORE_GRADE_ENERGY_RELATION:
     baseline:
       a: 15.63
@@ -23,14 +31,14 @@ model:
 
   NICKEL_SULFIDES_ORE_GRADE_ENERGY_RELATION:
     baseline:
-      a: 20.0
-      b: -0.5
+      a: 198.22
+      b: -0.406
     comment: "Based on E = 198.22 * G ^ (-0.406) with E (MJ/kg ore) and G (%) for the mining and concentration stages (from Van der Voet et al., 2016; based on Norgate and Jahanshahi, 2006)"
 
   NICKEL_LATERITE_ORE_GRADE_ENERGY_RELATION:
     baseline:
-      a: 30.0
-      b: -0.5
+      a: 194.9
+      b: -0.494
     comment: "Based on with E = 194.9 * G ^ (-0.494) with E (MJ/kg ore) and G (%) for the mining and concentration stages (from Van der Voet et al., 2016; based on Norgate and Jahanshahi, 2006)"
 
   LITHIUM_SPODUMENE_ORE_GRADE_ENERGY_RELATION:

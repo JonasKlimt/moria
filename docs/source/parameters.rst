@@ -21,6 +21,26 @@ Additionally, the following configuration file ``parameter_mapping.yml`` define 
 
 When the model is called from within premise (i.e., using IAM variables to find parameter assumptions), the mapping between IAM variabels and parameters is defined in the ``iam_variable_mapping.yml`` file.
 
+Selecting Activities and Exchanges
+----------------------------------
+
+Each parameter in ``parameter_mapping.yml`` selects activities by ``material`` and ``stage`` and exchanges by ``names_included`` / ``names_excluded`` within ``technosphere``, ``biosphere`` or ``production`` blocks. All matching is a case-insensitive substring test on the activity or exchange name.
+
+- A ``stage`` that is a configured stage key (e.g. ``"mining"``, see ``mineral_dataset_naming_convention.yml``) matches any of its aliases (e.g. ``"[M]"``). Any other ``stage`` text is used literally as a filter on activity names, which allows targeting specific datasets (e.g. ``stage: "Al ingot production"``).
+- ``"all"`` is a wildcard for material, stage and flow name.
+- Stage and flow selectors can combine terms: ``" + "`` (with spaces) means AND, ``" | "`` (with spaces) means OR and binds tighter than AND. A ``+`` without spaces (e.g. ``"[P+R]"``) is part of a term. Stage keys inside a combination still expand to their aliases.
+- ``technosphere`` and ``biosphere`` blocks only match exchanges of that type, so the production exchange of an activity is never selected, even if its name matches.
+
+Example (used by the "H2 plasma reduction FeNi" parameter):
+
+.. code-block:: yaml
+
+   stage: "FeNi production | ferronickel production + RKEF | rotary-kiln electric furnace"
+   technosphere:
+     names_included: ["FeNi | ferronickel + RKEF | rotary-kiln electric furnace"]
+
+The stage selects activities whose name contains ("FeNi production" OR "ferronickel production") AND ("RKEF" OR "rotary-kiln electric furnace"). Terms are literal substrings, so "rotary kiln" (without the hyphen) would not match "Rotary-Kiln Electric Furnace".
+
 Overview
 --------
 
@@ -404,6 +424,66 @@ The share of alternative tailings management routes (bioleaching and backfilling
   - The inventory to model backfilling is specific to sulfidic copper tailings (Adrianto et al., 2023) (see :doc:`references`) and may not be representative for other tailings types.
   - The parameter does not consider local geological conditions, which may limit the feasibility of backfilling for specific mines, i.e., activity datasets (this is a modelling constraint but relates more to the assumption of how much tailings can be backfilled).
 
+H2 Plasma Reduction FeNi
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Handler:** ``apply_h2_plasma_reduction_feni()``
+
+Substitutes ferronickel (FeNi) produced via the rotary-kiln electric furnace (RKEF) route with FeNi produced via hydrogen-plasma smelting reduction (HPSR).
+The parameter only applies to the RKEF route producing FeNi. It substitutes the purification and refining stage completely with the dataset "Purification and refining of ferronickel (FeNi) - hydrogen-plasma smelting reduction (HPSR)" (i.e., the processing steps of rotary dryer, rotary kiln and electric furnace), as HPSR is no drop-in solution but requires major changes in process design.
+The inventory is based on Manzoor et al. (2025) (see :doc:`references`) and can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>` (including additional information on modelling choices).
+
+- **Parameter Value**: Fraction of FeNi supplied via HPSR instead of RKEF (e.g., 0.5 for 50% substitution)
+- **Effect**: Reduces the RKEF exchange by multiplying by (1 - parameter_value) and adds the equivalent amount of FeNi (1:1 in kg) from HPSR.
+
+- **Expected parameter name in parameter excels:** "H2 plasma reduction FeNi"
+- **Applies to:**
+
+  - Activities whose name contains ("FeNi production" or "ferronickel production") and ("RKEF" or "rotary-kiln electric furnace")
+  - Nickel
+
+- **Exchanges modified (if exchange name contains):**
+
+  - (\"FeNi\" or \"ferronickel\") and (\"RKEF\" or \"rotary-kiln electric furnace\") (technosphere)
+
+- **Modelling limitiations**:
+  - The inventory is based on small-scale operation calculations and data (Manzoor et al., 2025).
+  - Manzoor et al. (2025) process 24.65 t of ore/concentrate with 1.56% Ni per t of FeNi. This might not be consistent with the Ni content of the ore processed in the dataset where HPSR replaces the RKEF route.
+  - The HPSR dataset is global (GLO), while the replaced RKEF datasets are site specific.
+
+Low Consumable Anode Use
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Handler:** ``apply_low_consumable_anode()``
+
+Substitutes the conventional (prebaked/paste) carbon anode used in the electrolysis of the Hall-Heroult process for aluminium (Al) production with a low consumable NiFe2O4-NiO-Ni-Cu anode.
+The inventory and the novel anode are taken from Paz et al. (2026) (see :doc:`references`) and can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`.
+The dataset that replaces the conventional anode describes the usage of the low consumable anode, i.e., it is already scaled to the consumption rate of the low consumable anode of 0.0001 kg anode per kg of Al produced. It is therefore added per kg of Al electrolysed (the amount of the electrolysis exchange of the activity), not as a mass substitute of the carbon anode.
+The usage of the novel anode also increases the electricity demand of the electrolysis by a factor of 1.214 (16 kWh vs. 13.18 kWh electricity used in the cell per kg of Al with the novel vs. the conventional anode). The handler follows the electrolysis exchange of the activity (name contains "electrolysis") to the electrolysis activity and scales its electricity exchange accordingly.
+As the direct emissions from consuming the carbon anode are assumed to be reduced, the fossil CO2 emissions of the electrolysis are reduced in proportion to the share of Al produced with the low consumable anode.
+
+- **Parameter Value**: Share of Al produced with the low consumable anode (e.g., 0.5 for 50%)
+- **Effect**:
+
+  - Reduces the conventional anode exchange by multiplying by (1 - parameter_value) and adds the low consumable anode usage with parameter_value x kg of Al electrolysed (or x the production amount of the activity, if no electrolysis exchange is found).
+  - Multiplies the electricity exchange of the electrolysis activity by 1 + parameter_value x (16/13.18 - 1), i.e., up to +21.4%.
+  - Multiplies the fossil CO2 emissions of the electrolysis activity by (1 - parameter_value).
+
+- **Expected parameter name in parameter excels:** "Low consumable anode use"
+- **Applies to:**
+
+  - Activities whose name contains "Al ingot production"
+  - Aluminium
+
+- **Exchanges modified (if exchange name contains):**
+
+  - \"Anode/Paste production\" (technosphere)
+  - Electricity (high, medium, or low voltage) and \"Carbon dioxide, fossil\" in the linked electrolysis activity
+
+- **Modelling limitiations**:
+  - Other direct emissions tan carbon dioxide related to the carbon anode consumption are not changed, as it is unclear if the low consumable anode would reduce them as well.
+  - Datasets where the anode is a direct input to the electrolysis activity are not covered yet.
+
 Process Efficiency
 ^^^^^^^^^^^^^^^^^^
 
@@ -581,8 +661,10 @@ Here we use an inventory of a pelletized biocarbon reductant, produced to replac
 We use the inventory not only to subsitiute coke but also coal, where it fucntions as a proxy inventory representing generic treatment steps that have to be applied to bio-based reductants to make them suitable for use in pyrometallurgical processes.
 If the reductant is modelled as an energy exchange in th original activity, then it is read as a heat production only and not as a reductant. Heat production is handeled by the "high T heat generation via H2" parameters.
 
+The emission factor of 3.5839 kgCO2/kg used here represents the CO2 taken up during biomass growth for the pelletized biocarbon reductant, manually calculated for the underlying inventory (Gul et al., 2021). The handler multiplies this factor by the amount of biocarbon added to estimate the biogenic CO2 uptake, and converts it into a CO-equivalent using stoichiometric molar mass ratios (44, 28, and 12 kg/kmol for CO2, CO, and C respectively). Both the CO2 uptake and its CO-equivalent are compared against the fossil CO2 and CO already reported in the activity's biosphere exchanges, and only the remaining shortfall - if any - is added to the activity's fossil CO2 biosphere exchange.
+
 - **Parameter Value**: Fraction of reductant to substitute (e.g., 0.3 for 30% substitution of coke/coal)
-- **Effect**: Reduces coke/coal exchange by multiplying by (1 - parameter_value), and adds equivalent bio-based reductant without changing direct emissions from the activity.
+- **Effect**: Reduces coke/coal exchange by multiplying by (1 - parameter_value), adds equivalent bio-based reductant, and corrects the activity's fossil CO2 biosphere exchange for any shortfall between the calculated biogenic CO2 uptake and the emissions already reported in the dataset.
 
 - **Expected parameter name in parameter excels:** "biobased reductant"
 - **Applies to:**

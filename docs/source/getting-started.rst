@@ -11,6 +11,8 @@ Prerequisites
 - Conda or Mamba package manager (recommended)
 - Git (for cloning the repository)
 
+# TODO: Add .rst file for explanation how to use model in activity browser
+
 Installation from Repository
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

@@ -1,5 +1,20 @@
 # Maps parameters to flows in the activity database
 # Parameters sorted accordign to Klimt et al. (2026)
+#
+# Selecting activities and exchanges:
+# - material: material key from mineral_dataset_naming_convention.yml (e.g. "nickel", "aluminium").
+# - stage: stage key(s) from mineral_dataset_naming_convention.yml (e.g. "mining"), matched via their
+#   aliases. Any other text is matched literally (case-insensitive substring) against activity names.
+# - names_included / names_excluded: case-insensitive substrings of exchange names.
+# - "all" is a wildcard for material, stage and flow name.
+# Stage and flow selectors can combine terms:
+# - " + " (with spaces) means AND, " | " (with spaces) means OR and binds tighter than AND.
+#   "FeNi production | ferronickel production + RKEF" = (FeNi production OR ferronickel production) AND RKEF
+# - A "+" without spaces (e.g. "[P+R]") is part of a term. Stage keys inside a combination still
+#   expand to their aliases.
+# - Terms are literal substrings: "rotary kiln" does not match "Rotary-Kiln".
+# technosphere / biosphere blocks only match exchanges of that type, so production exchanges are
+# never selected.
 
 parameters:
 
@@ -139,6 +154,22 @@ parameters:
           names_included: [
             "sulfidic tailings",
           ]
+
+  H2 plasma reduction FeNi:
+    flows:
+      - material: "nickel"
+        stage: "FeNi production | ferronickel production + RKEF | rotary-kiln electric furnace"
+        technosphere:
+          names_included: [
+            "FeNi | ferronickel + RKEF | rotary-kiln electric furnace",
+          ]
+
+  Low consumable anode use:
+    flows:
+      - material: "aluminium"
+        stage: "Al ingot production"
+        technosphere:
+          names_included: "Anode/Paste production"
 
 
 ########### Process Efficiency ############

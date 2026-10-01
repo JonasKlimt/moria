@@ -105,6 +105,12 @@ Klimt et al. (2026)
     The International Journal of Life Cycle Assessment, 31(6), 88.
     https://doi.org/10.1007/s11367-026-02641-0
 
+Lai et al. (2025)
+    Lai, F. et al. (2025).
+    Life cycle inventories of mineral supply chains (Version 0) [Data set].
+    Zenodo.
+    https://doi.org/10.5281/zenodo.15075067
+
 Magdalena et al. (2021)
     Magdalena, R., Valero, A., Palacios, J.-L., & Valero, A. (2021).
     Mining energy consumption as a function of ore grade decline: The case of lead and zinc.
@@ -117,6 +123,12 @@ Manjong et al. (2021)
     Batteries, 7(3), 3.
     https://doi.org/10.3390/batteries7030057
 
+Manzoor et al. (2025)
+    Manzoor, U., Mujica Roncery, L., Raabe, D., & Souza Filho, I. R. (2025).
+    Sustainable nickel enabled by hydrogen-based reduction.
+    Nature, 641(8062), 365–373.
+    https://doi.org/10.1038/s41586-025-08901-7
+
 Norgate and Jahanshahi (2006)
     Norgate, T., & Jahanshahi, S. (2006).
     Energy and greenhouse gas implications of deteriorating quality ore reserves.
@@ -127,6 +139,12 @@ Ozawa et al. (2019)
     Life cycle CO2 emissions from power generation using hydrogen energy carriers.
     International Journal of Hydrogen Energy.
     https://doi.org/10.1016/j.ijhydene.2019.02.230
+
+Paz et al. (2026)
+    Paz, F. A. G., Otgonbayar, U., Adamczyk, A., Hossain, F., Vogt, D., Pettersen, J. B., & Charitos, A. (2026).
+    Toward Low-Consumable Anodes: Process Simulation and Prospective Life Cycle Assessment of NiFe2O4-NiO-Ni-Cu vs. Prebaked Anodes for Aluminum Production with use of Molten Salt Electrolysis.
+    Advanced Engineering Materials, 28(10), e202502871.
+    https://doi.org/10.1002/adem.202502871
 
 Roy et al. (2026)
     Roy, S., Vaidya, K., Harvey, J.-P., & Fradette, L. (2026).
