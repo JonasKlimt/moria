@@ -155,6 +155,7 @@ Defines which parameters apply to which activities and exchanges:
 
    parameters:
      parameter_name:
+       share_group: group_name  # optional, parameters that split the same original flow
        flows:
          - material: material_name|all
            stage: [list of stages]|all
@@ -164,6 +165,7 @@ Defines which parameters apply to which activities and exchanges:
            biosphere:
              names_included: [search_string, ...]|all
              names_excluded: [exclusion_string, ...]  # optional
+             categories_included: [top_level_category, ...]  # optional, e.g. natural resource
 
 Stage Aliases
 ~~~~~~~~~~~~~

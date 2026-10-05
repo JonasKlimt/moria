@@ -7,6 +7,10 @@ model:
     baseline: 1.44
     comment: 72 kWh/eff.h. of operation for electric truck vs 50 L/eff.h. of diesel truck (Balboa-Espinoza et al., 2023).
 
+  WATER_DENSITY:
+    baseline: 1000
+    comment: Water density in kg per cubic meter, converts water amounts between kilogram (tap water) and cubic meter (water withdrawal, recovered water).
+
   ELECTRIC_HEAT_EFFICIENCY:
     baseline: 0.99
     comment: Electric boilers and resistance furnaces are assumed to be 99% efficient (Frauenhofer ISI, 2024).

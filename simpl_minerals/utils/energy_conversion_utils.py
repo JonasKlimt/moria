@@ -1,59 +1,51 @@
-"""Utility functions for energy conversion when switching energy carriers."""
+"""Convert amounts between energy carriers and units via assumed energy densities.
 
-from typing import Dict
-
+Input is a carrier, unit and amount from a parameter handler; output is the equivalent amount
+of another carrier. The densities are defined in this module.
+"""
 
 # --- Assumed energy densities expressed in kWh per unit ---
-ENERGY_DENSITIES_KWH: Dict[str, Dict[str, float]] = {
+ENERGY_DENSITIES_KWH: dict[str, dict[str, float]] = {
     "diesel": {
-        "liter": 9.8,             # kWh per liter
-        "kilogram": 11.8,         # kWh per kg
-        "megajoule": 0.27778      # kWh per MJ
+        "liter": 9.8,  # kWh per liter
+        "kilogram": 11.8,  # kWh per kg
+        "megajoule": 0.27778,  # kWh per MJ
     },
-    "electricity": {
-        "kilowatt hour": 1.0,
-        "megajoule": 0.27778      # kWh per MJ
-    },
-    "hydrogen": {
-        "kilogram": 33.33         # kWh per kg (LHV)
-    },
+    "electricity": {"kilowatt hour": 1.0, "megajoule": 0.27778},  # kWh per MJ
+    "hydrogen": {"kilogram": 33.33},  # kWh per kg (LHV)
     "coal": {
-        "kilogram": 7.0,          # kWh per kg (typical bituminous coal)
-        "megajoule": 0.19444      # kWh per MJ
+        "kilogram": 7.0,  # kWh per kg (typical bituminous coal)
+        "megajoule": 0.19444,  # kWh per MJ
     },
-    "coke": {
-        "kilogram": 7.5,          # kWh per kg (typical coke)
-        "megajoule": 0.20833      # kWh per MJ
-    },
+    "coke": {"kilogram": 7.5, "megajoule": 0.20833},  # kWh per kg (typical coke)  # kWh per MJ
     "liquefied petroleum gas": {
-        "liter": 6.9,             # kWh per liter
-        "kilogram": 12.8,         # kWh per kg
-        "megajoule": 0.27778      # kWh per MJ
+        "liter": 6.9,  # kWh per liter
+        "kilogram": 12.8,  # kWh per kg
+        "megajoule": 0.27778,  # kWh per MJ
     },
     "light fuel oil": {
-        "liter": 10.0,            # kWh per liter
-        "kilogram": 11.5,         # kWh per kg
-        "megajoule": 0.27778      # kWh per MJ
+        "liter": 10.0,  # kWh per liter
+        "kilogram": 11.5,  # kWh per kg
+        "megajoule": 0.27778,  # kWh per MJ
     },
     "heavy fuel oil": {
-        "liter": 11.0,            # kWh per liter
-        "kilogram": 12.0,         # kWh per kg
-        "megajoule": 0.27778      # kWh per MJ
+        "liter": 11.0,  # kWh per liter
+        "kilogram": 12.0,  # kWh per kg
+        "megajoule": 0.27778,  # kWh per MJ
     },
     "natural gas": {
-        "cubic meter": 10.5,      # kWh per cubic meter
-        "megajoule": 0.27778      # kWh per MJ
-    }
+        "cubic meter": 10.5,  # kWh per cubic meter
+        "megajoule": 0.27778,  # kWh per MJ
+    },
 }
 
 
 class EnergyConversionError(Exception):
-    pass
+    """Raised when a carrier or unit is not supported for energy conversion."""
 
 
 def infer_carrier_from_source_product(
-    source_product: str,
-    raise_on_missing: bool = True
+    source_product: str, raise_on_missing: bool = True
 ) -> str | None:
     """Infer an energy carrier key from a source product string.
 
@@ -85,11 +77,7 @@ def infer_carrier_from_source_product(
     return None
 
 
-def _to_energy_kwh(
-        carrier: str,
-        unit: str,
-        amount: float
-    ) -> float:
+def _to_energy_kwh(carrier: str, unit: str, amount: float) -> float:
     """
     Converts a carrier + unit + amount into energy (kWh).
 
@@ -105,18 +93,12 @@ def _to_energy_kwh(
     try:
         density = ENERGY_DENSITIES_KWH[carrier][unit]
     except KeyError:
-        raise EnergyConversionError(
-            f"Unsupported carrier/unit combination: {carrier} [{unit}]"
-        )
+        raise EnergyConversionError(f"Unsupported carrier/unit combination: {carrier} [{unit}]")
 
     return amount * density
 
 
-def _from_energy_kwh(
-    energy_kwh: float,
-    target_carrier: str,
-    target_unit: str
-) -> float:
+def _from_energy_kwh(energy_kwh: float, target_carrier: str, target_unit: str) -> float:
     """
     Converts energy (kWh) into a target carrier + unit.
 
@@ -133,8 +115,7 @@ def _from_energy_kwh(
         density = ENERGY_DENSITIES_KWH[target_carrier][target_unit]
     except KeyError:
         raise EnergyConversionError(
-            f"Unsupported target carrier/unit combination: "
-            f"{target_carrier} [{target_unit}]"
+            f"Unsupported target carrier/unit combination: " f"{target_carrier} [{target_unit}]"
         )
 
     return energy_kwh / density
@@ -145,7 +126,7 @@ def convert_energy(
     source_unit: str,
     source_amount: float,
     target_carrier: str,
-    target_unit: str
+    target_unit: str,
 ) -> float:
     """
     High-level conversion function.
@@ -161,14 +142,6 @@ def convert_energy(
     Raises:
         EnergyConversionError: If any carrier/unit combination is unsupported.
     """
-    energy_kwh = _to_energy_kwh(
-        source_carrier,
-        source_unit,
-        source_amount
-    )
+    energy_kwh = _to_energy_kwh(source_carrier, source_unit, source_amount)
 
-    return _from_energy_kwh(
-        energy_kwh,
-        target_carrier,
-        target_unit
-    )
+    return _from_energy_kwh(energy_kwh, target_carrier, target_unit)

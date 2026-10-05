@@ -1,4 +1,8 @@
-"""Resolve the effective value a handler receives from a scenario value and its default."""
+"""Resolve the effective value a handler receives from a scenario value and its default.
+
+Input is the scenario value and default of one parameter entry; output is the value to pass
+to the handler, or None when the parameter is inactive.
+"""
 
 from typing import Any
 

@@ -1,10 +1,22 @@
-"""Utility load functions"""
+"""Load YAML configuration files used by the pipeline stages."""
+
+from os import PathLike
+from typing import Any
 
 import yaml
-from typing import Dict, List
 
 
-def load_yaml(filepath: str) -> Dict:
-    """Load parameter-flow mapping from YAML"""
-    with open(filepath, 'r') as f:
+def load_yaml(filepath: str | PathLike[str]) -> dict[str, Any]:
+    """Load a YAML file.
+
+    Args:
+        filepath: Path to the YAML file.
+
+    Returns:
+        The parsed YAML content.
+
+    Raises:
+        FileNotFoundError: If the file does not exist.
+    """
+    with open(filepath, "r") as f:
         return yaml.safe_load(f)

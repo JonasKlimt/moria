@@ -13,9 +13,11 @@ A blank parameter template is available at:
 Use this template to define your parameter assumptions for each scenario. The template should include:
 
 - A **"parameters" column** listing the parameters to be modified (expected names can be found in the ``parameter_mapping.yml`` file)
-- A **"location" column** specifying the ecoinvent dataset location to which the parameter applies (blank is assumed to apply to all locations)
+- A **"location" column** specifying the ecoinvent dataset location to which the parameter applies (blank or "global" is assumed to apply to all locations). A parameter can be listed in several rows with different locations (e.g. one row for ``ID`` and one for ``NC``); listing it twice for the same location raises an error. When rows overlap (e.g. a global row and an ``ID`` row), the first matching row is applied to an exchange.
 - A **"default" column** with the parameter values already embodied in the input inventories. For ore grade parameters it is mandatory and used to calculate relative changes. For all other parameters the model applies the difference between scenario value and default (a blank default counts as 0). Scenario values below the default are not supported: they are not applied and a warning is printed. This only applies to Excel input; IAM values are applied as absolute values.
 - One or multiple **scenario columns** listing the parameter values for each scenario (e.g., "base", "2050_low", "2050_high")
+
+Parameter names that are not defined in ``parameter_mapping.yml`` are ignored with a printed warning, so a typo or an outdated name does not go unnoticed. An ore-grade parameter with a scenario value but without a default ore grade raises an error.
 
 Additionally, the following configuration file ``parameter_mapping.yml`` define to which raw material/mineral/metal, which stage (mining, concentration, purification, or refining), and which exchange the parameter applies to. The expected parameter name in the parameter excels is also specified in this file.
 
@@ -30,6 +32,8 @@ Each parameter in ``parameter_mapping.yml`` selects activities by ``material`` a
 - ``"all"`` is a wildcard for material, stage and flow name.
 - Stage and flow selectors can combine terms: ``" + "`` (with spaces) means AND, ``" | "`` (with spaces) means OR and binds tighter than AND. A ``+`` without spaces (e.g. ``"[P+R]"``) is part of a term. Stage keys inside a combination still expand to their aliases.
 - ``technosphere`` and ``biosphere`` blocks only match exchanges of that type, so the production exchange of an activity is never selected, even if its name matches.
+- ``categories_included`` (optional, in a typed block) restricts matching to exchanges whose top-level category is listed, e.g. ``categories_included: ["natural resource"]`` selects water withdrawal but not water emissions to air or water.
+- ``share_group`` (optional, per parameter) marks parameters that split the same original flow, e.g. tailings bioleaching and tailings backfilling. Their shares always refer to the original flow, independent of their order in the mapping: 0.5 bioleaching + 0.5 backfilling leaves no tailings impoundment. Their scenario values must sum to at most 1 per location. Substitutes added by one member are excluded from the others with ``names_excluded``.
 
 Example (used by the "H2 plasma reduction FeNi" parameter):
 
@@ -379,7 +383,7 @@ Tailings Bioleaching
 
 Applies bioleaching treatment to sulfidic tailings in mining and concentration stages as an alternative processing method. The inventory for bioleaching is based on data from Di Maria et al. (2024) and can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`. 
 The multifunctionality of the co-products from the bioleaching process are handeled via economic allocation with an alternative dataset provided which handles subsitution as recommended by the ICMM (Berger, 2026) (see :doc:`references`).
-The share of alternative tailings management routes (bioleaching and backfilling) can not be greater than 100%.
+The share of alternative tailings management routes (bioleaching and backfilling) can not be greater than 100%. Both parameters form the share group "sulfidic tailings": each share refers to the original tailings flow.
 
 - **Parameter Value**: Fraction of tailings to be treated with bioleaching
 - **Effect**: Reduces tailings exchange by multiplying by (1 - parameter_value), and adds equivalent of tailings treated with bioleaching.
@@ -405,7 +409,7 @@ Tailings Backfilling
 **Handler:** ``apply_tailings_backfilling()``
 
 Replaces tailings impoundment of sulfidic tailings with backfilling the tailings. The inventory for backfilling is based on Adrianto et al. (2023) (see :doc:`references`) and can be found in :download:`additional_inventories.xlsx <../../data/additional_inventories.xlsx>`. 
-The share of alternative tailings management routes (bioleaching and backfilling) can not be greater than 100%.
+The share of alternative tailings management routes (bioleaching and backfilling) can not be greater than 100%. Both parameters form the share group "sulfidic tailings": each share refers to the original tailings flow.
 
 - **Parameter Value**: Fraction of tailings to be managed with backfilling
 - **Effect**: Reduces tailings exchange by multiplying by (1 - parameter_value), and adds equivalent of tailings managed by backfilling.
@@ -604,7 +608,7 @@ We also do not account for potentially reduced land use impacts from reduced tai
 We assume that other parameters regarding the tailings management (e.g., tailings bioleaching and backfilling) are not affected by the water circularity parameter.
 
 - **Parameter Value**: Fractional reduction (e.g., 0.2 for 20% reduction in water use)
-- **Effect**: Reduces water input amounts by multiplying by (1 - parameter_value) and adds equivalent amount of water treated in a slurry dewatering process
+- **Effect**: Reduces water input amounts by multiplying by (1 - parameter_value) and adds equivalent amount of water treated in a slurry dewatering process (in cubic meter; tap water in kilogram is converted with a water density of 1000 kg/m3). Forms the share group "water supply" with water source: both shares refer to the original water flow and must sum to at most 1.
 
 - **Expected parameter name in parameter excels:** "water circularity"
 - **Applies to:**
@@ -614,7 +618,7 @@ We assume that other parameters regarding the tailings management (e.g., tailing
 
 - **Exchanges modified (if exchange name contains):**
 
-  - \"water\" (biosphere)
+  - \"water\" (biosphere, natural resource categories only: water withdrawal, not water emissions)
   - \"tap water\" (technosphere)
 
 - **Modelling limitiations**:
@@ -632,7 +636,7 @@ Reduces water use in biosphere and technosphere exchanges by substituting freshw
 The dataset used to model desalinated seawater is based on the ecoinvent dataset "tap water production, seawater reverse osmosis, conventional pretreatment, baseline module, single stage".
 
 - **Parameter Value**: Fractional subsitution (e.g., 0.2 for 20% subsitution of water source)
-- **Effect**: Reduces water input amounts by multiplying by (1 - parameter_value) and adds equivalent amount of water from desalinated seawater.
+- **Effect**: Reduces water input amounts by multiplying by (1 - parameter_value) and adds equivalent amount of water from desalinated seawater (in kilogram; water withdrawal in cubic meter is converted with a water density of 1000 kg/m3). Forms the share group "water supply" with water circularity: both shares refer to the original water flow and must sum to at most 1.
 
 - **Expected parameter name in parameter excels:** "water source"
 - **Applies to:**
@@ -642,7 +646,7 @@ The dataset used to model desalinated seawater is based on the ecoinvent dataset
 
 - **Exchanges modified (if exchange name contains):**
 
-  - \"water\" (biosphere)
+  - \"water\" (biosphere, natural resource categories only: water withdrawal, not water emissions)
   - \"tap water\" (technosphere)
 
 - **Modelling limitiations**:

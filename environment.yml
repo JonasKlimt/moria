@@ -1,15 +1,16 @@
 name: simpl_minerals
 channels:
+  - cmutel
   - conda-forge
 dependencies:
   - python=3.11
-  - brightway25
-  - wurst
+  - cmutel::brightway25
+  - wurst>=0.5
   - pyyaml
-  - pandas
+  - pandas<3
   - openpyxl
   - xarray
-  - numpy
+  - numpy<2
   # optional for development/testing
   - pytest
   - pytest-mock

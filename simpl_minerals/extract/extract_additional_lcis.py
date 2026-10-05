@@ -1,20 +1,27 @@
-"""Extract additional LCI activities from Excel file and convert to wurst format."""
+"""Import the additional LCI activities used by new-technology parameters, in wurst format.
+
+Input is data/additional_inventories.xlsx (one worksheet per inventory group), the active
+parameters and the background database. Output is the activities needed by those parameters,
+linked to the background.
+"""
 
 import contextlib
+import copy
 import io
 from pathlib import Path
 from typing import Any
 
-import pandas as pd
-import bw2data as bd
-
 import bw2io as bi
 
+from ..utils.db_modification_utils import _get_bg_datasets
 from ..utils.parameter_value_utils import resolve_parameter_value
-
 
 # Additional inventories live in simpl_minerals/data
 ADDITIONAL_LCI_PATH = Path(__file__).parent.parent / "data" / "additional_inventories.xlsx"
+
+# Parsed worksheets per (file path, modification time, Brightway background name), so each
+# scenario of a run does not repeat the slow bw2io import and linking.
+_IMPORT_CACHE: dict[tuple[str, float, str | None], list[dict[str, Any]]] = {}
 
 # Some parameters depend on inventories stored on a different worksheet.
 # Keep these sheets when the triggering parameter is enabled.
@@ -195,14 +202,9 @@ def _remove_activities_existing_in_background(
     if bg_db is None:
         return additional_activities
 
-    if isinstance(bg_db, str):
-        background_datasets = list(bd.Database(bg_db))
-    else:
-        background_datasets = bg_db
-
     existing_identities = {
         identity
-        for dataset in background_datasets
+        for dataset in _get_bg_datasets(bg_db)
         if (identity := _dataset_identity(dataset)) is not None
     }
 
@@ -213,44 +215,60 @@ def _remove_activities_existing_in_background(
     ]
 
 
+def _import_worksheets(
+    excel_path: Path, bg_db: str | list[dict[str, Any]] | None
+) -> list[dict[str, Any]]:
+    """Import and link all worksheets of the additional inventories file.
+
+    Results are cached per file version and Brightway background, and a deep copy is
+    returned so callers can modify the activities freely.
+
+    Args:
+        excel_path: Path to the additional inventories workbook.
+        bg_db: Background database. Only a Brightway name is used for bw2io linking.
+
+    Returns:
+        Imported activities in bw2io format.
+    """
+    bw_name = bg_db if isinstance(bg_db, str) else None
+    key = (str(excel_path), Path(excel_path).stat().st_mtime, bw_name)
+
+    if key not in _IMPORT_CACHE:
+        # Suppress verbose output emitted by bw2io during import and matching.
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            importer = bi.ExcelImporter(excel_path)
+            importer.apply_strategies()
+            if bw_name is not None:
+                importer.match_database(bw_name)
+        _IMPORT_CACHE[key] = importer.data
+
+    return copy.deepcopy(_IMPORT_CACHE[key])
+
+
 def extract_additional_lcis(
     excel_path: Path = ADDITIONAL_LCI_PATH,
     bg_db: str | list[dict[str, Any]] | None = None,
     parameters_dict: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """
-    Extract additional LCI activities from Excel file and convert to wurst format,
-    if they are relevant for the active parameters.
+    """Extract additional LCI activities from the Excel file in wurst format.
+
+    Only activities relevant for the active parameters are returned.
 
     Args:
-        excel_path (Path): Path to the Excel file containing additional LCI activities.
-            Defaults to 'data/additional_inventories.xlsx' relative to this script.
-        bg_db (str | list[dict[str, Any]] | None): The background database used to match
-            the additional activities. When a string, it is treated as a Brightway database
-            name and passed to bw2io for linking. When a list of activity dicts (wurst format),
-            bw2io string-based matching is skipped since linking is handled by wurst.
-        parameters_dict (dict[str, dict[str, Any]] | None): Mapping of parameter names
-            to their value dicts
-            (as returned by extract_parameter_excel for a single scenario).  When provided,
-            sheets whose name matches a parameter with value None or 0 are skipped.
-            Sheets not present in parameters_dict (e.g. the metadata sheet) are always imported.
-            When None (default), all sheets are imported unchanged.
+        excel_path: Path to the Excel file containing additional LCI activities. Defaults to
+            'data/additional_inventories.xlsx' relative to this script.
+        bg_db: The background database used to match the additional activities. A string is
+            treated as a Brightway database name and passed to bw2io for linking. For a
+            wurst list, exchanges are linked to it by name, product and location.
+        parameters_dict: Parameters of one scenario (as returned by extract_parameter_excel).
+            Sheets of parameters that are inactive are skipped; sheets not named after a
+            parameter (e.g. the metadata sheet) are always imported. When None, all sheets
+            are imported.
 
     Returns:
-        list[dict[str, Any]]: Additional LCI activities in wurst format.
+        Additional LCI activities in wurst format.
     """
-    # Suppress verbose output emitted by bw2io during import and matching.
-    redirect = contextlib.redirect_stdout(io.StringIO())
-    redirect_stderr = contextlib.redirect_stderr(io.StringIO())
-
-    with redirect, redirect_stderr:
-        importer = bi.ExcelImporter(excel_path)
-        importer.apply_strategies()
-        # If bg_db is a brightway database name, match imported activities to it using bw2io's linking.
-        if isinstance(bg_db, str):
-            importer.match_database(bg_db)
-
-    additional_activities = importer.data
+    additional_activities = _import_worksheets(excel_path, bg_db)
 
     if parameters_dict is not None:
         additional_activities = _filter_activities_by_parameters(
@@ -265,7 +283,6 @@ def extract_additional_lcis(
     # change keys to match wurst format (i.e., "reference product" to "product")
     _match_to_wurst_format(additional_activities)
 
-    # If bg_db is a wurst list, match exchanges to producers in it
     if isinstance(bg_db, list):
         _match_exchanges_to_wurst_db(additional_activities, bg_db)
 

@@ -1,10 +1,11 @@
-"""Utility functions for stoichiometric mol-based unit conversions."""
+"""Convert substance amounts via molar mass ratios.
 
-from typing import Dict
-
+Input is a substance pair and an amount from a parameter handler; output is the equivalent
+amount of the other substance. The molar masses are defined in this module.
+"""
 
 # --- Molar masses expressed in kg per kmol ---
-MOLAR_MASSES_KG_PER_KMOL: Dict[str, float] = {
+MOLAR_MASSES_KG_PER_KMOL: dict[str, float] = {
     "carbon": 12.0,
     "carbon monoxide": 28.0,
     "carbon dioxide": 44.0,
@@ -12,7 +13,7 @@ MOLAR_MASSES_KG_PER_KMOL: Dict[str, float] = {
 
 
 class MolConversionError(Exception):
-    pass
+    """Raised when a substance has no known molar mass."""
 
 
 def convert_mol(
@@ -43,4 +44,5 @@ def convert_mol(
     except KeyError:
         raise MolConversionError(f"Unknown substance '{convert_to}'.")
 
-    return amount_convert_from * (kg_kmol_from / kg_kmol_to)
+    # mass_to = (mass_from / M_from) * M_to: same number of moles, other molar mass
+    return amount_convert_from * (kg_kmol_to / kg_kmol_from)

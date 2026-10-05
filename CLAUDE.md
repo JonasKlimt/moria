@@ -22,7 +22,7 @@ python -m pytest tests
 Single test / single test function:
 
 ```bash
-python -m pytest tests/test_parametrization.py::TestApplyParameterMapping::test_apply_parameters_efficiency_gains_scenario -v
+python -m pytest "tests/test_parameters_isolated.py::test_parameter_changes_exactly_the_expected_flows[mine electrification]" -v
 ```
 
 Set `LCI_MODEL_PROFILE=1` to print per-stage and per-parameter timings from `parametrize_inventories` and `apply_parameters`.
@@ -36,14 +36,16 @@ python -m sphinx -M html source build -c .
 
 Lint/format targets in the `Makefile` (`make lint`, `make format`) still reference the old package name `parametrized_lci_model_mineralsupplychain` and will fail; run `black`/`isort`/`flake8` on `simpl_minerals` directly. Config lives in `pyproject.toml` (black line-length 99, isort black profile) and `setup.cfg` (flake8).
 
-### Tests that need a local Brightway project
+### Test setup
 
-Most tests monkeypatch the pipeline and run anywhere, but some hit real local Brightway projects and ecoinvent data that only exist on the author's machine:
+The suite runs anywhere, without ecoinvent. `tests/conftest.py` points `BRIGHTWAY2_DIR` at a temporary directory **before** `bw2data` is imported and builds a throwaway project `simpl_minerals_test` once per session (real projects are never touched):
 
-- `tests/test_extract_db.py` — project `test_paramLCImodel`
-- `tests/test_parametrization.py` — project `test_paramLCImodel_bw2`, database `Niobium`, background `ecoinvent-3.10-cutoff`
+- `tests/data/background.yml` — hand-maintained stub background (`bg_test`, providers with only a production exchange) and biosphere (`biosphere3`). It must contain every provider/flow that `tests/data/fg_test.xlsx`, `data/additional_inventories.xlsx` and handler lookups need; `test_additional_inventories.py::test_all_additional_exchanges_link_to_the_background` lists missing entries in YAML form.
+- `tests/data/fg_test.xlsx` — synthetic foreground (Brightway Excel format) with targets and decoys for every parameter (activity comments say which).
+- `tests/data/test_parameters.xlsx` — the one parameter file: `baseline`, one `only_<parameter>` column per parameter (value 0.5, ore grade 2% → 1%; `energy efficiency P/R` has default 0.2 and value 0.7), `all`, `below_default`, `location_rows`.
+- `tests/expected_changes.py` — the spec: every exchange each parameter must change, as hand-written formulas. Original amounts are read from `fg_test.xlsx` (`FG`, `fg(activity, location)`), constants from `model_var()` and the factor tables in `utils/` — no amounts or constants are typed in twice. `test_parameters_isolated.py` asserts the change set is exactly this, nothing more.
 
-These fail with a missing-project/database error elsewhere; that is environmental, not a regression. `tests/test_extract_iam_parameters.py` skips itself if `xarray` is absent.
+`test_config_consistency.py` fails when mapping, handlers, worksheets, the test scenarios and the spec disagree about the parameter list.
 
 ## Architecture
 
@@ -63,7 +65,7 @@ For brightway multi-scenario runs each scenario re-extracts the source db fresh 
 ### Pipeline stages
 
 - `extract/extract_db.py` — format detection + wurst conversion; also prints how many activity names match the naming convention (a low match count is the usual reason "nothing happened").
-- `extract/extract_parameters.py` — Excel → `{scenario: {parameter: {value, default, location}}}`. Validates values are blank or numeric, in `[0, 1]`, and that parameters containing "tailings" sum to ≤ 1. Columns `default`, `description`, `location` are metadata, not scenarios. Entries carry `relative_to_default: True`, so non-ore-grade handlers receive `scenario − default` (blank default = 0; below-default is clipped with a warning) via `utils/parameter_value_utils.resolve_parameter_value`; ore-grade handlers (those declaring `parameter_default_value`, tracked in `handlers.DEFAULT_BASED_PARAMETERS`) and IAM input keep absolute values.
+- `extract/extract_parameters.py` — Excel → `{scenario: {parameter: {value, default, location}}}`; a parameter listed in several rows (one per location) becomes a list of entries, the same shape the IAM path produces. Validates values are blank or numeric, in `[0, 1]`, that each `share_group` sums to ≤ 1 per location, that active ore grades have a default, and that no parameter is listed twice for one location; unknown parameter names only print a warning. Columns `default`, `description`, `location` are metadata, not scenarios. Entries carry `relative_to_default: True`, so non-ore-grade handlers receive `scenario − default` (blank default = 0; below-default is clipped with a warning) via `utils/parameter_value_utils.resolve_parameter_value`; ore-grade handlers (those declaring `parameter_default_value`, tracked in `handlers.DEFAULT_BASED_PARAMETERS`) and IAM input keep absolute values.
 - `extract/extract_iam_parameters.py` — same nested shape from premise IAM xarray data via `config/iam_variable_mapping.yml`; expands one entry per region (locations from `region_mapping`, `world` → `["GLO", "RoW"]`), clipping values to `[0, 1]`.
 - `extract/extract_additional_lcis.py` — imports extra inventories from `data/additional_inventories.xlsx` (one worksheet per inventory group) and links their technosphere exchanges to the background. Only sheets needed by active parameters are imported, except in superstructure mode where all are.
 - `transform/parametrization.py` — the matcher. `apply_parameters()` walks `config/parameter_mapping.yml` and, for each parameter, resolves candidate activities by material × stage × location and candidate exchanges by flow selector/type, then dispatches to a handler. Modified exchanges get an appended `comment` recording the delta.
@@ -78,7 +80,10 @@ Adding or changing a parameter almost always means touching these together, not 
   - A `stage` that is a configured stage key matches via its aliases; any other stage text is used literally as a case-insensitive substring filter on activity names, searched over *all* activities (e.g. `stage: "Al ingot production"`).
   - Stage and flow selectors (`names_included` / `names_excluded`) accept name expressions: `" + "` (space-padded) = AND, `" | "` (space-padded) = OR, binding tighter than AND. `+` without spaces (`[P+R]`) is literal. Stage keys inside a combination still expand to aliases. Parsed by `_parse_name_expression` in `transform/parametrization.py`. The rule is also documented at the top of the YAML file and in `docs/source/parameters.rst`.
   - Typed blocks only match exchanges of that type, so an activity's own production exchange is never selected even when its name matches.
-- `config/mineral_dataset_naming_convention.yml` — `stage_aliases` and `material_aliases`. Matching is plain case-insensitive substring against the activity *name*, so this file is what couples the model to a given database's naming (e.g. `[M]`, `[C+`, `Cu `). Extending the model to a new database or mineral usually starts here.
+  - `categories_included` in a typed block filters on the exchange's top-level category (water parameters use `["natural resource"]` so water emissions are not touched).
+  - `share_group` on a parameter makes its members split the same *original* flow (`apply_parameters` rescales later members to the remaining share via `_share_of_remaining`), so the order in the YAML does not change the split. Members exclude each other's substitutes via `names_excluded`.
+  - Apart from share groups, parameters stack in YAML order: exchanges added by one parameter are matched by later ones (e.g. material efficiency also cuts hydrogen added by high T heat via H2).
+- `config/mineral_dataset_naming_convention.yml` — `stage_aliases` and `material_aliases`. Matching is plain case-insensitive substring against the activity *name*, so this file is what couples the model to a given database's naming (e.g. `[M]`, `[C+`, `" Cu "`). Two-letter element symbols carry a leading space and the name is matched with a space prepended, so `" Al "` matches `Al ingot…` but not `Coal ingot…`. Extending the model to a new database or mineral usually starts here.
 - `config/model_variables.yml` — baseline constants (e.g. ore-grade → energy relations as `{a, b}` pairs).
 
 A parameter present in `parameter_mapping.yml` with no matching entry in `PARAMETER_HANDLERS` raises `ValueError` at apply time; the mapping and the handler registry must stay in sync.
@@ -91,7 +96,8 @@ New parameters are added through the mapping and a handler, not by changing the 
 2. Add a handler in `transform/handlers.py` decorated with `@register_handler("<same name>")`, in the section matching the Klimt et al. (2026) classification.
 3. Put constants in `config/model_variables.yml` and read them via `model_var()`; don't hardcode them in the handler.
 4. If the parameter needs an extra inventory, add a worksheet to `data/additional_inventories.xlsx` named exactly like the parameter; otherwise the sheet is imported regardless of whether the parameter is active (see `_should_import_sheet`, and `DEPENDENT_SHEETS_BY_PARAMETER` for sheets shared between parameters).
-5. Document it in `docs/source/parameters.rst` (and add sources to `docs/source/references.rst`), and add tests with synthetic wurst activities (see `tests/test_new_technology_parameters.py`).
+5. Document it in `docs/source/parameters.rst` (and add sources to `docs/source/references.rst`).
+6. Tests: add a row and an `only_<parameter>` column to `tests/data/test_parameters.xlsx`, target/decoy activities to `tests/data/fg_test.xlsx` if needed, any new providers to `tests/data/background.yml`, and the expected changes to `tests/expected_changes.py` (`test_config_consistency.py` fails until all exist).
 
 ### Handler contract
 
@@ -105,4 +111,4 @@ Exchanges added *during* one parameter entry's pass are not reprocessed by that 
 
 - Type hints and Google-style docstrings with an Args/Returns/Raises block on public functions; private helpers are prefixed `_`.
 - The pipeline prints a running human-readable log (banner lines of dashes). Keep that style when adding stages.
-- `main.py` is indented with tabs; the rest of the package uses spaces. Match the file you are editing.
+- Code is formatted with `black` (line length 99, spaces) and imports with `isort`.

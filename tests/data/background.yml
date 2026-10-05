@@ -1,0 +1,93 @@
+# Stub background for the test project, maintained by hand.
+# technosphere entries become activities in Brightway database 'bg_test' with only a
+# production exchange (no inputs); biosphere entries become flows in 'biosphere3'.
+# Entries must match what tests/data/fg_test.xlsx and
+# simpl_minerals/data/additional_inventories.xlsx reference (name, product, unit, location /
+# name, categories, unit). test_additional_inventories.py lists missing entries in this format.
+
+biosphere:
+  # foreground
+  - {name: "Water, unspecified natural origin", categories: ["natural resource", "in ground"], unit: "cubic meter"}
+  - {name: "Water", categories: ["air"], unit: "cubic meter"}
+  - {name: "Carbon dioxide, fossil", categories: ["air"], unit: "kilogram"}
+  - {name: "Methane, fossil", categories: ["air"], unit: "kilogram"}
+  - {name: "Dinitrogen monoxide", categories: ["air"], unit: "kilogram"}
+  - {name: "Carbon monoxide, fossil", categories: ["air"], unit: "kilogram"}
+  # additional inventories
+  - {name: "Carbon dioxide, non-fossil", categories: ["air"], unit: "kilogram"}
+  - {name: "Hydrogen", categories: ["air"], unit: "kilogram"}
+  - {name: "Nitrogen oxides", categories: ["air", "non-urban air or from high stacks"], unit: "kilogram"}
+  - {name: "Occupation, dump site", categories: ["natural resource", "land"], unit: "square meter-year"}
+  - {name: "Transformation, from unspecified", categories: ["natural resource", "land"], unit: "square meter"}
+  - {name: "Transformation, to dump site", categories: ["natural resource", "land"], unit: "square meter"}
+  - {name: "Volume occupied, underground deposit", categories: ["natural resource", "in ground"], unit: "cubic meter"}
+  - {name: "Water", categories: ["air", "non-urban air or from high stacks"], unit: "cubic meter"}
+  - {name: "Water, unspecified natural origin", categories: ["natural resource", "in water"], unit: "cubic meter"}
+
+technosphere:
+  # foreground
+  - {name: "market for diesel", reference product: "diesel", unit: "kilogram", location: "RoW"}
+  - {name: "market for diesel, burned in building machine", reference product: "diesel, burned in building machine", unit: "megajoule", location: "GLO"}
+  - {name: "market for electricity, medium voltage", reference product: "electricity, medium voltage", unit: "kilowatt hour", location: "ID"}
+  - {name: "market group for tap water", reference product: "tap water", unit: "kilogram", location: "GLO"}
+  - {name: "market for explosive, tovex", reference product: "explosive, tovex", unit: "kilogram", location: "GLO"}
+  - {name: "treatment of sulfidic tailings, generic, tailings impoundment", reference product: "sulfidic tailings, generic", unit: "kilogram", location: "GLO"}
+  - {name: "heat production, light fuel oil, at industrial furnace 1MW", reference product: "heat, district or industrial, other than natural gas", unit: "megajoule", location: "RoW"}
+  - {name: "market for liquefied petroleum gas", reference product: "liquefied petroleum gas", unit: "kilogram", location: "RoW"}
+  - {name: "market for lime", reference product: "lime", unit: "kilogram", location: "RoW"}
+  - {name: "market for chemical, organic", reference product: "chemical, organic", unit: "kilogram", location: "GLO"}
+  - {name: "market for electricity, high voltage", reference product: "electricity, high voltage", unit: "kilowatt hour", location: "CL"}
+  - {name: "market for sulfuric acid", reference product: "sulfuric acid", unit: "kilogram", location: "RoW"}
+  - {name: "market for coke", reference product: "coke", unit: "megajoule", location: "GLO"}
+  - {name: "market for hard coal", reference product: "hard coal", unit: "kilogram", location: "RoW"}
+  - {name: "market for coal gas", reference product: "coal gas", unit: "megajoule", location: "RoW"}
+  - {name: "heat production, at hard coal industrial furnace 1-10MW", reference product: "heat, district or industrial, other than natural gas", unit: "megajoule", location: "RoW"}
+  - {name: "market for natural gas, high pressure", reference product: "natural gas, high pressure", unit: "cubic meter", location: "RoW"}
+  - {name: "market for heat, district or industrial, natural gas", reference product: "heat, district or industrial, natural gas", unit: "megajoule", location: "RoW"}
+  - {name: "market for heavy fuel oil", reference product: "heavy fuel oil", unit: "kilogram", location: "RoW"}
+  - {name: "market for electricity, medium voltage", reference product: "electricity, medium voltage", unit: "kilowatt hour", location: "RER"}
+  # handler lookups (not referenced by any workbook)
+  - {name: "market group for electricity, high voltage", reference product: "electricity, high voltage", unit: "kilowatt hour", location: "GLO"}  # add_to_electricity_exchange: new high voltage exchange
+  - {name: "market for hydrogen, gaseous, low pressure", reference product: "hydrogen, gaseous, low pressure", unit: "kilogram", location: "RoW"}  # high T heat generation via H2: hydrogen for kg / m3 fuels
+  - {name: "tap water production, seawater reverse osmosis, conventional pretreatment, baseline module, single stage", reference product: "tap water", unit: "kilogram", location: "GLO"}  # water source: substitute producer
+  # additional inventories
+  - {name: "cobalt production", reference product: "cobalt", unit: "kilogram", location: "GLO"}
+  - {name: "copper mine operation and beneficiation, sulfide ore", reference product: "copper concentrate, sulfide ore", unit: "kilogram", location: "RoW"}
+  - {name: "electricity production, photovoltaic, 570kWp open ground installation, multi-Si", reference product: "electricity, low voltage", unit: "kilowatt hour", location: "RoW"}
+  - {name: "electricity production, wind, 1-3MW turbine, onshore", reference product: "electricity, high voltage", unit: "kilowatt hour", location: "RoW"}
+  - {name: "gravel and sand quarry operation", reference product: "gravel, round", unit: "kilogram", location: "RoW"}
+  - {name: "gravel and sand quarry operation", reference product: "sand", unit: "kilogram", location: "RoW"}
+  - {name: "market for ammonium sulfate", reference product: "ammonium sulfate", unit: "kilogram", location: "RoW"}
+  - {name: "market for argon, liquid", reference product: "argon, liquid", unit: "kilogram", location: "RoW"}
+  - {name: "market for battery cell, Li-ion, LFP", reference product: "battery cell, Li-ion, LFP", unit: "kilogram", location: "GLO"}
+  - {name: "market for battery, Li-ion, LFP, rechargeable, prismatic", reference product: "battery, Li-ion, LFP, rechargeable, prismatic", unit: "kilogram", location: "GLO"}
+  - {name: "market for building machine", reference product: "building machine", unit: "unit", location: "GLO"}
+  - {name: "market for cable, three-conductor cable", reference product: "cable, three-conductor cable", unit: "meter", location: "GLO"}
+  - {name: "market for calcium carbonate, precipitated", reference product: "calcium carbonate, precipitated", unit: "kilogram", location: "RoW"}
+  - {name: "market for cement, CEM III/C", reference product: "cement, CEM III/C", unit: "kilogram", location: "RoW"}
+  - {name: "market for cement, Portland", reference product: "cement, Portland", unit: "kilogram", location: "RoW"}
+  - {name: "market for copper, cathode", reference product: "copper, cathode", unit: "kilogram", location: "GLO"}
+  - {name: "market for electronics, for control units", reference product: "electronics, for control units", unit: "kilogram", location: "GLO"}
+  - {name: "market for fibre, polyester", reference product: "fibre, polyester", unit: "kilogram", location: "GLO"}
+  - {name: "market for gas power plant, combined cycle, 400MW electrical", reference product: "gas power plant, combined cycle, 400MW electrical", unit: "unit", location: "GLO"}
+  - {name: "market for hydrogen sulfide", reference product: "hydrogen sulfide", unit: "kilogram", location: "RoW"}
+  - {name: "market for inverter, 2.5kW", reference product: "inverter, 2.5kW", unit: "unit", location: "GLO"}
+  - {name: "market for isopropanol", reference product: "isopropanol", unit: "kilogram", location: "RoW"}
+  - {name: "market for lubricating oil", reference product: "lubricating oil", unit: "kilogram", location: "RoW"}
+  - {name: "market for magnesium oxide", reference product: "magnesium oxide", unit: "kilogram", location: "GLO"}
+  - {name: "market for magnetite", reference product: "magnetite", unit: "kilogram", location: "GLO"}
+  - {name: "market for nickel concentrate, 16% Ni", reference product: "nickel concentrate, 16% Ni", unit: "kilogram", location: "GLO"}
+  - {name: "market for nickel sulfate", reference product: "nickel sulfate", unit: "kilogram", location: "GLO"}
+  - {name: "market for nickel, class 1", reference product: "nickel, class 1", unit: "kilogram", location: "GLO"}
+  - {name: "market for nylon 6", reference product: "nylon 6", unit: "kilogram", location: "RoW"}
+  - {name: "market for quicklime, milled, packed", reference product: "quicklime, milled, packed", unit: "kilogram", location: "RoW"}
+  - {name: "market for sheet rolling, steel", reference product: "sheet rolling, steel", unit: "kilogram", location: "GLO"}
+  - {name: "market for steel, low-alloyed", reference product: "steel, low-alloyed", unit: "kilogram", location: "GLO"}
+  - {name: "market for transport, freight train", reference product: "transport, freight train", unit: "ton kilometer", location: "RoW"}
+  - {name: "market for transport, freight, lorry, unspecified", reference product: "transport, freight, lorry, unspecified", unit: "ton kilometer", location: "RoW"}
+  - {name: "market for wood chips, wet, measured as dry mass", reference product: "wood chips, wet, measured as dry mass", unit: "kilogram", location: "RoW"}
+  - {name: "market group for electricity, medium voltage", reference product: "electricity, medium voltage", unit: "kilowatt hour", location: "GLO"}
+  - {name: "market group for heat, district or industrial, other than natural gas", reference product: "heat, district or industrial, other than natural gas", unit: "megajoule", location: "GLO"}
+  - {name: "process-specific burdens, inert material landfill", reference product: "process-specific burdens, inert material landfill", unit: "kilogram", location: "RoW"}
+  - {name: "treatment of electric arc furnace slag, residual material landfill", reference product: "electric arc furnace slag", unit: "kilogram", location: "RoW"}
+  - {name: "zinc mine operation", reference product: "zinc concentrate", unit: "kilogram", location: "GLO"}

@@ -1,26 +1,8 @@
 """Build and export an Activity-Browser-compatible scenario difference file (SDF).
 
-The superstructure approach (Steubing & de Koning 2021) represents many scenarios as a
-single *base* ("superstructure") inventory plus one tabular file listing, per exchange, the
-value it takes in each scenario. Instead of writing one Brightway database per scenario, the
-model writes the base once and this module produces the scenario difference file.
-
-The output layout matches the file consumed by Activity Browser and produced by premise
-(``;``-delimited CSV): 13 metadata columns
-
-    from activity name, from reference product, from location, from categories,
-    from database, from key,
-    to activity name, to reference product, to location, to categories,
-    to database, to key,
-    flow type
-
-followed by one column per scenario holding the **absolute** exchange amount in that
-scenario. There is exactly one row per ``(from key, to key, flow type)`` matrix coordinate
-(duplicate exchanges are summed), and a coordinate is written only when at least one scenario
-differs from the base value -- so a consumer of the file overrides the base matrix only where
-needed.
-
-See ``simpl_minerals.main.parametrize_inventories(..., superstructure=True)``.
+Inputs are the superstructure base activities and the scenario parameters from the extract stage.
+Output is a ';'-delimited CSV with one row per changed matrix coordinate and one absolute-amount
+column per scenario, following the Activity Browser / premise layout.
 """
 
 from __future__ import annotations
@@ -28,15 +10,14 @@ from __future__ import annotations
 import copy
 import inspect
 import os
-import sys
 from pathlib import Path
+import sys
 from typing import Any
 
 import pandas as pd
 from wurst.linking import link_internal
 
 from ..transform.parametrization import apply_parameters
-
 
 # Column order of the AB / premise scenario difference file (before the scenario columns).
 METADATA_COLUMNS: list[str] = [
@@ -179,9 +160,10 @@ def build_scenario_difference(
         for coord, coord_meta in scenario_meta.items():
             meta.setdefault(coord, coord_meta)
 
-    all_coordinates = set(base_amounts)
+    # Ordered, so the file rows are identical between runs
+    all_coordinates = dict.fromkeys(base_amounts)
     for amounts in scenario_amounts.values():
-        all_coordinates.update(amounts)
+        all_coordinates.update(dict.fromkeys(amounts))
 
     rows: list[dict[str, Any]] = []
     for coord in all_coordinates:
@@ -215,6 +197,9 @@ def export_scenario_difference_file(df: pd.DataFrame, path: str | os.PathLike[st
 
     Returns:
         The resolved ``Path`` the file was written to.
+
+    Raises:
+        ValueError: If path does not have a ``.csv`` suffix.
     """
     path = Path(path)
     if path.suffix.lower() != ".csv":
@@ -228,16 +213,17 @@ def export_scenario_difference_file(df: pd.DataFrame, path: str | os.PathLike[st
 
 
 def _default_sdf_path(fg_db: str) -> Path:
-    """Return a default SDF path under ``export/scenario_diff_files/`` of the calling project.
+    """Return the default SDF path ``export/scenario diff files/{fg_db}_scenario_difference_file.csv``.
 
-    The "calling project" directory is resolved the same way regardless of the subfolder: under
-    Jupyter/IPython, cwd is already the notebook's directory, so it is used directly -- the call
-    stack there runs through real IPython files (e.g. interactiveshell.py) that would otherwise
-    be mistaken for the caller. Otherwise, resolves to the directory of the first stack frame
-    that is neither part of this package nor an installed dependency (site-packages/
-    dist-packages), falling back to cwd if none is found. The filename is
-    ``{fg_db}_scenario_difference_file.csv``; ``export_scenario_difference_file`` creates the
-    ``export/scenario_diff_files/`` folders if they don't exist yet.
+    The folder sits next to the calling project: the cwd under Jupyter/IPython, otherwise the
+    directory of the first stack frame outside this package and installed dependencies. The
+    folders are created by ``export_scenario_difference_file`` if missing.
+
+    Args:
+        fg_db: Foreground database name used in the file name.
+
+    Returns:
+        The default destination path.
     """
     filename = f"{fg_db}_scenario_difference_file.csv"
     subfolder = Path("export") / "scenario diff files"

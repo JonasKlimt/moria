@@ -49,10 +49,12 @@ stage_aliases:
 # - lithium carbonate production, from concentrated brin
 # - lithium carbonate production, from spodumene
 
+# Two-letter element symbols carry a leading space so they only match at a word start
+# (the activity name is matched with a leading space added, so names may start with them).
 material_aliases:
   aluminium:
     - "Aluminium"
-    - "Al "
+    - " Al " # leading space: word start, so "coal " does not match "Al "
     - "(Al) "
     - "Alumina "
     - "Aluminium oxide "
@@ -60,12 +62,12 @@ material_aliases:
 
   copper:
     - "Copper"
-    - "Cu "
+    - " Cu "
     - "(Cu) "
 
   nickel:
     - "Nickel"
-    - "Ni "
+    - " Ni "
     - "(Ni) "
     - "FeNi "
     - "(FeNi) "
@@ -98,7 +100,7 @@ material_aliases:
 
   lithium:
     - "Lithium"
-    - "Li "
+    - " Li "
     - "(Li) "
 
   lithium spodumene:
@@ -106,14 +108,14 @@ material_aliases:
 
   lead:
     - "Lead"
-    - "Pb "
+    - " Pb "
     - "(Pb) "
     - "Zn/Pb "
     - "Pb/Zn "
 
   zinc:
     - "Zinc"
-    - "Zn "
+    - " Zn "
     - "(Zn) "
     - "Zn/Pb "
     - "Pb/Zn "
@@ -122,12 +124,12 @@ material_aliases:
 
   gold:
     - "Gold"    
-    - "Au "
+    - " Au "
     - "(Au)"
 
   manganese:
     - "Manganese"
-    - "Mn "
+    - " Mn "
     - "(Mn) "
     - "FeMn "
     - "(FeMn) "

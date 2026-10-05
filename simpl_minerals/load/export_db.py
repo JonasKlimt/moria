@@ -1,17 +1,26 @@
-"""Export modified activity data back to its original format."""
+"""Write modified wurst activities back to Brightway, or hand them back as a wurst list.
+
+Inputs are the parametrized activities from the transform stage. Output is a Brightway
+database written to the active project, or the unchanged list for wurst input.
+"""
 
 import contextlib
 import io
-
-from typing import Dict, List
+from typing import Any
 
 import bw2data as bd
-import wurst as ws
 from wurst import write_brightway2_database
 
 
-def _normalize_production_exchange_links(activities: List[Dict], target_db_name: str) -> None:
-    """Ensure production exchanges are self-linked to their owning activity."""
+def _normalize_production_exchange_links(
+    activities: list[dict[str, Any]], target_db_name: str
+) -> None:
+    """Ensure production exchanges are self-linked to their owning activity.
+
+    Args:
+        activities: Activities in wurst format, modified in place.
+        target_db_name: Name of the database the activities are written to.
+    """
     for activity in activities:
         activity_code = activity.get("code")
         if not activity_code:
@@ -26,63 +35,59 @@ def _normalize_production_exchange_links(activities: List[Dict], target_db_name:
             exchange["output"] = (target_db_name, activity_code)
 
 
-def export(activities: List[Dict], bg_db: str, original_format: str, db_name: str = None) -> 'List[Dict] | None':
-    """
-    Export the modified activity data back to its original format.
+def export_activities(
+    activities: list[dict[str, Any]],
+    bg_db: str | list[dict[str, Any]],
+    original_format: str,
+    db_name: str | None = None,
+) -> list[dict[str, Any]] | None:
+    """Export the modified activity data back to its original format.
 
     Args:
-        activities (list): The activity data in wurst format (list of dictionaries).
-        bg_db (str): The brightway background database name.
-        original_format (str): The original format of the input database.
-            Must be either "brightway" or "wurst".
-        db_name (str, optional): The name of the brightway database to export to.
-            Required if original_format is "brightway". Defaults to None.
+        activities: The activity data in wurst format.
+        bg_db: The background database. Not used by the export itself; kept so the call
+            signature stays stable.
+        original_format: The original format of the input database, "brightway" or "wurst".
+        db_name: Name of the brightway database to export to. Required when
+            original_format is "brightway".
 
     Returns:
-        list or None: If original_format is "wurst", returns the activities list.
-                      If original_format is "brightway", returns None (data is written to brightway directly).
+        The activities list if original_format is "wurst"; None if the data was written to
+        brightway.
 
     Raises:
         ValueError: If original_format is "brightway" but db_name is not provided.
     """
-
-    # Used to suppress print output
-    redirect = contextlib.redirect_stdout(io.StringIO())
-    redirect_stderr = contextlib.redirect_stderr(io.StringIO())
-
-    if original_format == "brightway":
-        print(
-            "\n"
-            "Exporting modified activities back to brightway...\n"
-            "--------------------------------------------------"
-        )
-
-        if db_name is None:
-            raise ValueError(
-                "db_name is required when exporting to brightway format. "
-                "Provide the name of the brightway database to write to."
-            )
-        # Check if database already exists and delete it
-        if db_name in bd.databases:
-            print(f"Database '{db_name}' already exists. Overwriting...")
-            del bd.databases[db_name]
-        else:
-            print(f"Creating new database '{db_name}'...")
-
-        # Write the modified activities back to the brightway database
-        _normalize_production_exchange_links(activities, db_name)
-        with redirect, redirect_stderr: # suppress print output from wurst
-            write_brightway2_database(activities, db_name)
-
-
-        print(f"Created database '{db_name}'")
-        
-        return None
-
-    elif original_format == "wurst":
+    if original_format == "wurst":
         print(
             "\n"
             "Returned modified activities in wurst format.\n"
             "---------------------------------------------"
         )
         return activities
+
+    print(
+        "\n"
+        "Exporting modified activities back to brightway...\n"
+        "--------------------------------------------------"
+    )
+
+    if db_name is None:
+        raise ValueError(
+            "db_name is required when exporting to brightway format. "
+            "Provide the name of the brightway database to write to."
+        )
+    # Overwrite an existing database of the same name
+    if db_name in bd.databases:
+        print(f"Database '{db_name}' already exists. Overwriting...")
+        del bd.databases[db_name]
+    else:
+        print(f"Creating new database '{db_name}'...")
+
+    _normalize_production_exchange_links(activities, db_name)
+    # Suppress print output from wurst
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        write_brightway2_database(activities, db_name)
+
+    print(f"Created database '{db_name}'")
+    return None

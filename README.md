@@ -81,7 +81,7 @@ The model works with both brightway 2 and 2.5.
 Create your own parameter assumptions.
 A blank parameter template is available at:
 ```
-simpl_minerals/config/parameter_template.xlsx
+parameter_template.xlsx
 ```
 
 Use this template to define your parameter assumptions. Refer to the "info" sheet and the "description" column in the "parameters" sheet, or the [Parameters](docs/source/parameters.rst) documentation for detailed information.

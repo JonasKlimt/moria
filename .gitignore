@@ -5,6 +5,7 @@
 *.swp
 *.swo
 .vscode/
+.claude/
 
 # Python bytecode and caches
 __pycache__/
@@ -13,6 +14,7 @@ __pycache__/
 # Virtual environments and local secrets
 .env
 .venv/
+.conda/
 venv/
 env/
 
@@ -33,15 +35,6 @@ docs/build/
 # Notebook and log artifacts
 .ipynb_checkpoints/
 *.log
+# Output of superstructure mode (export/scenario diff files/) and premise logs
+export/
 notebooks/export/
-notebooks/stats/
-
-# Brightway
-notebooks/bw25_project_setup.ipynb
-notebooks/bw2_project_setup.ipynb
-
-# Pathways
-notebooks/pathways.ipynb
-notebooks/image-SSP2.zip
-notebooks/missing_classifications.csv
-notebooks/pathways_temp/

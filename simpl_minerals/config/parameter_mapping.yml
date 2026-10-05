@@ -6,6 +6,8 @@
 # - stage: stage key(s) from mineral_dataset_naming_convention.yml (e.g. "mining"), matched via their
 #   aliases. Any other text is matched literally (case-insensitive substring) against activity names.
 # - names_included / names_excluded: case-insensitive substrings of exchange names.
+# - categories_included (optional, typed blocks): allowed top-level categories of the exchange,
+#   e.g. ["natural resource"] to select water withdrawal but not water emissions to air or water.
 # - "all" is a wildcard for material, stage and flow name.
 # Stage and flow selectors can combine terms:
 # - " + " (with spaces) means AND, " | " (with spaces) means OR and binds tighter than AND.
@@ -15,6 +17,10 @@
 # - Terms are literal substrings: "rotary kiln" does not match "Rotary-Kiln".
 # technosphere / biosphere blocks only match exchanges of that type, so production exchanges are
 # never selected.
+# share_group (optional, per parameter): parameters of one group split the SAME original flow, so
+#   0.5 + 0.5 leaves nothing of it, independent of the order below. Their scenario values must sum
+#   to at most 1 per location (checked when reading the Excel file). Substitutes added by one group
+#   member are excluded from the others via names_excluded.
 
 parameters:
 
@@ -138,6 +144,7 @@ parameters:
           ]
 
   tailings bioleaching:
+    share_group: "sulfidic tailings"
     flows:
       - material: "all"
         stage: ["concentration", "purification"]
@@ -145,8 +152,10 @@ parameters:
           names_included: [
             "sulfidic tailings",
           ]
+          names_excluded: ["bioleaching", "backfilling"] # substitutes of the share group
 
   tailings backfilling:
+    share_group: "sulfidic tailings"
     flows:
       - material: "all"
         stage: ["concentration", "purification"]
@@ -154,6 +163,7 @@ parameters:
           names_included: [
             "sulfidic tailings",
           ]
+          names_excluded: ["bioleaching", "backfilling"] # substitutes of the share group
 
   H2 plasma reduction FeNi:
     flows:
@@ -164,7 +174,7 @@ parameters:
             "FeNi | ferronickel + RKEF | rotary-kiln electric furnace",
           ]
 
-  Low consumable anode use:
+  low consumable anode use:
     flows:
       - material: "aluminium"
         stage: "Al ingot production"
@@ -281,6 +291,7 @@ parameters:
 ############# Material Inputs ##############
 
   water circularity:
+    share_group: "water supply"
     flows:
       - material: "all"
         stage: ["mining", "concentration"]
@@ -288,12 +299,15 @@ parameters:
           names_included: [
             "tap water",
           ]
+          names_excluded: ["reverse osmosis"] # substitute of water source
         biosphere:
           names_included: [
             "water",
           ]
+          categories_included: ["natural resource"] # water withdrawal only, not water emissions
 
   water source:
+    share_group: "water supply"
     flows:
       - material: "all"
         stage: ["mining", "concentration"]
@@ -301,10 +315,12 @@ parameters:
           names_included: [
             "tap water",
           ]
+          names_excluded: ["reverse osmosis"] # substitute of water source
         biosphere:
           names_included: [
             "water",
           ]
+          categories_included: ["natural resource"] # water withdrawal only, not water emissions
 
   biobased reductant:
     flows:

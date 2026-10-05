@@ -1,10 +1,13 @@
-"""Convert IAM variable assumptions into parameter dictionaries."""
+"""Convert IAM variable assumptions into parameter dictionaries.
+
+Input is premise IAM data and region mapping plus config/iam_variable_mapping.yml. Output is
+the same nested parameter dictionary as the Excel extraction, with one entry per region.
+"""
 
 from pathlib import Path
 from typing import Any
 
 from simpl_minerals.utils.load_utils import load_yaml
-
 
 CONFIG_DIR = Path(__file__).parent.parent / "config"
 IAM_MAPPING_FILE = CONFIG_DIR / "iam_variable_mapping.yml"
@@ -27,21 +30,18 @@ def extract_parameter_iam(
     iam_data: Any,
 ) -> dict[str, dict[str, list[dict[str, Any]]]]:
     """Convert IAM variables to pipeline-compatible parameter assumptions.
-    # TODO this works so far only for parameters directly taken from IAM variables
-      still needs to be implemented for ore grade and SSP related parameters
 
     Args:
-                iam_data (Any): IAM payload dictionary with keys:
-                        - "iam_variables": xarray-like data with dimensions/coordinates
-                            "variables" and "region".
-                        - "iam_to_ecoinvent_regions": mapping from IAM region name to a list
-                            of ecoinvent locations.
+        iam_data: IAM payload dictionary with keys "iam_data" (xarray-like data with
+            coordinates "variables" and "region") and "region_mapping" (IAM region name to
+            a list of ecoinvent locations).
 
     Returns:
-        dict[str, dict[str, list[dict[str, Any]]]]: Parameter assumptions in the same
-            nested format as extract_parameter_excel, with IAM-specific support for
-            multiple regional entries per parameter.
+        Parameter assumptions in the same nested format as extract_parameter_excel, with
+        multiple regional entries per parameter.
     """
+    # TODO: only parameters taken directly from IAM variables work so far; ore grade and
+    # SSP related parameters are still missing.
     iam_variables_data = iam_data["iam_data"]
     iam_to_ecoinvent_regions = iam_data["region_mapping"]
 
@@ -60,32 +60,29 @@ def extract_parameter_iam(
 
         default_value = specification.get("default")
         for region in regions:
-            iam_value = max(0.0, min(1.0, float(iam_variables_data.sel(variables=iam_variable, region=region).item())))
+            raw_value = float(iam_variables_data.sel(variables=iam_variable, region=region).item())
+            iam_value = max(0.0, min(1.0, raw_value))
             location = iam_to_ecoinvent_regions.get(region, [region])
             if str(region).strip().lower() == "world":
                 location = ["GLO", "RoW"]
 
             for parameter_name in parameters:
                 parameter_entries = scenario_parameters.setdefault(parameter_name, [])
-                parameter_entries.append({
-                    "value": iam_value,
-                    "default": default_value,
-                    "location": location,
-                })
+                parameter_entries.append(
+                    {
+                        "value": iam_value,
+                        "default": default_value,
+                        "location": location,
+                    }
+                )
 
-    print(
-        "\n"
-        "Extracting IAM parameter assumptions...\n"
-        "-------------------------------------"
-    )
+    print("\n" "Extracting IAM parameter assumptions...\n" "-------------------------------------")
     non_zero_count = sum(
         1
         for entries in scenario_parameters.values()
         for entry in entries
         if entry.get("value") not in (None, 0)
     )
-    print(
-        f'For IAM scenario "iam", {non_zero_count} parameters have been extracted.'
-    )
+    print(f'For IAM scenario "iam", {non_zero_count} parameters have been extracted.')
 
     return {"iam": scenario_parameters}

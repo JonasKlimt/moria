@@ -1,6 +1,11 @@
-"""Utility functions for calculating the changes in exchange amounts based on ore grade changes."""
+"""Scale exchange amounts with the ore-grade-driven change in energy demand.
+
+Input is the relation coefficients and the scenario and default ore grades from the ore-grade
+handlers; output is the relative scaling factor for an exchange amount.
+"""
 
 from math import isnan
+
 
 def calculate_ore_grade_scaling(
     a: float,

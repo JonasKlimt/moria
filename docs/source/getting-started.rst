@@ -67,7 +67,7 @@ A blank parameter template is available at:
 
 .. code-block:: text
 
-   simpl_minerals/config/parameter_template.xlsx
+   parameter_template.xlsx
 
 Use this template to define your parameter assumptions. The template structure is explained in the :doc:`parameters` documentation.
 

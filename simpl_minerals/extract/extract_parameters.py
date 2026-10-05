@@ -1,38 +1,62 @@
-"""Convert Excel parameter tables into nested scenario dictionaries."""
+"""Convert the Excel parameter sheet into nested scenario dictionaries.
 
-from os import PathLike
+Input is the user's parameter workbook (one column per scenario plus default, description and
+location columns). Output is {scenario: {parameter: entry}}, validated. A parameter listed in
+several rows (e.g. one row per location) yields a list of entries, one per row.
+"""
+
 from numbers import Real
+from os import PathLike
 from typing import Any
 
 import pandas as pd
 
+from ..transform.handlers import DEFAULT_BASED_PARAMETERS
+from ..transform.parametrization import MAPPING_FILE
+from ..utils.load_utils import load_yaml
 
 IGNORED_PARAMETER_COLUMNS = {"default", "description", "location"}
 
+# One Excel row: (parameter name, scenario value, default, location)
+Row = tuple[str, Any, Any, Any]
 
-def _validate_parameter_types(
-    scenario_name: object,
-    scenario_values: dict[str, Any],
-) -> None:
+
+def _is_blank(value: Any) -> bool:
+    """Return True for None, NaN and empty strings."""
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return not value.strip()
+    try:
+        return bool(pd.isna(value))
+    except (TypeError, ValueError):
+        return False
+
+
+def _location_key(location: Any) -> str:
+    """Return a comparable location key; blank and "global" both mean every location."""
+    if _is_blank(location) or str(location).strip().lower() == "global":
+        return "global"
+    return str(location).strip()
+
+
+def _validate_parameter_types(scenario_name: object, rows: list[Row]) -> None:
     """
     Validate that scenario parameter values are blank or numeric.
 
     Args:
         scenario_name (object): Scenario identifier used in validation messages.
-        scenario_values (dict[str, Any]): Mapping of parameter name to extracted value.
+        rows (list[Row]): Rows of the scenario as (name, value, default, location).
 
     Raises:
         ValueError: If any parameter value is neither blank nor numeric.
     """
-    invalid_parameters: list[str] = []
-
-    for parameter_name, value in scenario_values.items():
-        if pd.isna(value):
-            continue
-        if not isinstance(value, Real):
-            invalid_parameters.append(
-                f'Scenario "{scenario_name}", parameter "{parameter_name}", value {value} (type: {type(value).__name__})'
-            )
+    invalid_parameters = [
+        f'Scenario "{scenario_name}", parameter "{name}", value {value} '
+        f"(type: {type(value).__name__})"
+        for name, value, _, _ in rows
+        if not pd.isna(value) and not isinstance(value, Real)
+    ]
 
     if invalid_parameters:
         error_message = (
@@ -43,61 +67,159 @@ def _validate_parameter_types(
 
 
 def _validate_parameter_bounds(
-    scenario_name: object,
-    scenario_values: dict[str, Any],
+    scenario_name: object, rows: list[Row], share_groups: dict[str, str]
 ) -> None:
     """
     Validate parameter bounds for a single scenario.
 
     Args:
         scenario_name (object): Scenario identifier used in validation messages.
-        scenario_values (dict[str, Any]): Mapping of parameter name to extracted value.
+        rows (list[Row]): Rows of the scenario as (name, value, default, location).
+        share_groups (dict[str, str]): Parameter name to share group (parameter_mapping.yml).
 
     Raises:
-        ValueError: If any numeric value is outside [0, 1] or tailings values sum to more than 1.
+        ValueError: If any numeric value is outside [0, 1] or the values of one share group
+            and location sum to more than 1.
     """
     invalid_parameters: list[str] = []
-    tailings_parameters: list[str] = []
-    tailings_total = 0.0
+    # Parameters of a share group split the same original flow, so their values are
+    # validated collectively per location.
+    shares: dict[tuple[str, str], list[tuple[str, float]]] = {}
 
-    for parameter_name, value in scenario_values.items():
+    for name, value, _, location in rows:
         if pd.isna(value):
             continue
 
-        if isinstance(value, Real) and not 0 <= value <= 1:
+        # Types were validated before, so every non-blank value is numeric here.
+        if not 0 <= value <= 1:
             invalid_parameters.append(
-                f'Scenario "{scenario_name}", parameter "{parameter_name}", value {value}'
+                f'Scenario "{scenario_name}", parameter "{name}", value {value}'
             )
 
-        # Tailings shares are validated collectively because multiple parameters can contribute.
-        if isinstance(value, Real) and "tailings" in str(parameter_name).lower():
-            tailings_total += float(value)
-            tailings_parameters.append(f'{parameter_name}={value}')
+        if name in share_groups:
+            shares.setdefault((share_groups[name], _location_key(location)), []).append(
+                (name, float(value))
+            )
 
-    if invalid_parameters or tailings_total > 1:
-        error_parts = []
-        if tailings_total > 1:
+    error_parts = []
+    for (group, location), components in shares.items():
+        total = sum(value for _, value in components)
+        if total > 1:
             error_parts.append(
-                "The sum of parameters containing 'tailings' is greater than 1:\n"
-                + f'Scenario "{scenario_name}", tailings total {tailings_total}, '
-                + f'components: {", ".join(tailings_parameters)}'
+                f"The sum of parameters in share group '{group}' is greater than 1:\n"
+                + f'Scenario "{scenario_name}", location "{location}", '
+                + f"total {total}, components: "
+                + ", ".join(f"{name}={value}" for name, value in components)
             )
-        if invalid_parameters:
-            error_parts.append(
-                "Parameter values outside the allowed range [0, 1] were found in the Excel file:\n"
-                + "\n".join(invalid_parameters)
-            )
-        error_message = "\n\n".join(error_parts)
-        raise ValueError(error_message)
+    if invalid_parameters:
+        error_parts.append(
+            "Parameter values outside the allowed range [0, 1] were found in the Excel file:\n"
+            + "\n".join(invalid_parameters)
+        )
+    if error_parts:
+        raise ValueError("\n\n".join(error_parts))
+
+
+def _validate_ore_grade_defaults(scenario_name: object, rows: list[Row]) -> None:
+    """
+    Validate that every active ore-grade parameter has a default ore grade.
+
+    Ore-grade handlers compute the change from the default to the scenario ore grade, so an
+    active ore-grade value without a default can never be applied.
+
+    Args:
+        scenario_name (object): Scenario identifier used in validation messages.
+        rows (list[Row]): Rows of the scenario as (name, value, default, location).
+
+    Raises:
+        ValueError: If an active ore-grade parameter has a blank or zero default.
+    """
+    missing_defaults = [
+        f'Scenario "{scenario_name}", parameter "{name}", value {value}'
+        for name, value, default, _ in rows
+        if name in DEFAULT_BASED_PARAMETERS
+        and not _is_blank(value)
+        and value != 0
+        and (_is_blank(default) or default == 0)
+    ]
+    if missing_defaults:
+        raise ValueError(
+            "Ore-grade parameters need a default ore grade to calculate the change. "
+            "Missing defaults found:\n" + "\n".join(missing_defaults)
+        )
+
+
+def _validate_unique_locations(rows: list[Row]) -> None:
+    """
+    Validate that a parameter is not listed twice for the same location.
+
+    Args:
+        rows (list[Row]): Rows of the parameter sheet as (name, value, default, location).
+
+    Raises:
+        ValueError: If a parameter appears in several rows with the same location.
+    """
+    seen: set[tuple[str, str]] = set()
+    duplicates: list[str] = []
+    for name, _, _, location in rows:
+        key = (name, _location_key(location))
+        if key in seen:
+            duplicates.append(f'Parameter "{name}", location "{key[1]}"')
+        seen.add(key)
+
+    if duplicates:
+        raise ValueError(
+            "Parameters listed more than once for the same location were found in the Excel "
+            "file:\n" + "\n".join(duplicates)
+        )
+
+
+def _warn_unknown_parameters(parameter_names: list[str], known: set[str]) -> None:
+    """Print a warning for parameter names that are not defined in parameter_mapping.yml."""
+    unknown = list(dict.fromkeys(name for name in parameter_names if name not in known))
+    if unknown:
+        print(
+            "Warning: The following parameters are not defined in parameter_mapping.yml and "
+            f"will be ignored: {unknown}"
+        )
+
+
+def _entry(value: Any, default: Any, location: Any) -> dict[str, Any]:
+    """Return one parameter entry as consumed by apply_parameters."""
+    return {
+        "value": value,
+        "default": default,
+        "location": location,
+        # Excel values are applied as the difference to the default.
+        "relative_to_default": True,
+    }
+
+
+def _group_entries(rows: list[Row]) -> dict[str, dict[str, Any] | list[dict[str, Any]]]:
+    """Group rows by parameter name: one entry per parameter, or a list for repeated names."""
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for name, value, default, location in rows:
+        grouped.setdefault(name, []).append(_entry(value, default, location))
+    return {
+        name: entries[0] if len(entries) == 1 else entries for name, entries in grouped.items()
+    }
+
+
+def _is_active(value: Any) -> bool:
+    """Return True for a value that is neither blank nor zero."""
+    return not _is_blank(value) and value != 0
 
 
 def extract_parameter_excel(
     filepath: str | PathLike[str],
     sheet_name: str | int = "parameters",
     scenario_name: str = "all",
-) -> dict[str, dict[str, dict[str, Any]]]:
+) -> dict[str, dict[str, Any]]:
     """
     Convert an Excel parameter sheet into a nested scenario dictionary.
+
+    A parameter listed in several rows (e.g. one per location) yields a list of entries in row
+    order; when rows overlap, the first matching row is applied to an exchange.
 
     Args:
         filepath (str | PathLike[str]): Path to the Excel file.
@@ -106,46 +228,39 @@ def extract_parameter_excel(
             extraction count is printed only for the matching scenario.
 
     Returns:
-        dict[str, dict[str, dict[str, Any]]]: Mapping of scenario name to parameter name
-            to a dictionary containing the scenario-specific "value" and the Excel
-            "default" value.
+        dict[str, dict[str, Any]]: Mapping of scenario name to parameter name to an entry
+            dictionary ("value", "default", "location", "relative_to_default"), or to a list
+            of such entries for parameters listed in several rows.
 
     Raises:
         FileNotFoundError: If the Excel file does not exist.
-        ValueError: If parameter values are non-numeric, outside [0, 1], or tailings total > 1.
+        ValueError: If parameter values are non-numeric, outside [0, 1], a share group of one
+            location sums to more than 1, an active ore grade has no default, or a parameter
+            is listed twice for the same location.
     """
-    print(
-        "\n"
-        "Extracting parameter assumptions...\n"
-        "-----------------------------------"
-    )
+    print("\n" "Extracting parameter assumptions...\n" "-----------------------------------")
 
     df = pd.read_excel(filepath, sheet_name=sheet_name)
 
     param_col = df.columns[0]
-    parameter_names = list(df[param_col])
+    # Blank rows (e.g. spacing in the sheet) carry no parameter.
+    df = df[~df[param_col].map(_is_blank)].reset_index(drop=True)
+    parameter_names = [str(name).strip() for name in df[param_col]]
 
-    # Metadata columns are excluded from scenarios, but the default values are preserved per parameter.
-    default_col = next(
-        (col for col in df.columns[1:] if str(col).strip().lower() == "default"),
-        None,
-    )
-    default_values = (
-        dict(zip(parameter_names, df[default_col])) if default_col is not None else {}
-    )
+    # Metadata columns are excluded from scenarios, but defaults and locations are kept per row.
+    def _metadata_column(column_name: str) -> list[Any]:
+        column = next(
+            (col for col in df.columns[1:] if str(col).strip().lower() == column_name), None
+        )
+        return list(df[column]) if column is not None else [None] * len(df)
 
-    location_col = next(
-        (col for col in df.columns[1:] if str(col).strip().lower() == "location"),
-        None,
-    )
-    location_values = (
-        dict(zip(parameter_names, df[location_col])) if location_col is not None else {}
-    )
+    default_values = _metadata_column("default")
+    location_values = _metadata_column("location")
 
     # Default values have to be between 0 and 1
     invalid_defaults = [
         f'Parameter "{name}", default {value}'
-        for name, value in default_values.items()
+        for name, value in zip(parameter_names, default_values)
         if isinstance(value, Real) and not pd.isna(value) and not 0 <= value <= 1
     ]
     if invalid_defaults:
@@ -154,36 +269,35 @@ def extract_parameter_excel(
             + "\n".join(invalid_defaults)
         )
 
-    scenarios: dict[str, dict[str, dict[str, Any]]] = {}
+    _validate_unique_locations(
+        [(name, None, None, location) for name, location in zip(parameter_names, location_values)]
+    )
+    mapped_parameters: dict[str, Any] = (load_yaml(MAPPING_FILE) or {}).get("parameters", {})
+    _warn_unknown_parameters(parameter_names, set(mapped_parameters))
+    share_groups = {
+        name: data["share_group"]
+        for name, data in mapped_parameters.items()
+        if isinstance(data, dict) and data.get("share_group")
+    }
+
+    scenarios: dict[str, dict[str, Any]] = {}
     for scenario in df.columns[1:]:
         if str(scenario).strip().lower() in IGNORED_PARAMETER_COLUMNS:
             continue
 
-        scenario_values: dict[str, Any] = dict(zip(parameter_names, df[scenario]))
+        rows: list[Row] = list(zip(parameter_names, df[scenario], default_values, location_values))
 
         # Parameter values have to be numeric or blank
-        _validate_parameter_types(scenario, scenario_values)
+        _validate_parameter_types(scenario, rows)
         # Parameter values have to be between 0 and 1
-        _validate_parameter_bounds(scenario, scenario_values)
+        _validate_parameter_bounds(scenario, rows, share_groups)
+        # Active ore grades need a default ore grade
+        _validate_ore_grade_defaults(scenario, rows)
 
-        scenarios[scenario] = {
-            parameter_name: {
-                "value": scenario_values.get(parameter_name),
-                "default": default_values.get(parameter_name),
-                "location": location_values.get(parameter_name),
-                # Excel values are applied as the difference to the default.
-                "relative_to_default": True,
-            }
-            for parameter_name in parameter_names
-        }
+        scenarios[scenario] = _group_entries(rows)
 
-        non_zero_non_na_count = sum(
-            1 for param_dict in scenarios[scenario].values()
-            if not pd.isna(param_dict["value"]) and param_dict["value"] != 0
-        )
+        active_count = sum(1 for _, value, _, _ in rows if _is_active(value))
         if scenario_name == "all" or str(scenario) == str(scenario_name):
-            print(
-                f'For scenario "{scenario}", {non_zero_non_na_count} parameters have been extracted.'
-            )
+            print(f'For scenario "{scenario}", {active_count} parameters have been extracted.')
 
     return scenarios
