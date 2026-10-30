@@ -5,6 +5,7 @@ channels:
 dependencies:
   - python=3.11
   - cmutel::brightway25
+  - bw2data=4.7  # 4.8 breaks multifunctional (signal handler signature)
   - wurst>=0.5
   - pyyaml
   - pandas<3
