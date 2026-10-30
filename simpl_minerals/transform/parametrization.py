@@ -5,6 +5,7 @@ config/parameter_mapping.yml and config/mineral_dataset_naming_convention.yml. O
 same activity list with modified exchanges, each annotated with a change comment.
 """
 
+import copy
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -18,9 +19,20 @@ from ..utils.db_modification_utils import (
     clear_lookup_caches,
 )
 from ..utils.load_utils import load_yaml
+from ..utils.parameter_scope_utils import (
+    TIER_ACTIVITY,
+    TIER_LOCATION,
+    TIER_UNSCOPED,
+    activity_terms,
+    matches_activity,
+    split_terms,
+    describe_scope,
+    has_location,
+    scope_tier,
+)
 from ..utils.parameter_value_utils import resolve_parameter_value
 from ..utils.profiling_utils import profile_enabled
-from .handlers import PARAMETER_HANDLERS
+from .handlers import ACTIVITY_CREATING_PARAMETERS, PARAMETER_HANDLERS
 
 CONFIG_DIR = Path(__file__).parent.parent / "config"
 MAPPING_FILE = CONFIG_DIR / "parameter_mapping.yml"
@@ -30,7 +42,17 @@ STAGE_ALIASES = CONFIG_DIR / "mineral_dataset_naming_convention.yml"
 AND_SEPARATOR = " + "
 OR_SEPARATOR = " | "
 
-ParameterEntry = tuple[Any, Any | None, Any | None, bool]
+# Mapping keys that were renamed; old spellings raise an error.
+RENAMED_MAPPING_KEYS = {
+    "stage": "activity: names_included",
+    "stages": "activity: names_included",
+    "technosphere": "technosphere exchange",
+    "biosphere": "biosphere exchange",
+    "production": "(removed)",
+}
+
+# (scenario value, default value, location, relative to default, activity substring)
+ParameterEntry = tuple[Any, Any | None, Any | None, bool, Any | None]
 # (exchange type or None, flow selector, excluded selectors, allowed top-level categories)
 FlowTarget = tuple[str | None, str, list[str], list[str]]
 
@@ -187,6 +209,25 @@ def _matches_stage(
     return _matches_expression(activity_lower, stage_key, _matches_stage_term)
 
 
+def _matches_any_stage(
+    activity_name: str,
+    stage_names: list[str],
+    aliases: dict[str, list[str]],
+) -> bool:
+    """
+    Check whether an activity name matches any of several stage selectors.
+
+    Args:
+        activity_name (str): Name of the candidate activity.
+        stage_names (list[str]): Stage selectors, as accepted by `_matches_stage`.
+        aliases (dict[str, list[str]]): Stage alias configuration.
+
+    Returns:
+        bool: True when at least one selector matches (False for an empty list).
+    """
+    return any(_matches_stage(activity_name, stage, aliases) for stage in stage_names)
+
+
 def _matches_flow(exchange_name: str, flow_name: str) -> bool:
     """
     Check whether an exchange matches a flow selector.
@@ -240,8 +281,8 @@ def _extract_flow_targets(flow_spec: dict[str, Any]) -> list[FlowTarget]:
 
     Supports both schemas:
     - Legacy: names_included at flow level (no typed block).
-    - Exchange-type grouped: technosphere/biosphere/production blocks with names_included,
-      names_excluded and categories_included.
+    - Exchange-type grouped: "technosphere exchange" / "biosphere exchange" blocks with
+      names_included, names_excluded and categories_included.
 
     Args:
         flow_spec (dict[str, Any]): Flow mapping entry from parameter_mapping.yml.
@@ -253,8 +294,8 @@ def _extract_flow_targets(flow_spec: dict[str, Any]) -> list[FlowTarget]:
     """
     targets: list[FlowTarget] = []
 
-    for exchange_type in ("technosphere", "biosphere", "production"):
-        type_spec = flow_spec.get(exchange_type)
+    for exchange_type in ("technosphere", "biosphere"):
+        type_spec = flow_spec.get(f"{exchange_type} exchange")
         if type_spec is None:
             continue
 
@@ -295,18 +336,18 @@ def _matches_categories(exchange: dict[str, Any], categories: list[str]) -> bool
 
 def _parse_parameter_entry(parameter_entry: Any) -> ParameterEntry:
     """
-    Parse a parameter entry into scenario value, default value, location and delta flag.
+    Parse a parameter entry into scenario value, default value, location, delta flag and activity.
 
     Args:
         parameter_entry (Any): Either a scalar value or a dict containing
-            "value", optional "default", optional "location", and optional
-            "relative_to_default" (True for Excel input, where the value is applied as
-            the difference to the default).
+            "value", optional "default", optional "location", optional "activity" and
+            optional "relative_to_default" (True for Excel input, where the value is applied
+            as the difference to the default).
 
     Returns:
-        Scenario value, default value, location, and whether the value is defined relative
-        to the default. Location is None when not provided, or NaN when the Excel cell was
-        empty.
+        Scenario value, default value, location, whether the value is defined relative
+        to the default, and the activity-name substring. Location is None when not provided,
+        or NaN when the Excel cell was empty; activity is None when not provided.
     """
     if isinstance(parameter_entry, dict):
         return (
@@ -314,8 +355,9 @@ def _parse_parameter_entry(parameter_entry: Any) -> ParameterEntry:
             parameter_entry.get("default"),
             parameter_entry.get("location"),
             bool(parameter_entry.get("relative_to_default", False)),
+            parameter_entry.get("activity"),
         )
-    return parameter_entry, None, None, False
+    return parameter_entry, None, None, False, None
 
 
 def _iter_parameter_entries(parameter_entry: Any) -> list[ParameterEntry]:
@@ -333,25 +375,16 @@ def _matches_location(activity_location: Any, parameter_location: Any) -> bool:
 
     Args:
         activity_location (Any): Location string of the candidate activity.
-        parameter_location (Any): Location filter from the extracted parameter.
-            NaN, None, empty string, or the string "global" (case-insensitive)
-            all mean the parameter applies to every location.
+        parameter_location (Any): Location filter of the extracted parameter: one location,
+            several locations separated by ";" (or a list), or NaN, None, an empty string or
+            "global" (case-insensitive) for every location.
 
     Returns:
         bool: True when the parameter should be applied to the activity.
     """
-    if parameter_location is None:
+    if not has_location(parameter_location):
         return True
-    try:
-        if pd.isna(parameter_location):
-            return True
-    except (TypeError, ValueError):
-        pass
-    if isinstance(parameter_location, (list, tuple, set)):
-        return activity_location in parameter_location
-    if not parameter_location or str(parameter_location).strip().lower() == "global":
-        return True
-    return activity_location == parameter_location
+    return activity_location in split_terms(parameter_location)
 
 
 def _apply_parameter_handlers(
@@ -363,6 +396,7 @@ def _apply_parameter_handlers(
     parameter_default_value: Any | None,
     bg_db: str,
     value_note: str = "",
+    resource_metals: list[str] | None = None,
 ) -> None:
     """
     Apply the parameter-specific handler to one exchange.
@@ -378,6 +412,8 @@ def _apply_parameter_handlers(
         bg_db (str): Background database name.
         value_note (str): Optional note on how the applied value was derived, added to
             the exchange comment.
+        resource_metals (list[str] | None): Metals of the mapping entry whose in-ground
+            resource flow follows the ore grade directly (ore grade parameters only).
 
     Returns:
         None: Modifications are made in place.
@@ -398,8 +434,33 @@ def _apply_parameter_handlers(
         bg_db,
         parameter_default_value=parameter_default_value,
         parameter_name=parameter_name,
+        resource_metals=resource_metals,
     )
     append_parameter_change_comment(exchange, parameter_name, original_amount, value_note)
+
+
+def _activity_selectors(flow_spec: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """Return the included and excluded activity selectors of a flow specification.
+
+    Args:
+        flow_spec: Flow mapping entry from parameter_mapping.yml.
+
+    Returns:
+        The names_included and names_excluded selectors of the "activity" block.
+
+    Raises:
+        ValueError: If the entry still uses a renamed key (stage, technosphere, biosphere,
+            production) or has no activity names_included.
+    """
+    for old_key, new_key in RENAMED_MAPPING_KEYS.items():
+        if old_key in flow_spec:
+            raise ValueError(f"Mapping key '{old_key}' was renamed to '{new_key}': {flow_spec}")
+
+    activity_spec = flow_spec.get("activity") or {}
+    included = [str(name) for name in _as_list(activity_spec.get("names_included"))]
+    if not included:
+        raise ValueError(f"Mapping entry needs activity names_included: {flow_spec}")
+    return included, [str(name) for name in _as_list(activity_spec.get("names_excluded"))]
 
 
 def _spec_names(flow_spec: dict[str, Any], plural_key: str, singular_key: str) -> list[Any]:
@@ -414,6 +475,24 @@ def _spec_names(flow_spec: dict[str, Any], plural_key: str, singular_key: str) -
         The names under the plural key, else those under the singular key, else an empty list.
     """
     return flow_spec.get(plural_key) or _as_list(flow_spec.get(singular_key) or None)
+
+
+def _selector_combinations(flow_spec: dict[str, Any]) -> list[tuple[str, str, list[str]]]:
+    """Return every (material, stage, excluded stages) combination of a flow specification.
+
+    Args:
+        flow_spec: Flow mapping entry from parameter_mapping.yml.
+
+    Returns:
+        One tuple per material x included activity selector, with the activity exclusions.
+    """
+    material_names = _spec_names(flow_spec, "materials", "material")
+    stage_names, excluded_stages = _activity_selectors(flow_spec)
+    return [
+        (str(material), stage, excluded_stages)
+        for material in material_names
+        for stage in stage_names
+    ]
 
 
 @dataclass
@@ -479,7 +558,8 @@ class _ActivityIndex:
         material_name: str,
         stage_name: str,
         location: Any,
-        cache: dict[tuple[str, str, str], list[int]],
+        cache: dict[tuple[str, str, str, tuple[str, ...]], list[int]],
+        excluded_stages: list[str] | None = None,
     ) -> list[int]:
         """Return indices of activities matching material, stage and location.
 
@@ -488,19 +568,39 @@ class _ActivityIndex:
             stage_name: Stage selector from the mapping.
             location: Location filter of the parameter entry.
             cache: Per-entry cache of earlier results, filled by this method.
+            excluded_stages: Activity selectors; activities matching any are dropped.
 
         Returns:
             Matching activity indices in database order.
         """
-        key = (material_name, stage_name, str(location))
+        excluded = excluded_stages or []
+        key = (material_name, stage_name, str(location), tuple(excluded))
         if key not in cache:
             cache[key] = [
                 idx
                 for idx in self._stage_pool(stage_name)
                 if self._matches_material(idx, material_name)
                 and _matches_location(self.locations[idx], location)
+                and not _matches_any_stage(self.names[idx], excluded, self.stage_aliases)
             ]
         return cache[key]
+
+    def targeted(self, flows: list[dict[str, Any]]) -> set[int]:
+        """Return the activities a parameter's mapping targets, whatever the row scope.
+
+        Args:
+            flows: Flow specifications from parameter_mapping.yml.
+
+        Returns:
+            Indices of activities matching material, stage and exclusions of any flow.
+        """
+        cache: dict[tuple[str, str, str, tuple[str, ...]], list[int]] = {}
+        return {
+            idx
+            for flow_spec in flows
+            for material, stage, excluded in _selector_combinations(flow_spec)
+            for idx in self.candidates(material, stage, None, cache, excluded)
+        }
 
     def exchange_names(self, idx: int, count: int) -> list[str]:
         """Return the lowercase names of the first `count` exchanges of activity idx.
@@ -568,6 +668,7 @@ def _apply_flow_target(
     candidate_indices: list[int],
     exchange_counts: list[int],
     flow_target: FlowTarget,
+    resource_metals: list[str] | None = None,
 ) -> None:
     """Apply the parameter handler to all matching exchanges of the candidate activities.
 
@@ -579,6 +680,7 @@ def _apply_flow_target(
             not reprocessed.
         flow_target: Exchange type (None for any), lowercase flow selector, lowercase
             exclusion selectors and lowercase allowed top-level categories.
+        resource_metals: Lowercase metals passed on to the handler (see parameter_mapping.yml).
     """
     flow_type, flow_name, excluded_names, categories = flow_target
     for activity_idx in candidate_indices:
@@ -617,6 +719,7 @@ def _apply_flow_target(
                 ctx.default_value,
                 ctx.bg_db,
                 ctx.value_note,
+                resource_metals,
             )
             if ctx.stats.profile:
                 ctx.stats.handler_seconds += time.perf_counter() - handler_started
@@ -630,7 +733,7 @@ def _apply_entry(
     index: _ActivityIndex,
     ctx: _EntryContext,
     flows: list[dict[str, Any]],
-    location: Any,
+    allowed: set[int],
 ) -> None:
     """Apply one parameter entry to every flow specification of its parameter.
 
@@ -638,29 +741,186 @@ def _apply_entry(
         index: Activity index of this run.
         ctx: Parameter entry context.
         flows: Flow specifications from parameter_mapping.yml.
-        location: Location filter of the parameter entry.
+        allowed: Indices of the activities the entry may modify (its scope, see
+            `_plan_scopes`).
     """
     # Snapshot exchange counts: exchanges added by earlier entries are eligible, exchanges
     # added during this pass are not reprocessed immediately.
     exchange_counts = [len(act.get("exchanges", [])) for act in index.activities]
-    # Candidate activities per (material, stage, location), so flow selectors do not rescan
-    candidate_cache: dict[tuple[str, str, str], list[int]] = {}
+    # Candidate activities per (material, stage), so flow selectors do not rescan
+    candidate_cache: dict[tuple[str, str, str, tuple[str, ...]], list[int]] = {}
 
     for flow_spec in flows:
-        material_names = _spec_names(flow_spec, "materials", "material")
-        stage_names = _spec_names(flow_spec, "stages", "stage")
         flow_targets = [
             (flow_type, name.lower(), excluded, categories)
             for flow_type, name, excluded, categories in _extract_flow_targets(flow_spec)
         ]
 
-        for material_name in material_names:
-            for stage_name in stage_names:
-                candidates = index.candidates(
-                    str(material_name), str(stage_name), location, candidate_cache
+        resource_metals = [
+            str(metal).lower() for metal in _as_list(flow_spec.get("resource_metals"))
+        ]
+
+        for material_name, stage_name, excluded_stages in _selector_combinations(flow_spec):
+            candidates = [
+                idx
+                for idx in index.candidates(
+                    material_name, stage_name, None, candidate_cache, excluded_stages
                 )
-                for flow_target in flow_targets:
-                    _apply_flow_target(index, ctx, candidates, exchange_counts, flow_target)
+                if idx in allowed
+            ]
+            for flow_target in flow_targets:
+                _apply_flow_target(
+                    index, ctx, candidates, exchange_counts, flow_target, resource_metals
+                )
+
+
+def _active_entries(
+    parameter_name: str, parameter_entry: Any
+) -> list[tuple[ParameterEntry, float]]:
+    """Return the active entries of a parameter with their applied value, most specific first.
+
+    Args:
+        parameter_name: Name of the parameter.
+        parameter_entry: Scalar, entry dict or list of entry dicts of the scenario.
+
+    Returns:
+        (entry, applied value) pairs without inactive entries, ordered by scope tier
+        (activity + location, activity, location, none); rows of one tier keep their order.
+    """
+    active = []
+    for entry in _iter_parameter_entries(parameter_entry):
+        scenario_value, default_value, location, relative, activity = entry
+        # Excel values are applied as the delta to the default already in the inventories.
+        # Inactive values (blank, zero, or not above the default) are skipped.
+        applied_value = resolve_parameter_value(
+            parameter_name, scenario_value, default_value, relative
+        )
+        if applied_value is not None:
+            active.append((entry, applied_value))
+    return sorted(active, key=lambda item: scope_tier(item[0][2], item[0][4]))
+
+
+def _format_pairs(index: _ActivityIndex, indices: set[int]) -> str:
+    """Return the (name, location) pairs of activities as indented lines in database order."""
+    return "\n".join(f"    ({index.names[i]}, {index.locations[i]})" for i in sorted(indices))
+
+
+def _unmatched_entries(
+    index: _ActivityIndex, targeted: set[int], location: Any, activity: Any
+) -> tuple[list[str], list[str]]:
+    """Return the entries of the activity and location cells that match no targeted activity.
+
+    Args:
+        index: Activity index of this run.
+        targeted: Activities targeted by the parameter's mapping.
+        location: Location cell of the row.
+        activity: Activity cell of the row.
+
+    Returns:
+        The lowercase activity substrings and the locations without a targeted activity.
+    """
+    names = [index.names[i].lower() for i in targeted]
+    locations = {index.locations[i] for i in targeted}
+    unmatched_activities = [t for t in activity_terms(activity) if not any(t in n for n in names)]
+    unmatched_locations = (
+        [t for t in split_terms(location) if t not in locations] if has_location(location) else []
+    )
+    return unmatched_activities, unmatched_locations
+
+
+def _report_scope(
+    index: _ActivityIndex,
+    parameter_name: str,
+    entry: ParameterEntry,
+    hits: tuple[set[int], set[int], set[int]],
+    allowed: set[int],
+    targeted: set[int],
+) -> None:
+    """Print warnings and the matched activities of one scoped parameter row.
+
+    Args:
+        index: Activity index of this run.
+        parameter_name: Name of the parameter.
+        entry: Parsed parameter entry.
+        hits: Targeted activities matching the location, the activity text and both.
+        allowed: Matched activities not yet taken by a more specific row.
+        targeted: Activities targeted by the parameter's mapping.
+    """
+    _, _, location, _, activity = entry
+    by_location, by_activity, matched = hits
+    terms = activity_terms(activity)
+    scope = describe_scope(activity, location)
+    prefix = f'Warning: Parameter "{parameter_name}"'
+
+    unmatched_activities, unmatched_locations = _unmatched_entries(
+        index, targeted, location, activity
+    )
+    for term in unmatched_activities:
+        print(f'{prefix} has no targeted activity whose name contains "{term}".')
+    for unmatched_location in unmatched_locations:
+        print(f'{prefix} has no targeted activity in location "{unmatched_location}".')
+    if by_location and by_activity and not matched:
+        print(f"{prefix} for {scope} matches no targeted activity.")
+    if terms and matched:
+        print(f'Parameter "{parameter_name}" for {scope} applies to:')
+        print(_format_pairs(index, allowed) or "    (all already modified by a more specific row)")
+
+
+def _plan_scopes(
+    index: _ActivityIndex,
+    parameter_name: str,
+    entries: list[ParameterEntry],
+    targeted: set[int],
+) -> list[set[int]]:
+    """Return the activities each entry may modify, most specific entries first.
+
+    An entry matches the targeted activities fitting its location and activity substring and
+    applies to those that no more specific entry of the parameter has taken. Prints warnings for
+    scopes without matches and for activity-only and location-only entries meeting on one
+    activity (the activity-only entry wins).
+
+    Args:
+        index: Activity index of this run.
+        parameter_name: Name of the parameter.
+        entries: Active entries ordered by scope tier.
+        targeted: Activities targeted by the parameter's mapping.
+
+    Returns:
+        One set of allowed activity indices per entry, in the order of `entries`.
+    """
+    claimed: set[int] = set()
+    activity_only_taken: set[int] = set()
+    plan: list[set[int]] = []
+
+    for entry in entries:
+        _, _, location, _, activity = entry
+        by_location = {i for i in targeted if _matches_location(index.locations[i], location)}
+        by_activity = {i for i in targeted if matches_activity(index.names[i], activity)}
+        matched = by_location & by_activity
+        allowed = matched - claimed
+
+        tier = scope_tier(location, activity)
+        if tier == TIER_LOCATION and matched & activity_only_taken:
+            print(
+                f'Warning: Parameter "{parameter_name}" for {describe_scope(activity, location)} '
+                "overlaps with an activity-only row; the activity-only row is applied to:\n"
+                + _format_pairs(index, matched & activity_only_taken)
+            )
+        if tier == TIER_ACTIVITY:
+            activity_only_taken |= allowed
+
+        if tier != TIER_UNSCOPED:
+            _report_scope(
+                index,
+                parameter_name,
+                entry,
+                (by_location, by_activity, matched),
+                allowed,
+                targeted,
+            )
+        plan.append(allowed)
+        claimed |= matched
+    return plan
 
 
 def _describe_value(
@@ -685,6 +945,43 @@ def _print_profile(stats: _RunStats) -> None:
     print(f"  - Total handler time: {stats.handler_seconds:.3f}s")
 
 
+def collect_created_activities(
+    activities: list[dict[str, Any]],
+    parameters: dict[str, dict[str, Any]],
+    bg_db: str | list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Collect the activities that handlers add to the database in any scenario.
+
+    Only parameters listed in ACTIVITY_CREATING_PARAMETERS are applied, on copies of the
+    activities, so the superstructure base can contain what the scenarios need.
+
+    Args:
+        activities: Wurst database, left unchanged.
+        parameters: Parameter assumptions per scenario.
+        bg_db: Background database name or wurst list.
+
+    Returns:
+        The created activities, one per (name, reference product, location).
+    """
+    created: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for scenario_parameters in parameters.values():
+        relevant = {
+            name: value
+            for name, value in scenario_parameters.items()
+            if name in ACTIVITY_CREATING_PARAMETERS
+        }
+        working_copy = copy.deepcopy(activities)
+        apply_parameters(working_copy, relevant, bg_db)
+        for new_activity in working_copy[len(activities) :]:
+            key = (
+                new_activity["name"],
+                new_activity["reference product"],
+                new_activity["location"],
+            )
+            created.setdefault(key, new_activity)
+    return list(created.values())
+
+
 def apply_parameters(
     activities: list[dict[str, Any]],
     parameter_values: dict[str, Any],
@@ -695,7 +992,10 @@ def apply_parameters(
     Args:
         activities: List of activity dictionaries, modified in place.
         parameter_values: Parameter values for the active scenario. Supports both direct
-            scalar values and dictionaries with "value"/"default".
+            scalar values and dictionaries with "value"/"default"/"location"/"activity".
+            Rows of one parameter are applied from the most to the least specific scope
+            (activity + location, activity, location, none); an activity modified by a more
+            specific row is skipped by the less specific ones.
         bg_db: Background database name or wurst list.
 
     Returns:
@@ -727,17 +1027,19 @@ def apply_parameters(
         # (e.g., overlapping location lists).
         modified_exchanges: set[tuple[int, int]] = set()
 
-        for scenario_value, default_value, location, relative in _iter_parameter_entries(
-            parameter_values.get(parameter_name)
-        ):
-            # Excel values are applied as the delta to the default already in the inventories.
-            # Skip inactive values (blank, zero, or not above the default) for this scenario.
-            applied_value = resolve_parameter_value(
-                parameter_name, scenario_value, default_value, relative
+        entries = _active_entries(parameter_name, parameter_values.get(parameter_name))
+        flows = parameter_data.get("flows", [])
+        scopes = (
+            _plan_scopes(
+                index, parameter_name, [entry for entry, _ in entries], index.targeted(flows)
             )
-            if applied_value is None:
-                continue
+            if entries
+            else []
+        )
 
+        for ((scenario_value, default_value, _, relative, _), applied_value), allowed in zip(
+            entries, scopes
+        ):
             stats.parameters_applied += 1
             ctx = _EntryContext(
                 parameter_name=parameter_name,
@@ -750,7 +1052,7 @@ def apply_parameters(
                 share_group=parameter_data.get("share_group"),
                 shares_taken=shares_taken,
             )
-            _apply_entry(index, ctx, parameter_data.get("flows", []), location)
+            _apply_entry(index, ctx, flows, allowed)
 
         if stats.profile:
             stats.parameter_seconds[parameter_name] = time.perf_counter() - parameter_started

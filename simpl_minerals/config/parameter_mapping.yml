@@ -1,26 +1,37 @@
 # Maps parameters to flows in the activity database
-# Parameters sorted accordign to Klimt et al. (2026)
 #
 # Selecting activities and exchanges:
 # - material: material key from mineral_dataset_naming_convention.yml (e.g. "nickel", "aluminium").
-# - stage: stage key(s) from mineral_dataset_naming_convention.yml (e.g. "mining"), matched via their
-#   aliases. Any other text is matched literally (case-insensitive substring) against activity names.
-# - names_included / names_excluded: case-insensitive substrings of exchange names.
-# - categories_included (optional, typed blocks): allowed top-level categories of the exchange,
+# - activity: selects activities by name. names_included holds stage key(s) from
+#   mineral_dataset_naming_convention.yml (e.g. "mining"), matched via their aliases; any other text is
+#   matched literally (case-insensitive substring). names_excluded (optional) drops activities whose
+#   name matches any of its selectors, e.g. ["anode"] removes "Anode production" again.
+# - technosphere exchange / biosphere exchange: select exchanges by type with
+#   names_included / names_excluded: case-insensitive substrings of exchange names.
+# - categories_included (optional, exchange blocks): allowed top-level categories of the exchange,
 #   e.g. ["natural resource"] to select water withdrawal but not water emissions to air or water.
-# - "all" is a wildcard for material, stage and flow name.
-# Stage and flow selectors can combine terms:
+# - "all" is a wildcard for material, activity names_included and flow name.
+# Activity and flow selectors can combine terms:
 # - " + " (with spaces) means AND, " | " (with spaces) means OR and binds tighter than AND.
 #   "FeNi production | ferronickel production + RKEF" = (FeNi production OR ferronickel production) AND RKEF
 # - A "+" without spaces (e.g. "[P+R]") is part of a term. Stage keys inside a combination still
 #   expand to their aliases.
 # - Terms are literal substrings: "rotary kiln" does not match "Rotary-Kiln".
-# technosphere / biosphere blocks only match exchanges of that type, so production exchanges are
-# never selected.
+# Exchange blocks only match exchanges of that type, so production exchanges are never selected.
+# resource_metals (optional, ore grade parameters): metals whose in-ground resource flow (natural
+#   resource::in ground, name contains the term) scales with the ore grade itself (G1 / G0) instead of
+#   1 / G. Other in-ground metals (by-products of the host metal) are listed in biosphere
+#   names_excluded so that they are unaffected by the ore grade change of the host.
 # share_group (optional, per parameter): parameters of one group split the SAME original flow, so
 #   0.5 + 0.5 leaves nothing of it, independent of the order below. Their scenario values must sum
 #   to at most 1 per location (checked when reading the Excel file). Substitutes added by one group
 #   member are excluded from the others via names_excluded.
+# The order of the parameters is important:
+# - Parameters apply consecutaivley, so the order of the parameters in this file determines which parameters are applied first,
+#   i.e., energy efficiency parmaetera pply to all exchanges of prior established new technolgoy parameters
+# - Efficiency parameters (M/C and P/R): an activity that matches both stage groups (e.g. "[M+C+P+R]")
+#   only receives the P/R (later stages) parameter. The M/C entries exclude purification/refining
+#   activities, the P/R entries do not exclude mining/concentration activities.
 
 parameters:
 
@@ -29,73 +40,118 @@ parameters:
   ore grade copper:
     flows:
       - material: "copper"
-        stage: ["mining", "concentration"]
-        technosphere:
+        activity:
+          names_included: ["mining", "concentration"]
+        technosphere exchange:
           names_included: "all"
-        biosphere:
+        resource_metals: ["copper"]
+        biosphere exchange:
           names_included: "all"
+          # By-products are excluded so that they are unaffected by the ore grade change of the host metal
+          names_excluded: ["gold", "silver", "molybdenum", "zinc", "lead", "nickel", "cobalt", "platinum", "palladium"]
 
   ore grade nickel sulfide:
     flows:
       - material: "nickel sulfide"
-        stage: ["mining", "concentration"]
-        technosphere:
+        activity:
+          names_included: ["mining", "concentration"]
+        technosphere exchange:
           names_included: "all"
-        biosphere:
+        resource_metals: ["nickel"]
+        biosphere exchange:
           names_included: "all"
+          # By-products are excluded so that they are unaffected by the ore grade change of the host metal
+          names_excluded: ["copper", "cobalt", "gold", "silver", "platinum", "palladium"]
 
   ore grade nickel laterite:
     flows:
     - material: "nickel laterite"
-      stage: ["mining", "concentration"]
-      technosphere:
+      activity:
+        names_included: ["mining", "concentration"]
+      technosphere exchange:
         names_included: "all"
-      biosphere:
+      resource_metals: ["nickel"]
+      biosphere exchange:
         names_included: "all"
+        # By-products are excluded so that they are unaffected by the ore grade change of the host metal
+        names_excluded: ["cobalt", "copper"]
 
   ore grade lithium spodumene:
     flows:
       - material: "lithium spodumene"
-        stage: ["mining", "concentration"]
-        technosphere:
+        activity:
+          names_included: ["mining", "concentration"]
+        technosphere exchange:
           names_included: "all"
-        biosphere:
+        resource_metals: ["lithium"]
+        biosphere exchange:
           names_included: "all"
+          # By-products are excluded so that they are unaffected by the ore grade change of the host metal
+          names_excluded: ["tantalum", "rubidium", "cesium"]
 
   ore grade lead:
     flows:
       - material: "lead"
-        stage: ["mining", "concentration"]
-        technosphere:
+        activity:
+          names_included: ["mining", "concentration"]
+        technosphere exchange:
           names_included: "all"
-        biosphere:
+        resource_metals: ["lead", "zinc"]
+        biosphere exchange:
           names_included: "all"
+          # By-products are excluded so that they are unaffected by the ore grade change of the host metal
+          names_excluded: ["copper", "silver", "gold", "cadmium", "indium", "germanium"]
 
   ore grade zinc:
     flows:
       - material: "zinc"
-        stage: ["mining", "concentration"]
-        technosphere:
+        activity:
+          names_included: ["mining", "concentration"]
+        technosphere exchange:
           names_included: "all"
-        biosphere:
+        resource_metals: ["lead", "zinc"]
+        biosphere exchange:
           names_included: "all"
+          # By-products are excluded so that they are unaffected by the ore grade change of the host metal
+          names_excluded: ["copper", "silver", "gold", "cadmium", "indium", "germanium"]
 
   ore grade gold:
     flows:
       - material: "gold"
-        stage: ["mining", "concentration", "purification"]
-        technosphere:
+        activity:
+          names_included: ["mining", "concentration", "purification"]
+        technosphere exchange:
           names_included: "all"
-        biosphere:
+        resource_metals: ["gold"]
+        biosphere exchange:
           names_included: "all"
+          # By-products are excluded so that they are unaffected by the ore grade change of the host metal
+          names_excluded: ["silver", "copper"]
 
   ore grade manganese:
     flows:
       - material: "manganese"
-        stage: ["mining", "concentration"]
-        technosphere:
+        activity:
+          names_included: ["mining", "concentration"]
+        technosphere exchange:
           names_included: "all"
-        biosphere:
+        resource_metals: ["manganese"]
+        biosphere exchange:
+          names_included: "all"
+          # By-products are excluded so that they are unaffected by the ore grade change of the host metal
+          names_excluded: ["iron"]
+
+  # Commodities without a specific ore grade parameter: all exchanges scale with 1 / ore grade (a=1, b=-1).
+  # To cover another commodity, add its material key (mineral_dataset_naming_convention.yml) here, or give
+  # it its own "ore grade <commodity>" parameter with an energy relation.
+  ore grade other:
+    flows:
+      - materials: ["aluminium", "PGM"] # TODO: add more materials here if needed
+        activity:
+          names_included: ["mining", "concentration"]
+        technosphere exchange:
+          names_included: "all"
+        biosphere exchange:
           names_included: "all"
 
 
@@ -104,8 +160,9 @@ parameters:
   mine electrification:
     flows:
       - material: "all"
-        stage: ["mining", "concentration"] # This will also affect activities which represent an aggregation of multiple stages. We assume that if diesel is present in the activity, it is used for mining/concentration.
-        technosphere:
+        activity:
+          names_included: ["mining", "concentration"] # This will also affect activities which represent an aggregation of multiple stages. We assume that if diesel is present in the activity, it is used for mining/concentration.
+        technosphere exchange:
           names_included: [
             "diesel",
           ]
@@ -113,8 +170,9 @@ parameters:
   electrification of equipment:
     flows:
       - material: "all"
-        stage: ["purification", "refining"]
-        technosphere:
+        activity:
+          names_included: ["purification", "refining"]
+        technosphere exchange:
           names_included: [
             "diesel"
           ]
@@ -122,8 +180,9 @@ parameters:
   low T heat electrification:
     flows:
       - material: "all"
-        stage: ["concentration", "purification", "refining"]
-        technosphere:
+        activity:
+          names_included: ["concentration", "purification", "refining"]
+        technosphere exchange:
           names_included: [
             "light fuel oil",
             "liquefied petroleum gas",
@@ -133,43 +192,63 @@ parameters:
   high T heat generation via H2:
     flows:
       - material: "all"
-        stage: "all"
-        technosphere:
+        activity:
+          names_included: "all"
+        technosphere exchange:
           names_included: [
-            "heat, district or industrial",
+            "heat, district or industrial", # TODO: this applie sto all exchange product names but only to market for heat as the exchange name
             "natural gas, high pressure",
             "natural gas, low pressure",
             "natural gas, liquefied",
-            "heavy fuel oil"
+            "heavy fuel oil",
+            "heat production, natural gas",
           ]
+          names_excluded: [
+            "steam", # substituted by steam via heat pump
+            "coke", # coal and coke heat is substituted by biobased reductant
+            "coal"
+          ]
+
+  steam via heat pump:
+    flows:
+      - material: "all"
+        activity:
+          names_included: "all"
+        technosphere exchange:
+          names_included: ["steam"]
 
   tailings bioleaching:
     share_group: "sulfidic tailings"
     flows:
       - material: "all"
-        stage: ["concentration", "purification"]
-        technosphere:
+        activity:
+          names_included: ["concentration", "purification"]
+        technosphere exchange:
           names_included: [
-            "sulfidic tailings",
+            "sulfidic tailing",
           ]
-          names_excluded: ["bioleaching", "backfilling"] # substitutes of the share group
+          names_excluded: ["bioleaching", "backfilling", "non-sulfidic"] # substitutes of the share group; sulfidic only
+          # TODO: is the bioleaching dataset missing land use exchanges?
 
   tailings backfilling:
     share_group: "sulfidic tailings"
     flows:
       - material: "all"
-        stage: ["concentration", "purification"]
-        technosphere:
+        activity:
+          names_included: ["concentration", "purification"]
+        technosphere exchange:
           names_included: [
-            "sulfidic tailings",
+            "sulfidic tailing", # also matches non-sulfidic tailing
+            "tailings from beneficiation",
           ]
           names_excluded: ["bioleaching", "backfilling"] # substitutes of the share group
 
   H2 plasma reduction FeNi:
     flows:
       - material: "nickel"
-        stage: "FeNi production | ferronickel production + RKEF | rotary-kiln electric furnace"
-        technosphere:
+        activity:
+          names_included: "FeNi production | ferronickel production + RKEF | rotary-kiln electric furnace"
+        technosphere exchange:
           names_included: [
             "FeNi | ferronickel + RKEF | rotary-kiln electric furnace",
           ]
@@ -177,9 +256,18 @@ parameters:
   low consumable anode use:
     flows:
       - material: "aluminium"
-        stage: "Al ingot production"
-        technosphere:
-          names_included: "Anode/Paste production"
+        activity:
+          names_included: "Al ingot production"
+        technosphere exchange:
+          # "Anode fabrication" is the anode input of the Chinese route (Lai et al.)
+          names_included: ["Anode/Paste production", "Anode fabrication"]
+      # Electrolysis activities that hold the anode as their own input. Material "all": the Chinese
+      # "[R] Electrolysis" has no Al alias in its name; the anode flow names are Al-specific anyway.
+      - material: "all"
+        activity:
+          names_included: "electrolysis"
+        technosphere exchange:
+          names_included: ["Anode/Paste production", "Anode fabrication"]
 
 
 ########### Process Efficiency ############
@@ -187,8 +275,10 @@ parameters:
   energy efficiency M/C:
     flows:
       - material: "all"
-        stage: ["mining", "concentration"]
-        technosphere:
+        activity:
+          names_included: ["mining", "concentration"]
+          names_excluded: ["purification", "refining"] # graphite and anode production keep their coke/coal
+        technosphere exchange:
           names_included: [
             "heat",
             "electricity",
@@ -204,8 +294,9 @@ parameters:
   energy efficiency P/R:
     flows:
       - material: "all"
-        stage: ["purification", "refining"]
-        technosphere:
+        activity:
+          names_included: ["purification", "refining"] # also activities that include M/C stages, e.g. [M+C+P+R]
+        technosphere exchange:
           names_included: [
             "heat",
             "electricity",
@@ -221,8 +312,10 @@ parameters:
   material efficiency M/C:
     flows:
       - material: "all"
-        stage: ["mining", "concentration"]
-        technosphere:
+        activity:
+          names_included: ["mining", "concentration"]
+          names_excluded: ["purification", "refining"]
+        technosphere exchange:
           names_included: [
             "lime",
             "magnesium",
@@ -246,8 +339,9 @@ parameters:
   material efficiency P/R:
     flows:
       - material: "all"
-        stage: ["purification", "refining"]
-        technosphere:
+        activity:
+          names_included: ["purification", "refining"]
+        technosphere exchange:
           names_included: [
             "lime",
             "magnesium",
@@ -271,19 +365,22 @@ parameters:
   recovery efficiency M/C:
     flows:
       - material: "all"
-        stage: ["mining", "concentration"]
-        technosphere:
+        activity:
+          names_included: ["mining", "concentration"]
+          names_excluded: ["purification", "refining"]
+        technosphere exchange:
           names_included: "all"
-        biosphere:
+        biosphere exchange:
           names_included: "all"
 
   recovery efficiency P/R:
     flows:
       - material: "all"
-        stage: ["purification", "refining"]
-        technosphere:
+        activity:
+          names_included: ["purification", "refining"]
+        technosphere exchange:
           names_included: "all"
-        biosphere:
+        biosphere exchange:
           names_included: "all"
 
 
@@ -294,13 +391,14 @@ parameters:
     share_group: "water supply"
     flows:
       - material: "all"
-        stage: ["mining", "concentration"]
-        technosphere:
+        activity:
+          names_included: ["mining", "concentration"]
+        technosphere exchange:
           names_included: [
             "tap water",
           ]
           names_excluded: ["reverse osmosis"] # substitute of water source
-        biosphere:
+        biosphere exchange:
           names_included: [
             "water",
           ]
@@ -310,13 +408,14 @@ parameters:
     share_group: "water supply"
     flows:
       - material: "all"
-        stage: ["mining", "concentration"]
-        technosphere:
+        activity:
+          names_included: ["mining", "concentration"]
+        technosphere exchange:
           names_included: [
             "tap water",
           ]
           names_excluded: ["reverse osmosis"] # substitute of water source
-        biosphere:
+        biosphere exchange:
           names_included: [
             "water",
           ]
@@ -325,16 +424,23 @@ parameters:
   biobased reductant:
     flows:
       - material: "all"
-        stage: ["purification", "refining"]
-        technosphere:
+        activity:
+          names_included: ["purification", "refining"]
+          names_excluded: ["anode", "synthetic graphite"] # graphite and anode production keep their coke/coal
+        technosphere exchange: # this includes exchanges that produce heat via coal/coke
           names_included: [
             "coke",
             "coal",
           ]
           names_excluded: [
             "coal gas",
-            "heat" # this will exclude datasets that use coal as heat source
+            "coal gasification",
+            "co-generation",
+            "hard coal ash",
+            "ferromanganese",
           ]
+
+          # TODO: resolve this issue: Combustion emissions stay in the bio-based heat copy. It keeps 0.000625 kg SO₂ per MJ, as if the biocarbon contained coal’s sulphur.
 
 
 ############## Energy Inputs ###############
@@ -342,8 +448,9 @@ parameters:
   on-site renewable electricity:
     flows:
       - material: "all"
-        stage: ["mining", "concentration"]
-        technosphere:
+        activity:
+          names_included: ["mining", "concentration"]
+        technosphere exchange:
           names_included: [
             "electricity",
           ]

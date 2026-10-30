@@ -26,97 +26,97 @@ clean:
 	rm -rf build/*
 
 html:
-	sphinx-build -c . -b html -d build/doctrees source build/html
+	sphinx-build -b html -d build/doctrees source build/html
 	@echo
 	@echo "Build finished. The HTML pages are in build/html."
 
 dirhtml:
-	sphinx-build -c . -b dirhtml -d build/doctrees source build/dirhtml
+	sphinx-build -b dirhtml -d build/doctrees source build/dirhtml
 	@echo
 	@echo "Build finished. The HTML pages are in build/dirhtml."
 
 singlehtml:
-	sphinx-build -c . -b singlehtml -d build/doctrees source build/singlehtml
+	sphinx-build -b singlehtml -d build/doctrees source build/singlehtml
 	@echo
 	@echo "Build finished. The HTML pages are in build/singlehtml."
 
 pickle:
-	sphinx-build -c . -b pickle -d build/doctrees source build/pickle
+	sphinx-build -b pickle -d build/doctrees source build/pickle
 	@echo
 	@echo "Build finished. The pickle files are in build/pickle."
 
 json:
-	sphinx-build -c . -b json -d build/doctrees source build/json
+	sphinx-build -b json -d build/doctrees source build/json
 	@echo
 	@echo "Build finished. The JSON files are in build/json."
 
 htmlhelp:
-	sphinx-build -c . -b htmlhelp -d build/doctrees source build/htmlhelp
+	sphinx-build -b htmlhelp -d build/doctrees source build/htmlhelp
 	@echo
 	@echo "Build finished. The HTML help files are in build/htmlhelp."
 
 qthelp:
-	sphinx-build -c . -b qthelp -d build/doctrees source build/qthelp
+	sphinx-build -b qthelp -d build/doctrees source build/qthelp
 	@echo
 	@echo "Build finished. The qthelp files are in build/qthelp."
 
 devhelp:
-	sphinx-build -c . -b devhelp -d build/doctrees source build/devhelp
+	sphinx-build -b devhelp -d build/doctrees source build/devhelp
 	@echo
 	@echo "Build finished. The devhelp files are in build/devhelp."
 
 epub:
-	sphinx-build -c . -b epub -d build/doctrees source build/epub
+	sphinx-build -b epub -d build/doctrees source build/epub
 	@echo
 	@echo "Build finished. The ePub file is in build/epub."
 
 latex:
-	sphinx-build -c . -b latex -d build/doctrees source build/latex
+	sphinx-build -b latex -d build/doctrees source build/latex
 	@echo
 	@echo "Build finished. The LaTeX files are in build/latex."
 
 latexpdf:
-	sphinx-build -c . -b latex -d build/doctrees source build/latex
+	sphinx-build -b latex -d build/doctrees source build/latex
 	cd build/latex && make all-pdf
 	@echo
 	@echo "Build finished. The PDF files are in build/latex."
 
 text:
-	sphinx-build -c . -b text -d build/doctrees source build/text
+	sphinx-build -b text -d build/doctrees source build/text
 	@echo
 	@echo "Build finished. The text files are in build/text."
 
 man:
-	sphinx-build -c . -b man -d build/doctrees source build/man
+	sphinx-build -b man -d build/doctrees source build/man
 	@echo
 	@echo "Build finished. The man pages are in build/man."
 
 texinfo:
-	sphinx-build -c . -b texinfo -d build/doctrees source build/texinfo
+	sphinx-build -b texinfo -d build/doctrees source build/texinfo
 	@echo
 	@echo "Build finished. The texinfo files are in build/texinfo."
 
 gettext:
-	sphinx-build -c . -b gettext -d build/doctrees source build/gettext
+	sphinx-build -b gettext -d build/doctrees source build/gettext
 	@echo
 	@echo "The message catalogs are in build/gettext."
 
 changes:
-	sphinx-build -c . -b changes -d build/doctrees source build/changes
+	sphinx-build -b changes -d build/doctrees source build/changes
 	@echo
 	@echo "The overview file is in build/changes."
 
 linkcheck:
-	sphinx-build -c . -b linkcheck -d build/doctrees source build/linkcheck
+	sphinx-build -b linkcheck -d build/doctrees source build/linkcheck
 	@echo
 	@echo "Link check complete; look for output in build/linkcheck/index.html."
 
 doctest:
-	sphinx-build -c . -b doctest -d build/doctrees source build/doctest
+	sphinx-build -b doctest -d build/doctrees source build/doctest
 	@echo
 	@echo "Doctest complete; look for output in build/doctest/index.html."
 
 coverage:
-	sphinx-build -c . -b coverage -d build/doctrees source build/coverage
+	sphinx-build -b coverage -d build/doctrees source build/coverage
 	@echo
 	@echo "Coverage complete; look for output in build/coverage/index.html."

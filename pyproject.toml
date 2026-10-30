@@ -2,6 +2,11 @@
 requires = ["flit_core >=3.2,<4"]
 build-backend = "flit_core.buildapi"
 
+# TODO: align this file with the documented `pip install simpl_minerals` before publishing to PyPI:
+# - add the dependencies that environment.yml has but this file lacks (xarray, numpy<2, pandas<3)
+# - replace the license classifier with a valid trove classifier ("License :: OSI Approved :: BSD License")
+# - add [project.urls] (repository, documentation)
+# - keep `version` in sync with docs/source/conf.py (`release`)
 [project]
 name = "simpl_minerals"
 version = "0.0.1"

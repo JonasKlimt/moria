@@ -8,8 +8,10 @@ build:
   tools:
     python: "3.11"
 
+sphinx:
+  configuration: docs/source/conf.py
+
 python:
-  version: 3.11
   install:
     - requirements: docs/requirements.txt
     - method: pip

@@ -44,6 +44,14 @@ def test_nothing_is_imported_without_active_parameters(parameters):
                 "usage, battery electric building machine, underground mining",
             },
         ),
+        (
+            "only_steam via heat pump",
+            {
+                "steam production, via high temperature heat pump",
+                "heat from steam production, via high temperature heat pump",
+                "high temperature heat pump production, for steam production",
+            },
+        ),
         ("only_energy efficiency M/C", set()),
     ],
 )
@@ -116,3 +124,21 @@ def test_imported_exchanges_use_the_wurst_product_key(all_additional):
     exchanges = [exc for activity in all_additional for exc in activity["exchanges"]]
     assert not any("reference product" in exchange for exchange in exchanges)
     assert all(activity["database"] == ADDITIONAL_DB for activity in all_additional)
+
+
+def test_heat_pump_steam_datasets_link_to_the_heat_pump(all_additional):
+    """Both steam datasets use electricity and the heat pump, which is imported with them."""
+    by_name = {activity["name"]: activity for activity in all_additional}
+    heat_pump = by_name["high temperature heat pump production, for steam production"]
+    for name in (
+        "steam production, via high temperature heat pump",
+        "heat from steam production, via high temperature heat pump",
+    ):
+        exchanges = {exc["name"]: exc for exc in by_name[name]["exchanges"]}
+        assert tuple(exchanges[heat_pump["name"]]["input"]) == (
+            heat_pump["database"],
+            heat_pump["code"],
+        )
+        electricity = exchanges["market group for electricity, high voltage"]
+        assert electricity["type"] == "technosphere"
+        assert electricity["unit"] == "kilowatt hour"

@@ -2,7 +2,7 @@
 
 import pytest
 
-from simpl_minerals.transform.handlers import apply_biobased_reductant
+from simpl_minerals.transform.handlers import apply_low_consumable_anode
 from simpl_minerals.utils.db_modification_utils import (
     add_exchange_from_background,
     add_exchange_from_background_or_additional,
@@ -206,65 +206,37 @@ def test_ore_grade_scaling(b, scenario, default, expected):
     assert calculate_ore_grade_scaling(1.0, b, scenario, default) == pytest.approx(expected)
 
 
-# --- biobased reductant: CO2 top-up ---
-
-BIOCARBON = _dataset("pelletized biocarbon production", "pelletized biocarbon", "GLO", "add",
-                     "kilogram")  # fmt: skip
-CO2_UPTAKE = 3.673  # PELLETIZED_BIOCARBON_CO2_UPTAKE, kg CO2 per kg biocarbon
-
-
 def _co2(amount, name="Carbon dioxide, fossil"):
     return {"name": name, "type": "biosphere", "unit": "kilogram", "categories": ("air",),
             "amount": amount, "input": ("bio", name)}  # fmt: skip
 
 
-def _reduce(activity, activities, *exchange_indices):
-    for index in exchange_indices:
-        apply_biobased_reductant(
-            activity, activity["exchanges"][index], activities, 0.5, [], parameter_name="b"
-        )
+# --- low consumable anode: the activity itself is the electrolysis ---
 
 
-def _reductant_activity(*biosphere):
-    exchanges = [
-        {"name": "market for coke", "type": "technosphere", "unit": "kilogram", "amount": 10.0},
-        {
-            "name": "market for hard coal",
-            "type": "technosphere",
-            "unit": "kilogram",
-            "amount": 10.0,
-        },
-        *biosphere,
-    ]
-    return {"name": "smelting", "location": "GLO", "exchanges": exchanges}
-
-
-def test_co2_is_not_added_when_existing_emissions_cover_the_biocarbon():
-    activity = _reductant_activity(_co2(50.0))
-    _reduce(activity, [activity, BIOCARBON], 0, 1)
-    assert activity["exchanges"][2]["amount"] == 50.0
-
-
-def test_co2_is_topped_up_to_the_carbon_of_all_reductants():
-    """Two reductants: the top-up covers the SUM of both biocarbon additions."""
-    activity = _reductant_activity(_co2(10.0))
-    _reduce(activity, [activity, BIOCARBON], 0, 1)
-    assert activity["exchanges"][2]["amount"] == pytest.approx(2 * 5.0 * CO2_UPTAKE)
-
-
-def test_co_counts_as_co2_with_the_molar_mass_ratio():
-    co = _co2(7.0, name="Carbon monoxide, fossil")  # 7 kg CO = 11 kg CO2
-    activity = _reductant_activity(_co2(10.0), co)
-    _reduce(activity, [activity, BIOCARBON], 0, 1)
-    co2_needed = 2 * 5.0 * CO2_UPTAKE
-    assert activity["exchanges"][2]["amount"] == pytest.approx(co2_needed - 11.0)
-
-
-def test_co2_exchange_is_created_when_missing():
-    template_holder = {"name": "other", "location": "GLO", "exchanges": [_co2(0.1)]}
-    activity = _reductant_activity()
-    _reduce(activity, [activity, template_holder, BIOCARBON], 0)
-
-    added = [exc for exc in activity["exchanges"] if exc["type"] == "biosphere"]
-    assert len(added) == 1
-    assert added[0]["amount"] == pytest.approx(5.0 * CO2_UPTAKE)
+def test_anode_exchange_of_the_electrolysis_activity_scales_its_own_electricity_and_co2():
+    anode_usage = _dataset(
+        "low consumable anode usage per 1kg of Al ingot",
+        "low consumable anode usage",
+        "GLO",
+        "add",
+    )
+    activity = {
+        "name": "aluminium electrolysis",
+        "location": "CN",
+        "exchanges": [
+            {"name": "aluminium", "type": "production", "unit": "kilogram", "amount": 1.0},
+            {"name": "Anode/Paste production", "type": "technosphere", "amount": 0.4},
+            {"name": "market for electricity, high voltage", "type": "technosphere",
+             "unit": "kilowatt hour", "amount": 14.0},
+            _co2(1.5),
+        ],
+    }  # fmt: skip
+    apply_low_consumable_anode(
+        activity, activity["exchanges"][1], [activity, anode_usage], 0.5, [], parameter_name="a"
+    )
+    anode, electricity, co2 = activity["exchanges"][1:4]
+    assert anode["amount"] == pytest.approx(0.2)
+    assert electricity["amount"] > 14.0
+    assert co2["amount"] == pytest.approx(0.75)
+    assert activity["exchanges"][4]["amount"] == pytest.approx(0.5)  # anode usage per kg Al

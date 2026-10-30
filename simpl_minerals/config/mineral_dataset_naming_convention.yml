@@ -25,7 +25,6 @@ stage_aliases:
   refining:
     - "refining"
     - "refinery"
-    - "production from concentrate"
     - "[R]"
     - "+R]"
 
@@ -59,6 +58,8 @@ material_aliases:
     - "Alumina "
     - "Aluminium oxide "
     - "Aluminium hydroxide "
+    - "Hall-Heroult"
+    - "Hall Heroult"
 
   copper:
     - "Copper"

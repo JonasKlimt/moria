@@ -18,9 +18,9 @@ sys.path.insert(0, os.path.abspath('../../'))
 # -- Project information -----------------------------------------------
 
 project = 'simpl_minerals'
-copyright = '2024, Jonas Klimt, CML, Leiden University'
+copyright = '2026, Jonas Klimt, CML, Leiden University'
 author = 'Jonas Klimt, CML, Leiden University'
-release = '0.1.0'
+release = '0.0.1'  # keep in sync with pyproject.toml
 
 
 # -- General configuration ---------------------------------------------------
@@ -32,11 +32,12 @@ extensions = [
     'sphinx.ext.napoleon',
     'sphinx.ext.intersphinx',
     'sphinx.ext.mathjax',
+    'sphinx.ext.extlinks',
     'sphinx_rtd_theme',
 ]
 
-# Add any paths that contains templates here, relative to this directory.
-templates_path = ['_templates']
+# :repo:`title <path/in/repo>` links to a file on the main branch on GitHub
+extlinks = {'repo': ('https://github.com/JonasKlimt/simpl_minerals/blob/main/%s', '%s')}
 
 # List of patterns, relative to source directory, that should be excluded when
 # building the documentation. See the pattern matching documentation of the
@@ -48,17 +49,9 @@ exclude_patterns = []
 # The theme to use for HTML and PDF output.
 html_theme = 'sphinx_rtd_theme'
 
-# Add any paths that contain custom static files (such as style sheets) here,
-# relative to this directory. They are not relative to the build directory.
-# If using a relative path, be aware that it will be affected by working
-# directory when running sphinx-build. If using an absolute path, the files
-# will be copied as-is.
-html_static_path = ['_static']
-
 # Theme options are theme-specific and depend on the theme you are using.
 html_theme_options = {
     'logo_only': False,
-    'display_version': True,
     'prev_next_buttons_location': 'bottom',
     'style_external_links': False,
 }

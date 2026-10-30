@@ -20,7 +20,7 @@ from simpl_minerals.load.export_scenario_difference import (
     build_scenario_difference,
     export_scenario_difference_file,
 )
-from simpl_minerals.transform.parametrization import apply_parameters
+from simpl_minerals.transform.parametrization import apply_parameters, collect_created_activities
 from simpl_minerals.utils.profiling_utils import profile_enabled, timed
 
 ACTIVITIES = list[dict[str, Any]]
@@ -193,6 +193,8 @@ def _run_superstructure(
     """
     # The user foreground must not already contain the additional activities.
     activities.extend(extract_additional_lcis(bg_db=bg_db, parameters_dict=None))
+    # Activities that handlers create (e.g. biobased heat) must exist in the base too.
+    activities.extend(collect_created_activities(activities, parameters, bg_db))
 
     superstructure_db = f"{fg_db}_superstructure"
     export_activities(activities, bg_db, original_format, db_name=superstructure_db)

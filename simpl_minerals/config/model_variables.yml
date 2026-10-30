@@ -7,10 +7,6 @@ model:
     baseline: 1.44
     comment: 72 kWh/eff.h. of operation for electric truck vs 50 L/eff.h. of diesel truck (Balboa-Espinoza et al., 2023).
 
-  WATER_DENSITY:
-    baseline: 1000
-    comment: Water density in kg per cubic meter, converts water amounts between kilogram (tap water) and cubic meter (water withdrawal, recovered water).
-
   ELECTRIC_HEAT_EFFICIENCY:
     baseline: 0.99
     comment: Electric boilers and resistance furnaces are assumed to be 99% efficient (Frauenhofer ISI, 2024).
@@ -19,13 +15,25 @@ model:
     baseline: 0.82
     comment: Fuel boilers are assumed to be 82% efficient (Schoeneberger et al., 2022).
 
-  PELLETIZED_BIOCARBON_CO2_UPTAKE:
-    baseline: 3.673
-    comment: CO2 (kg) taken up during biomass growth per kg of pelletized biocarbon reductant, manually calculated (-3.589 kgCO2-eq/kg biocarbon from carbon dioxide, in air uptake and -0.083 kgCO2-eq/kg biocarbon from cabon dioxide, non-fossil, resource correction) for the pelletized biocarbon inventory (Gul et al., 2021).
+  MJ_PER_KWH:
+    baseline: 3.6
+    comment: Energy conversion from kWh to MJ, used to express kWh steam exchanges in heat pump heat (MJ).
 
   LOW_CONSUMABLE_ANODE_ELECTRICITY_RATIO:
     baseline: 1.21396
     comment: Electrolysis cell electricity efficiency with low consumable anode vs. prebaked anode, 16 kWh / 13.18 kWh per kg Al (Paz et al., 2026).
+
+  ORE_GRADE_GENERIC_RELATION:
+    baseline:
+      a: 1
+      b: -1
+    comment: Relative scaling with the ore mass handled per kg product (1 / G), used for flows listed in ore_grade_flows.yml and for commodities without a specific energy relation (parameter "ore grade other").
+
+  ORE_GRADE_METAL_RELATION:
+    baseline:
+      a: 1
+      b: 1
+    comment: Relative scaling of the in-ground resource flow of the target metal (G), i.e. it decreases at the same rate as the ore grade. Used for the metals listed under resource_metals in parameter_mapping.yml.
 
   COPPER_ORE_GRADE_ENERGY_RELATION:
     baseline:

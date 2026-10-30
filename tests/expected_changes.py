@@ -15,6 +15,7 @@ from conftest import FG_FILE, workbook_amounts
 from simpl_minerals.transform.handlers import model_var
 from simpl_minerals.utils.direct_emissions_utils import FUEL_EMISSION_FACTORS
 from simpl_minerals.utils.energy_conversion_utils import ENERGY_DENSITIES_KWH
+from simpl_minerals.utils.other_unit_conversion_utils import WATER_DENSITY
 
 D = 0.5  # applied parameter value of every only_<parameter> scenario (also in the workbook)
 
@@ -27,9 +28,13 @@ RKEF = "[P+R] Ferronickel (FeNi) production - Rotary-Kiln Electric Furnace (RKEF
 NIO_RKEF = "[P+R] Nickel oxide (NiO) production - RKEF"
 FENI_ROUTE = "Laterite ore mining and FeNi production through RKEF"
 NIO_ROUTE = "Laterite ore mining and NiO production through RKEF"
+NI_STEAM = "Nickel (Ni) purification, steam use"
 AL_INGOT = "Al ingot production"
 ANODE = "[P] Anode/Paste production"
 ELECTROLYSIS = "[R] Electrolysis"
+HALL_HEROULT = "Hall-Heroult electrolysis for primary aluminium"
+# Match mining/concentration AND purification/refining: only the P/R efficiency parameters apply
+COMBINED = ["[M+C+P+R] Combined stage test", "[M+C+P] Combined stage test, no refining"]
 ORE_GRADE_TARGETS = {  # one exchange (explosive) per material-specific mining activity, GLO
     "nickel sulfide": "[M] Nickel (Ni) sulfide ore mining",
     "lithium spodumene": "[M] Spodumene mining",
@@ -37,6 +42,7 @@ ORE_GRADE_TARGETS = {  # one exchange (explosive) per material-specific mining a
     "zinc": "[M] Zinc (Zn) ore mining",
     "gold": "[M] Gold (Au) ore mining",
     "manganese": "[M] Manganese (Mn) ore mining",
+    "other": "[M] Aluminium (Al) bauxite mining",  # no specific parameter: all flows scale with 1/G
 }
 
 # Exchanges
@@ -48,11 +54,27 @@ ELEC_HV_GROUP = "market group for electricity, high voltage"
 TAP_WATER = "market group for tap water"
 TOVEX = "market for explosive, tovex"
 TAILINGS = "treatment of sulfidic tailings, generic, tailings impoundment"
+NON_SULFIDIC = "treatment of non-sulfidic tailings, generic, tailings impoundment"
+OVERBURDEN = "market for non-sulfidic overburden, off-site"
+WASTEWATER = "market for wastewater, average"
+LAND = "Transformation, from unspecified"
+CU_RESOURCE = "Copper"
+GANGUE = "Gangue"
+SILVER = "Silver"  # by-product of the Cu and Au mine, excluded in the mapping
+AU_RESOURCE = "Gold"
+PB_RESOURCE = "Lead"
+ZN_RESOURCE = "Zinc"
 LFO_HEAT = "heat production, light fuel oil, at industrial furnace 1MW"
 LPG = "market for liquefied petroleum gas"
 LIME = "market for lime"
+COMPRESSED_AIR = "market for compressed air, 800 kPa gauge"
 CHEMICAL = "market for chemical, organic"
 SULFURIC = "market for sulfuric acid"
+STEAM_KG = "steam production, as energy carrier, in chemical industry"
+STEAM_MJ = "market for heat, from steam, industrial"
+STEAM_KWH = "market for steam, electrically generated"
+STEAM_DISTRICT = "market for heat, district or industrial, from steam"  # decoy of H2 heat
+STEAM_TURBINE = "market for steam turbine"  # unit "unit": matched by name, not substituted
 COKE = "market for coke"
 HARD_COAL = "market for hard coal"
 COAL_GAS = "market for coal gas"
@@ -77,6 +99,8 @@ HPSR = (
 )
 ANODE_USAGE = "low consumable anode usage per 1kg of Al ingot"
 H2_HEAT = "heat production, from hydrogen-fired one gigawatt gas turbine"
+HP_STEAM = "steam production, via high temperature heat pump"
+HP_HEAT = "heat from steam production, via high temperature heat pump"
 BIOCARBON = "pelletized biocarbon production"
 SLURRY_WATER = "flotation and mechanical dewatering of slurry"
 RO_WATER = (
@@ -98,17 +122,19 @@ MINE_ID, MINE_NC = fg(NI_MINING, "ID"), fg(NI_MINING, "NC")
 CONC = fg(NI_CONC, "ID")
 CU = fg(CU_MINE, "CL")
 SMELT = fg(NI_SMELT, "ID")
+STEAM = fg(NI_STEAM, "ID")
 AL = fg(AL_INGOT, "RER")
 ELYSIS = fg(ELECTROLYSIS, "RER")
 
 # Energy contents (kWh per unit) and model variables
 KWH = ENERGY_DENSITIES_KWH
 KWH_PER_MJ = KWH["electricity"]["megajoule"]
+MJ_PER_KWH = model_var("MJ_PER_KWH")
 TRUCK_KWH_PER_L_DIESEL = model_var("MINING_TRUCKS_DIESEL_TO_ELECTRICITY")
 FUEL_HEAT_EFF = model_var("FUEL_HEAT_EFFICIENCY")
 ELEC_HEAT_EFF = model_var("ELECTRIC_HEAT_EFFICIENCY")
 ANODE_ELEC_RATIO = model_var("LOW_CONSUMABLE_ANODE_ELECTRICITY_RATIO")
-WATER_KG_PER_M3 = model_var("WATER_DENSITY")
+WATER_KG_PER_M3 = WATER_DENSITY
 
 
 def diesel_kg_to_kwh(kg: float) -> float:
@@ -135,7 +161,9 @@ def emission(fuel: str, flow: str) -> float:
 DIESEL_MJ_PER_KG = fuel_mj("diesel", "kilogram", 1.0)
 DIESEL_CO2 = emission("diesel", CO2)
 
-# Ore grade: exchanges scale with E(1%) / E(2%) = 0.5 ** b
+# Ore grade: exchanges scale with E(1%) / E(2%) = 0.5 ** b; land use, in-ground resources and
+# residues (config/ore_grade_flows.yml) scale with the generic relation (b = -1); the in-ground
+# flow of the target metal (resource_metals) scales with the ore grade itself (b = 1)
 ORE_GRADE_VARIABLES = {
     "copper": "COPPER",
     "nickel sulfide": "NICKEL_SULFIDES",
@@ -150,6 +178,9 @@ ORE = {
     material: 0.5 ** model_var(f"{variable}_ORE_GRADE_ENERGY_RELATION")[1]
     for material, variable in ORE_GRADE_VARIABLES.items()
 }
+ORE_MASS = 0.5 ** model_var("ORE_GRADE_GENERIC_RELATION")[1]
+ORE["other"] = ORE_MASS
+ORE_METAL = 0.5 ** model_var("ORE_GRADE_METAL_RELATION")[1]
 
 
 def _scaled(activity: str, location: str, factor: float) -> dict:
@@ -158,6 +189,25 @@ def _scaled(activity: str, location: str, factor: float) -> dict:
         (activity, location, name): amount * factor
         for name, amount in fg(activity, location).items()
     }
+
+
+def _scaled_ore_grade(
+    activity: str,
+    location: str,
+    factor: float,
+    ore_scaled: set[str],
+    metals: set[str] = frozenset(),
+    unchanged: set[str] = frozenset(),
+) -> dict:
+    """Ore grade: ore_scaled exchanges scale with ORE_MASS, metals with ORE_METAL, unchanged
+    stay, all others scale with factor."""
+    changes = {}
+    for name, amount in fg(activity, location).items():
+        if name in unchanged:
+            continue
+        scale = ORE_MASS if name in ore_scaled else ORE_METAL if name in metals else factor
+        changes[(activity, location, name)] = amount * scale
+    return changes
 
 
 def _combustion_cut(
@@ -185,16 +235,35 @@ LPG_BURNED = CONC[LPG] * FUEL_HEAT_EFF * D / ELEC_HEAT_EFF  # kg LPG whose heat 
 EXPECTED_CHANGES: dict[str, dict[tuple[str, str, str], float]] = {
     ############################################ Ore grade ############################################
     # Every non-production exchange of the material's mining/concentration activities.
-    "ore grade copper": _scaled(CU_MINE, "CL", ORE["copper"]),
+    "ore grade copper": _scaled_ore_grade(
+        CU_MINE,
+        "CL",
+        ORE["copper"],
+        {OVERBURDEN, LAND, GANGUE},
+        metals={CU_RESOURCE},
+        unchanged={SILVER},
+    ),
     "ore grade nickel laterite": {
         **_scaled(NI_MINING, "ID", ORE["nickel laterite"]),
         **_scaled(NI_MINING, "NC", ORE["nickel laterite"]),
-        **_scaled(NI_CONC, "ID", ORE["nickel laterite"]),
+        **_scaled_ore_grade(NI_CONC, "ID", ORE["nickel laterite"], {TAILINGS, NON_SULFIDIC}),
     },
     **{
         f"ore grade {material}": _scaled(activity, "GLO", ORE[material])
         for material, activity in ORE_GRADE_TARGETS.items()
+        if material not in ("lead", "gold")
     },
+    "ore grade lead": _scaled_ore_grade(
+        ORE_GRADE_TARGETS["lead"], "GLO", ORE["lead"], set(), metals={PB_RESOURCE, ZN_RESOURCE}
+    ),
+    "ore grade gold": _scaled_ore_grade(
+        ORE_GRADE_TARGETS["gold"],
+        "GLO",
+        ORE["gold"],
+        {GANGUE, TAILINGS},
+        metals={AU_RESOURCE},
+        unchanged={SILVER},
+    ),
     ########################################## New technology ##########################################
     "mine electrification": {
         # Ni mining ID: diesel (kg) and building-machine diesel (MJ) cut; electricity of both is
@@ -252,13 +321,29 @@ EXPECTED_CHANGES: dict[str, dict[tuple[str, str, str], float]] = {
         (NI_SMELT, "ID", CH4): _combustion_cut(SMELT, SMELT_H2_FUELS, CH4),
         (NI_SMELT, "ID", N2O): _combustion_cut(SMELT, SMELT_H2_FUELS, N2O),
     },
+    "steam via heat pump": {
+        # kg steam -> heat pump steam; MJ and kWh steam (and heat from steam) -> heat pump heat,
+        # summed on one exchange. The steam turbine (unit) is left alone.
+        (NI_STEAM, "ID", STEAM_KG): STEAM[STEAM_KG] * (1 - D),
+        (NI_STEAM, "ID", HP_STEAM): STEAM[STEAM_KG] * D,
+        (NI_STEAM, "ID", STEAM_MJ): STEAM[STEAM_MJ] * (1 - D),
+        (NI_STEAM, "ID", STEAM_KWH): STEAM[STEAM_KWH] * (1 - D),
+        (NI_STEAM, "ID", STEAM_DISTRICT): STEAM[STEAM_DISTRICT] * (1 - D),
+        (NI_STEAM, "ID", HP_HEAT): (
+            STEAM[STEAM_MJ] + STEAM[STEAM_DISTRICT] + STEAM[STEAM_KWH] * MJ_PER_KWH
+        )
+        * D,
+    },
     "tailings bioleaching": {
         (NI_CONC, "ID", TAILINGS): CONC[TAILINGS] * (1 - D),
         (NI_CONC, "ID", BIOLEACHING): CONC[TAILINGS] * D,
     },
     "tailings backfilling": {
         (NI_CONC, "ID", TAILINGS): CONC[TAILINGS] * (1 - D),
-        (NI_CONC, "ID", BACKFILLING): CONC[TAILINGS] * D,
+        # both tailings flows end up in the same backfilling exchange
+        (NI_CONC, "ID", BACKFILLING): (CONC[TAILINGS] + CONC[NON_SULFIDIC]) * D,
+        # non-sulfidic tailings are backfilled too (bioleaching leaves them alone)
+        (NI_CONC, "ID", NON_SULFIDIC): CONC[NON_SULFIDIC] * (1 - D),
     },
     "H2 plasma reduction FeNi": {
         # Only the FeNi route; the NiO RKEF route is untouched.
@@ -272,6 +357,13 @@ EXPECTED_CHANGES: dict[str, dict[tuple[str, str, str], float]] = {
         (AL_INGOT, "RER", ANODE_USAGE): AL[ELECTROLYSIS] * D,
         (ELECTROLYSIS, "RER", ELEC_MV): ELYSIS[ELEC_MV] * (1 + D * (ANODE_ELEC_RATIO - 1)),
         (ELECTROLYSIS, "RER", CO2): ELYSIS[CO2] * (1 - D),
+        # An electrolysis activity holding the anode itself is its own electrolysis: it gets the
+        # anode usage per kg of Al produced, and its electricity and CO2 are scaled.
+        (HALL_HEROULT, "RER", ANODE): FG[HALL_HEROULT, "RER", ANODE] * (1 - D),
+        (HALL_HEROULT, "RER", ANODE_USAGE): D,  # production amount 1
+        (HALL_HEROULT, "RER", ELEC_MV): FG[HALL_HEROULT, "RER", ELEC_MV]
+        * (1 + D * (ANODE_ELEC_RATIO - 1)),
+        (HALL_HEROULT, "RER", CO2): FG[HALL_HEROULT, "RER", CO2] * (1 - D),
     },
     ######################################## Process efficiency ########################################
     "energy efficiency M/C": {
@@ -298,6 +390,13 @@ EXPECTED_CHANGES: dict[str, dict[tuple[str, str, str], float]] = {
         (NIO_RKEF, "ID", ELEC_MV): FG[NIO_RKEF, "ID", ELEC_MV] * (1 - D),
         (ANODE, "RER", ELEC_MV): FG[ANODE, "RER", ELEC_MV] * (1 - D),
         (ELECTROLYSIS, "RER", ELEC_MV): ELYSIS[ELEC_MV] * (1 - D),
+        # "steam" (and "heat") match every steam exchange, whatever its unit.
+        **{
+            (NI_STEAM, "ID", name): STEAM[name] * (1 - D)
+            for name in (STEAM_KG, STEAM_MJ, STEAM_KWH, STEAM_DISTRICT, STEAM_TURBINE)
+        },
+        # Combined-stage activities get P/R only (the M/C specs do not list them).
+        **{(a, "ID", COMPRESSED_AIR): fg(a, "ID")[COMPRESSED_AIR] * (1 - D) for a in COMBINED},
     },
     "material efficiency M/C": {
         (NI_CONC, "ID", LIME): CONC[LIME] * (1 - D),
@@ -311,6 +410,9 @@ EXPECTED_CHANGES: dict[str, dict[tuple[str, str, str], float]] = {
         (NI_SMELT, "ID", COAL_GAS): SMELT[COAL_GAS] * (1 - D),  # "coal"
         (NI_SMELT, "ID", COAL_HEAT): SMELT[COAL_HEAT] * (1 - D),  # "coal"
         (NI_SMELT, "ID", SULFURIC): SMELT[SULFURIC] * (1 - D),
+        # Ecoinvent's steam name contains "chemical" ("... in chemical industry").
+        (NI_STEAM, "ID", STEAM_KG): STEAM[STEAM_KG] * (1 - D),
+        **{(a, "ID", LIME): fg(a, "ID")[LIME] * (1 - D) for a in COMBINED},
     },
     "recovery efficiency M/C": {
         # Everything except production of all mining/concentration activities, emissions too.
@@ -332,6 +434,8 @@ EXPECTED_CHANGES: dict[str, dict[tuple[str, str, str], float]] = {
         **_scaled(NIO_RKEF, "ID", 1 - D),
         **_scaled(ANODE, "RER", 1 - D),
         **_scaled(ELECTROLYSIS, "RER", 1 - D),
+        **_scaled(NI_STEAM, "ID", 1 - D),
+        **{key: amount for a in COMBINED for key, amount in _scaled(a, "ID", 1 - D).items()},
     },
     ######################################### Material inputs #########################################
     "water circularity": {
@@ -351,7 +455,7 @@ EXPECTED_CHANGES: dict[str, dict[tuple[str, str, str], float]] = {
     },
     "biobased reductant": {
         # Coke (MJ -> kg via its energy content) and hard coal (kg) cut; coal gas and coal heat
-        # excluded. Existing CO2 + CO already cover the biocarbon carbon content: no CO2 added.
+        # excluded.
         (NI_SMELT, "ID", COKE): SMELT[COKE] * (1 - D),
         (NI_SMELT, "ID", HARD_COAL): SMELT[HARD_COAL] * (1 - D),
         (NI_SMELT, "ID", BIOCARBON): SMELT[COKE]

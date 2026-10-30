@@ -1,0 +1,30 @@
+# Exchanges of mining/concentration activities that scale with the amount of ore handled instead of
+# the energy demand per kg ore. Ore-grade handlers scale these with the generic relation
+# (ORE_GRADE_GENERIC_RELATION in model_variables.yml, a=1, b=-1); all other exchanges use the
+# commodity-specific energy relation. Names are case-insensitive substrings.
+# The in-ground flow of the target metal itself is not scaled here: it follows the ore grade directly
+# (resource_metals in parameter_mapping.yml).
+# TODO: put this into model variables?
+
+
+ore_scaled_flows:
+
+  technosphere:
+    names_included:
+      - "tailing"
+      - "overburden"
+      - "slag"
+      - "sludge"
+      - "landfill"
+      - "waste"
+      - "residue"
+    names_excluded:
+      - "wastewater" # water is treated as a material input/output
+
+  biosphere:
+    # Exchange categories as "top-level::sub-category"
+    categories_included:
+      - "natural resource::land"
+      - "natural resource::in ground"
+    names_excluded:
+      - "water" # e.g. "Water, unspecified natural origin" is filed under in ground

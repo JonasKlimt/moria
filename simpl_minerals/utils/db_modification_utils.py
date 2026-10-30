@@ -4,7 +4,10 @@ Inputs are wurst activities and exchanges from the parameter handlers plus the b
 database (Brightway name or wurst list). Outputs are in-place changes to those activities.
 """
 
-from typing import Any
+import copy
+import hashlib
+import re
+from typing import Any, Callable
 
 import bw2data as bd
 
@@ -26,8 +29,6 @@ _BG_PROVIDER_INDEX_CACHE: dict = {}
 _ADDITIONAL_PRODUCER_INDEX_CACHE: dict = {}
 # Cache whether a background source can resolve specific producer lookups
 _BG_CAPABILITY_CACHE: dict = {}
-# Cache biosphere flow template indexes per wurst activities-list identity and size
-_BIOSPHERE_FLOW_TEMPLATE_CACHE: dict = {}
 # Cache supplier indexes per wurst activities-list identity and size
 _SUPPLIER_INDEX_CACHE: dict = {}
 
@@ -44,7 +45,6 @@ def clear_lookup_caches() -> None:
         _BG_PROVIDER_INDEX_CACHE,
         _ADDITIONAL_PRODUCER_INDEX_CACHE,
         _BG_CAPABILITY_CACHE,
-        _BIOSPHERE_FLOW_TEMPLATE_CACHE,
         _SUPPLIER_INDEX_CACHE,
     ):
         cache.clear()
@@ -366,6 +366,181 @@ def find_supplying_activity(activities: list[Record], exchange: Record) -> Recor
     return None
 
 
+def _bw_activity_to_wurst(activity: Any) -> Record:
+    """Convert a Brightway activity to a wurst-format dictionary.
+
+    Args:
+        activity: Brightway activity node.
+
+    Returns:
+        Wurst activity with its exchanges, each carrying the name, product, location and unit
+        of its input.
+    """
+    exchanges = []
+    for exc in activity.exchanges():
+        source = exc.input
+        exchange = {
+            "name": source.get("name"),
+            "unit": source.get("unit"),
+            "amount": exc.amount,
+            "type": exc.get("type"),
+            "input": source.key,
+            "database": source.get("database"),
+        }
+        if exchange["type"] == "biosphere":
+            exchange["categories"] = source.get("categories")
+        else:
+            exchange["product"] = source.get("reference product")
+            exchange["location"] = source.get("location")
+        exchanges.append(exchange)
+
+    return {
+        "name": activity.get("name"),
+        "reference product": activity.get("reference product"),
+        "location": activity.get("location"),
+        "unit": activity.get("unit"),
+        "database": activity.get("database"),
+        "code": activity.get("code"),
+        "comment": activity.get("comment", ""),
+        "exchanges": exchanges,
+    }
+
+
+def find_supplier_dataset(
+    activities: list[Record], bg_db: str | list[Record], exchange: Record
+) -> Record | None:
+    """Find the dataset that supplies a technosphere exchange, in the foreground or background.
+
+    Args:
+        activities: Complete wurst database, searched first.
+        bg_db: Background database name or wurst list.
+        exchange: Technosphere exchange whose supplier is searched.
+
+    Returns:
+        The supplier in wurst format, or None if it cannot be found.
+    """
+    supplier = find_supplying_activity(activities, exchange)
+    if supplier is not None:
+        return supplier
+
+    input_key = exchange.get("input")
+    if isinstance(bg_db, str) and input_key and tuple(input_key)[0] == bg_db:
+        try:
+            return _bw_activity_to_wurst(bd.get_activity(tuple(input_key)))
+        except Exception:  # key not in the Brightway database
+            pass
+
+    wanted = (exchange.get("name"), exchange.get("location"))
+    for dataset in _get_bg_datasets(bg_db):
+        if (dataset.get("name"), dataset.get("location")) == wanted:
+            return dataset if isinstance(dataset, dict) else _bw_activity_to_wurst(dataset)
+    return None
+
+
+def find_activity(
+    activities: list[Record], name: str, reference_product: str, location: str
+) -> Record | None:
+    """Return the activity with this name, reference product and location, or None."""
+    return _get_additional_producer_index(activities).get((name, reference_product, location))
+
+
+def copy_activity(source: Record, name: str, reference_product: str, database: str) -> Record:
+    """Deep-copy an activity under a new name, reference product and code.
+
+    Args:
+        source: Activity to copy.
+        name: Name of the copy.
+        reference_product: Reference product of the copy.
+        database: Database of the copy.
+
+    Returns:
+        The copy, with a deterministic code and a production exchange without input link.
+    """
+    new_activity = copy.deepcopy(source)
+    new_activity.update(
+        {
+            "name": name,
+            "reference product": reference_product,
+            "database": database,
+            "code": hashlib.md5(
+                f"{database}|{name}|{source.get('location')}".encode()
+            ).hexdigest(),
+        }
+    )
+    for exchange in new_activity.get("exchanges", []):
+        if exchange.get("type") == "production":
+            exchange.pop("input", None)
+            exchange.pop("output", None)
+    return new_activity
+
+
+def get_or_create_substituted_copy(
+    supplier: Record,
+    database: str,
+    activities: list[Record],
+    *,
+    name_terms: tuple[str, ...],
+    new_term: str,
+    names_included: tuple[str, ...],
+    names_excluded: tuple[str, ...],
+    units: tuple[str, ...],
+    substitute: Callable[[Record, Record], None],
+) -> Record | None:
+    """Return a copy of a dataset in which the specified technosphere inputs are substituted.
+
+    The copy is created once, appended to activities and reused afterwards. In its name and
+    reference product, the name_terms are replaced by new_term (if none occurs in the name,
+    new_term is appended to it). Every technosphere input of the copy whose name contains one
+    of names_included, none of names_excluded and whose unit is in units is passed to
+    substitute together with the copy.
+
+    Args:
+        supplier: Dataset to copy.
+        database: Database of the copy.
+        activities: Complete wurst database, extended with the copy.
+        name_terms: Terms replaced by new_term in the name (longest first).
+        new_term: Term that replaces name_terms.
+        names_included: Input names (substrings) to substitute.
+        names_excluded: Input names (substrings) that are not substituted.
+        units: Units of the inputs to substitute.
+        substitute: Called as substitute(copy, exchange) for each input to substitute; it
+            modifies the copy in place.
+
+    Returns:
+        The substituted copy, or None if the supplier has no input to substitute.
+    """
+    pattern = "|".join(re.escape(term) for term in name_terms)
+
+    def rename(text: str) -> str:
+        return re.sub(pattern, new_term, text, flags=re.IGNORECASE)
+
+    name = rename(supplier["name"])
+    if name == supplier["name"]:
+        name = f"{name}, {new_term}"
+    product = rename(supplier["reference product"])
+
+    existing = find_activity(activities, name, product, supplier["location"])
+    if existing is not None:
+        return existing
+
+    substituted_copy = copy_activity(supplier, name, product, database)
+    to_substitute = [
+        exch
+        for exch in substituted_copy["exchanges"]
+        if exch.get("type") == "technosphere"
+        and exch.get("unit") in units
+        and any(term in exch.get("name", "").lower() for term in names_included)
+        and not any(term in exch.get("name", "").lower() for term in names_excluded)
+    ]
+    if not to_substitute:
+        return None
+
+    for exch in to_substitute:
+        substitute(substituted_copy, exch)
+    activities.append(substituted_copy)
+    return substituted_copy
+
+
 def add_exchange_to_activity(
     database: list[Record],
     activity: Record,
@@ -612,94 +787,6 @@ def add_exchange_from_background_or_additional(
         amount=amount,
         parameter_name=parameter_name,
     )
-
-
-def _get_biosphere_flow_template_index(
-    activities: list[Record],
-) -> tuple[dict[tuple[str, tuple], Record], dict[tuple[str, str], Record]]:
-    """Build or return cached biosphere flow indexes for template lookups.
-
-    Indexes existing biosphere exchanges across the wurst database, both by exact
-    (name, categories) and by (name, top-level compartment), so a new exchange can be
-    linked by cloning a real flow's unit/input/database.
-    """
-    cache_key = (id(activities), len(activities))
-    cached = _cache_get(_BIOSPHERE_FLOW_TEMPLATE_CACHE, cache_key, activities)
-    if cached is not None:
-        return cached
-
-    index_exact: dict[tuple[str, tuple], Record] = {}
-    index_by_compartment: dict[tuple[str, str], Record] = {}
-    for act in activities:
-        for exch in act.get("exchanges", []):
-            if exch.get("type") != "biosphere":
-                continue
-            name = exch.get("name")
-            categories = exch.get("categories")
-            if not isinstance(name, str) or not categories:
-                continue
-            categories = tuple(categories)
-            index_exact.setdefault((name, categories), exch)
-            index_by_compartment.setdefault((name, categories[0]), exch)
-
-    result = (index_exact, index_by_compartment)
-    _cache_set(_BIOSPHERE_FLOW_TEMPLATE_CACHE, cache_key, activities, result)
-    return result
-
-
-def add_biosphere_exchange(
-    activities: list[Record],
-    activity: Record,
-    name: str,
-    categories: tuple,
-    amount: float,
-    parameter_name: str,
-) -> Record:
-    """Add a biosphere exchange, cloning unit/input/database from an existing flow.
-
-    An exact (name, categories) match anywhere in the wurst database is preferred; if none
-    exists, the first flow with the same name and top-level compartment (categories[0]) is
-    used, and the new exchange's categories follow that template so input/code and
-    categories stay consistent.
-
-    Args:
-        activities: The complete wurst database to search for a template flow.
-        activity: The activity to which the exchange should be added, modified in place.
-        name: Name of the biosphere flow to add (e.g., "Carbon dioxide, fossil").
-        categories: Preferred categories for the new exchange (e.g., ("air",)).
-        amount: The amount of the exchange.
-        parameter_name: Name of the parameter responsible for creating this exchange.
-
-    Returns:
-        The newly created exchange dictionary (also appended to the activity).
-
-    Raises:
-        ValueError: If no matching biosphere flow exists anywhere in activities.
-    """
-    index_exact, index_by_compartment = _get_biosphere_flow_template_index(activities)
-    template = index_exact.get((name, categories)) or index_by_compartment.get(
-        (name, categories[0])
-    )
-
-    if template is None:
-        raise ValueError(
-            f"No existing biosphere flow found in the database for "
-            f"name='{name}', compartment='{categories[0]}'; cannot create a linked exchange."
-        )
-
-    new_exchange = {
-        "name": template.get("name"),
-        "categories": template.get("categories"),
-        "amount": amount,
-        "unit": template.get("unit"),
-        "type": "biosphere",
-        "input": template.get("input"),
-        "database": template.get("database"),
-    }
-    add_parameter_comment(new_exchange, amount, parameter_name)
-    activity.setdefault("exchanges", []).append(new_exchange)
-
-    return new_exchange
 
 
 def add_to_electricity_exchange(

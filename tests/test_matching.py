@@ -3,10 +3,12 @@
 import pytest
 
 from simpl_minerals.transform.parametrization import (
+    _activity_selectors,
     _extract_flow_targets,
     _load_material_aliases,
     _load_stage_aliases,
     _matches_any_exclusion,
+    _matches_any_stage,
     _matches_categories,
     _matches_flow,
     _matches_material,
@@ -110,10 +112,51 @@ def test_empty_category_filter_matches_everything():
 
 def test_flow_targets_read_typed_blocks():
     spec = {
-        "technosphere": {"names_included": ["tap water"], "names_excluded": ["Reverse osmosis"]},
-        "biosphere": {"names_included": "water", "categories_included": ["Natural resource"]},
+        "technosphere exchange": {
+            "names_included": ["tap water"],
+            "names_excluded": ["Reverse osmosis"],
+        },
+        "biosphere exchange": {
+            "names_included": "water",
+            "categories_included": ["Natural resource"],
+        },
     }
     assert _extract_flow_targets(spec) == [
         ("technosphere", "tap water", ["reverse osmosis"], []),
         ("biosphere", "water", [], ["natural resource"]),
     ]
+
+
+# --- activity selectors ---
+
+
+def test_activity_selectors_read_included_and_excluded():
+    spec = {"activity": {"names_included": ["purification"], "names_excluded": "anode"}}
+    assert _activity_selectors(spec) == (["purification"], ["anode"])
+
+
+@pytest.mark.parametrize("old_key", ["stage", "technosphere", "biosphere", "production"])
+def test_activity_selectors_reject_renamed_keys(old_key):
+    spec = {"activity": {"names_included": ["mining"]}, old_key: "all"}
+    with pytest.raises(ValueError, match=old_key):
+        _activity_selectors(spec)
+
+
+def test_activity_selectors_need_names_included():
+    with pytest.raises(ValueError, match="names_included"):
+        _activity_selectors({"activity": {"names_excluded": ["anode"]}})
+
+
+@pytest.mark.parametrize(
+    ("activity_name", "excluded", "expected"),
+    [
+        ("Anode production", ["anode"], True),
+        ("Nickel purification", ["anode"], False),
+        ("Nickel purification", [], False),  # nothing excluded
+        ("Synthetic graphite refining", ["anode", "synthetic graphite"], True),
+        ("Nickel refining for steel", ["refining + steel"], True),  # expression
+        ("Nickel purification", ["purification"], True),  # stage key expands to its aliases
+    ],
+)
+def test_matches_any_stage(activity_name, excluded, expected):
+    assert _matches_any_stage(activity_name, excluded, STAGES) is expected

@@ -7,6 +7,8 @@ from expected_changes import (
     BACKFILLING,
     BIOLEACHING,
     CO2,
+    COMBINED,
+    COMPRESSED_AIR,
     CONC,
     CU,
     CU_MINE,
@@ -19,19 +21,31 @@ from expected_changes import (
     EXPECTED_CHANGES,
     HPSR,
     HYDROGEN,
+    LIME,
     KWH,
     MINE_ID,
     MINE_NC,
     NG_HP,
     HFO,
+    HP_HEAT,
+    HP_STEAM,
     NI_CONC,
     NI_MINING,
     NI_SMELT,
+    NI_STEAM,
     ONSITE_ELEC,
     ORE,
+    ORE_MASS,
     RO_WATER,
     SLURRY_WATER,
     SMELT,
+    STEAM,
+    STEAM_DISTRICT,
+    STEAM_KG,
+    STEAM_KWH,
+    STEAM_MJ,
+    MJ_PER_KWH,
+    NON_SULFIDIC,
     TAILINGS,
     TAP_WATER,
     WATER_KG_PER_M3,
@@ -119,10 +133,13 @@ def test_share_group_tailings_split_the_original_flow(run_scenario):
     _, after = run_scenario("all")
     amounts = exchange_amounts(after)
 
-    original = CONC[TAILINGS] * LATERITE * 0.5  # ore grade, then recovery efficiency M/C
+    scale = ORE_MASS * 0.5  # ore grade (1/G), then recovery efficiency M/C
+    original = CONC[TAILINGS] * scale
+    non_sulfidic = CONC[NON_SULFIDIC] * scale  # only backfilling applies to it
     assert amounts[(NI_CONC, "ID", TAILINGS)] == pytest.approx(0.0, abs=1e-12)
     assert amounts[(NI_CONC, "ID", BIOLEACHING)] == pytest.approx(original * 0.5)
-    assert amounts[(NI_CONC, "ID", BACKFILLING)] == pytest.approx(original * 0.5)
+    assert amounts[(NI_CONC, "ID", BACKFILLING)] == pytest.approx((original + non_sulfidic) * 0.5)
+    assert amounts[(NI_CONC, "ID", NON_SULFIDIC)] == pytest.approx(non_sulfidic * 0.5)
 
 
 def test_share_group_water_split_the_original_flow(run_scenario):
@@ -169,3 +186,48 @@ def test_runs_are_independent(run_scenario):
     run_scenario("only_water circularity")
     _, second = run_scenario("all")
     assert exchange_amounts(first) == pytest.approx(exchange_amounts(second))
+
+
+def test_heat_pump_steam_stacks_with_efficiency_parameters(run_scenario):
+    """Later parameters also act on the exchanges added by steam via heat pump (YAML order).
+
+    Steam via heat pump (0.5) comes first; then energy efficiency P/R (0.5) cuts conventional
+    and heat pump steam alike and recovery efficiency P/R (0.5) cuts everything. Material
+    efficiency P/R (0.2) only touches conventional steam ("chemical"). High T heat via H2 leaves
+    all steam alone, also the district heat from steam.
+    """
+    _, after = run_scenario("all")
+    amounts = exchange_amounts(after)
+    energy, material, recovery = 0.5, 0.2, 0.5
+
+    assert amounts[(NI_STEAM, "ID", STEAM_KG)] == pytest.approx(
+        STEAM[STEAM_KG] * 0.5 * energy * (1 - material) * recovery
+    )
+    assert amounts[(NI_STEAM, "ID", HP_STEAM)] == pytest.approx(
+        STEAM[STEAM_KG] * 0.5 * energy * recovery
+    )
+    assert amounts[(NI_STEAM, "ID", STEAM_DISTRICT)] == pytest.approx(
+        STEAM[STEAM_DISTRICT] * 0.5 * energy * recovery
+    )
+    heat_pump_heat = STEAM[STEAM_MJ] + STEAM[STEAM_DISTRICT] + STEAM[STEAM_KWH] * MJ_PER_KWH
+    assert amounts[(NI_STEAM, "ID", HP_HEAT)] == pytest.approx(
+        heat_pump_heat * 0.5 * energy * recovery
+    )
+
+
+def test_combined_stage_activity_gets_only_the_later_stage_efficiency(run_scenario):
+    """Activities matching mining/concentration AND purification/refining only get the P/R
+    efficiency parameters, even if the M/C parameters are active too ('all')."""
+    before, after = run_scenario("all")
+    original, amounts = exchange_amounts(before), exchange_amounts(after)
+    energy, material, recovery = 0.5, 0.2, 0.5
+
+    for activity in COMBINED:
+        key = (activity, "ID")
+        # energy efficiency P/R, then recovery efficiency P/R (M/C would halve twice more)
+        assert amounts[(*key, COMPRESSED_AIR)] == pytest.approx(
+            original[(*key, COMPRESSED_AIR)] * (1 - energy) * (1 - recovery)
+        )
+        assert amounts[(*key, LIME)] == pytest.approx(
+            original[(*key, LIME)] * (1 - material) * (1 - recovery)
+        )

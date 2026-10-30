@@ -11,27 +11,29 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ..utils.db_modification_utils import (
-    add_biosphere_exchange,
     add_exchange_from_background,
     add_exchange_from_background_or_additional,
-    add_parameter_comment,
     add_to_electricity_exchange,
     find_electricity_exchange,
     find_exchange_by_name,
+    find_supplier_dataset,
     find_supplying_activity,
+    get_or_create_substituted_copy,
     get_production_amount,
     scale_and_comment_exchange,
     scale_exchange_amount,
     was_modified_by,
 )
-from ..utils.direct_emissions_utils import reduce_environmental_exchanges
+from ..utils.direct_emissions_utils import (
+    reduce_environmental_exchanges,
+)
 from ..utils.energy_conversion_utils import (
     convert_energy,
     infer_carrier_from_source_product,
 )
 from ..utils.load_utils import load_yaml
-from ..utils.mol_conversion_utils import convert_mol
 from ..utils.ore_grade_utils import calculate_ore_grade_scaling
+from ..utils.other_unit_conversion_utils import convert_unit
 
 MODEL_VARIABLES_FILE = Path(__file__).resolve().parents[1] / "config" / "model_variables.yml"
 
@@ -68,22 +70,14 @@ DEFAULT_BASED_PARAMETERS: set[str] = set()
 # Track one-time warnings to avoid repeated log noise across multiple matching flows.
 _water_circularity_warning_emitted = False
 
-# Hidden key stashed on an activity dict to accumulate biobased-reductant CO2 state across the
-# handler's multiple calls on that activity (e.g. once for coke, once for hard coal) within one
-# apply_parameters() pass. Safe to store here: apply_parameters always runs against a fresh
-# copy.deepcopy() of the base activities per scenario (see export_scenario_difference.py), so the
-# key never leaks between scenarios, and downstream consumers (link_internal, the SDF's
-# _coordinate_amounts) only read specific known fields off activity/exchange dicts and ignore
-# anything else -- the same way an ad hoc "comment" key on an exchange is already tolerated.
-_BIOBASED_REDUCTANT_STATE_KEY = "_biobased_reductant_co2_state"
-
 
 def register_handler(parameter: str) -> Callable[[Callable[..., None]], Callable[..., None]]:
     """Register a function as the handler of a parameter.
 
     A handler is called as handler(activity, exchange, activities, parameter_value, bg_db),
     mutates the exchange (and may add exchanges to the activity) and returns None. Only
-    handlers that declare ``parameter_default_value`` or ``parameter_name`` receive them.
+    handlers that declare ``parameter_default_value``, ``parameter_name`` or
+    ``resource_metals`` receive them.
 
     For Excel input, parameter_value of all non-ore-grade handlers is the difference between the
     scenario value and the default value (the inventories already embody the default), applied
@@ -101,6 +95,7 @@ def register_handler(parameter: str) -> Callable[[Callable[..., None]], Callable
         signature = inspect.signature(func).parameters
         accepts_default = "parameter_default_value" in signature
         accepts_parameter_name = "parameter_name" in signature
+        accepts_resource_metals = "resource_metals" in signature
         if accepts_default:
             DEFAULT_BASED_PARAMETERS.add(parameter)
 
@@ -113,8 +108,11 @@ def register_handler(parameter: str) -> Callable[[Callable[..., None]], Callable
             *,
             parameter_default_value: float | None = None,
             parameter_name: str,
+            resource_metals: list[str] | None = None,
         ) -> None:
             kwargs: dict[str, Any] = {}
+            if accepts_resource_metals:
+                kwargs["resource_metals"] = resource_metals
             if accepts_default:
                 kwargs["parameter_default_value"] = parameter_default_value
             if accepts_parameter_name:
@@ -128,6 +126,69 @@ def register_handler(parameter: str) -> Callable[[Callable[..., None]], Callable
 
 
 ############################################ Ore Grade ############################################
+# TODO: move all helper fucntions in utils scripts?
+
+ORE_GRADE_FLOWS_FILE = Path(__file__).resolve().parents[1] / "config" / "ore_grade_flows.yml"
+ORE_GRADE_GENERIC_RELATION = "ORE_GRADE_GENERIC_RELATION"
+ORE_GRADE_METAL_RELATION = "ORE_GRADE_METAL_RELATION"
+
+
+@lru_cache(maxsize=None)
+def _ore_scaled_flow_config() -> dict[str, Any]:
+    """Return the flow lists of ore_grade_flows.yml (cached), with names in lower case."""
+    config = load_yaml(ORE_GRADE_FLOWS_FILE)["ore_scaled_flows"]
+    return {
+        flow_type: {key: [value.lower() for value in values] for key, values in block.items()}
+        for flow_type, block in config.items()
+    }
+
+
+def _contains_any(name: str, terms: list[str]) -> bool:
+    """Return True if the lower-case name contains any of the terms."""
+    return any(term in name for term in terms)
+
+
+def _is_ore_scaled_flow(exchange: dict[str, Any]) -> bool:
+    """Check whether an exchange scales with the ore mass handled (see ore_grade_flows.yml).
+
+    Args:
+        exchange: Technosphere or biosphere exchange.
+
+    Returns:
+        True for land use, in-ground resources (not water) and mining residues/waste.
+    """
+    config = _ore_scaled_flow_config()
+    name = exchange.get("name", "").lower()
+
+    if exchange.get("type") == "biosphere":
+        block = config["biosphere"]
+        categories = "::".join(exchange.get("categories") or ()).lower()
+        return categories in block["categories_included"] and not _contains_any(
+            name, block["names_excluded"]
+        )
+
+    block = config["technosphere"]
+    return _contains_any(name, block["names_included"]) and not _contains_any(
+        name, block["names_excluded"]
+    )
+
+
+def _is_resource_metal_flow(exchange: dict[str, Any], resource_metals: list[str] | None) -> bool:
+    """Check whether an exchange is the in-ground resource flow of a target metal.
+
+    Args:
+        exchange: Technosphere or biosphere exchange.
+        resource_metals: Lower-case metal names from the parameter mapping.
+
+    Returns:
+        True for in-ground biosphere flows whose name contains one of the metals.
+    """
+    if not resource_metals or exchange.get("type") != "biosphere":
+        return False
+    categories = "::".join(exchange.get("categories") or ()).lower()
+    return categories == "natural resource::in ground" and _contains_any(
+        exchange.get("name", "").lower(), resource_metals
+    )
 
 
 def _apply_ore_grade(
@@ -135,21 +196,32 @@ def _apply_ore_grade(
     parameter_value: float,
     parameter_default_value: float | None,
     ore_grade_energy_relation: str,
+    scale_all_with_ore_mass: bool = False,
+    resource_metals: list[str] | None = None,
 ) -> None:
     """Scale an input exchange with the ore-grade-driven change in energy demand.
 
     The relation is energy = a * (ore grade ^ b). Exchange inputs are multiplied with the
     relative change in energy demand based on the change from the default to the scenario
-    ore grade.
+    ore grade. Exchanges that scale with the ore mass handled (land use, in-ground resources,
+    residues) use the generic relation (a=1, b=-1) instead. In-ground flows of the target
+    metals decrease with the ore grade itself (a=1, b=1).
 
     Args:
         exchange: Exchange to scale, modified in place. Production exchanges are skipped.
         parameter_value: Scenario ore grade value.
         parameter_default_value: Default ore grade value.
         ore_grade_energy_relation: Name of the (a, b) relation in model_variables.yml.
+        scale_all_with_ore_mass: Use the generic relation for every exchange.
+        resource_metals: Target metals whose in-ground flow scales with the ore grade.
     """
     if exchange.get("type") == "production":
         return
+
+    if _is_resource_metal_flow(exchange, resource_metals):
+        ore_grade_energy_relation = ORE_GRADE_METAL_RELATION
+    elif scale_all_with_ore_mass or _is_ore_scaled_flow(exchange):
+        ore_grade_energy_relation = ORE_GRADE_GENERIC_RELATION
 
     a, b = model_var(ore_grade_energy_relation)
     relative_change = calculate_ore_grade_scaling(a, b, parameter_value, parameter_default_value)
@@ -179,12 +251,38 @@ def _register_ore_grade_handlers() -> None:
             parameter_value: float,
             bg_db: str | list[dict[str, Any]],
             parameter_default_value: float | None = None,
+            resource_metals: list[str] | None = None,
             _relation_key: str = relation_key,
         ) -> None:
-            _apply_ore_grade(exchange, parameter_value, parameter_default_value, _relation_key)
+            _apply_ore_grade(
+                exchange,
+                parameter_value,
+                parameter_default_value,
+                _relation_key,
+                resource_metals=resource_metals,
+            )
 
 
 _register_ore_grade_handlers()
+
+
+@register_handler("ore grade other")
+def _apply_ore_grade_other(
+    activity: dict[str, Any],
+    exchange: dict[str, Any],
+    activities: list[dict[str, Any]],
+    parameter_value: float,
+    bg_db: str | list[dict[str, Any]],
+    parameter_default_value: float | None = None,
+) -> None:
+    """Scale all exchanges of commodities without a specific ore-grade relation with 1 / G."""
+    _apply_ore_grade(
+        exchange,
+        parameter_value,
+        parameter_default_value,
+        ORE_GRADE_GENERIC_RELATION,
+        scale_all_with_ore_mass=True,
+    )
 
 
 ######################################## New Technology ########################################
@@ -434,28 +532,40 @@ def apply_high_t_heat_generation_via_h2(
         )
 
 
-def _substitute_with_producer(
+@register_handler("steam via heat pump")
+def apply_steam_via_heat_pump(
     activity: dict[str, Any],
     exchange: dict[str, Any],
     activities: list[dict[str, Any]],
     parameter_value: float,
     bg_db: str | list[dict[str, Any]],
     parameter_name: str,
-    product_name: str,
-    producer_name: str,
 ) -> None:
-    """Move a share of an exchange to a global substitute producer.
+    """Replace conventional steam with steam from a high temperature heat pump.
+
+    Steam in kg is replaced by the heat pump steam dataset, steam in MJ or kWh by the heat
+    pump heat dataset. Exchanges in other units are left untouched.
 
     Args:
         activity: Activity to modify.
-        exchange: Exchange being substituted, scaled by (1 - parameter_value) in place.
-        activities: Complete wurst database, searched for additional inventories.
-        parameter_value: Share of the exchange to substitute.
+        exchange: Steam exchange being processed, modified in place.
+        activities: Complete wurst database.
+        parameter_value: Share of steam to replace with heat pump steam (e.g., 0.3 for 30%).
         bg_db: Background database name or wurst list.
         parameter_name: Name of the applied parameter.
-        product_name: Reference product of the substitute producer.
-        producer_name: Name of the substitute producer.
     """
+    unit = exchange.get("unit")
+    if unit == "kilogram":
+        product_name = "steam, via high temperature heat pump"
+        producer_name = "steam production, via high temperature heat pump"
+        unit_factor = 1.0
+    elif unit in ("megajoule", "kilowatt hour"):
+        product_name = "heat, from steam, via high temperature heat pump"
+        producer_name = "heat from steam production, via high temperature heat pump"
+        unit_factor = model_var("MJ_PER_KWH") if unit == "kilowatt hour" else 1.0
+    else:
+        return
+
     original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
 
     add_exchange_from_background_or_additional(
@@ -463,7 +573,7 @@ def _substitute_with_producer(
         activity=activity,
         exchange=exchange,
         activities=activities,
-        amount=original_amount * parameter_value,
+        amount=original_amount * parameter_value * unit_factor,
         parameter_name=parameter_name,
         product_name=product_name,
         producer_name=producer_name,
@@ -490,15 +600,18 @@ def apply_tailings_bioleaching(
         bg_db: Background database name or wurst list.
         parameter_name: Name of the applied parameter.
     """
-    _substitute_with_producer(
-        activity,
-        exchange,
-        activities,
-        parameter_value,
-        bg_db,
-        parameter_name,
+    original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
+
+    add_exchange_from_background_or_additional(
+        bg_db=bg_db,
+        activity=activity,
+        exchange=exchange,
+        activities=activities,
+        amount=original_amount * parameter_value,
+        parameter_name=parameter_name,
         product_name="sulfidic tailings, generic",
         producer_name="treatment of sulfidic tailings, generic, bioleaching",
+        location="GLO",
     )
 
 
@@ -521,15 +634,18 @@ def apply_tailings_backfilling(
         bg_db: Background database name or wurst list.
         parameter_name: Name of the applied parameter.
     """
-    _substitute_with_producer(
-        activity,
-        exchange,
-        activities,
-        parameter_value,
-        bg_db,
-        parameter_name,
+    original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
+
+    add_exchange_from_background_or_additional(
+        bg_db=bg_db,
+        activity=activity,
+        exchange=exchange,
+        activities=activities,
+        amount=original_amount * parameter_value,
+        parameter_name=parameter_name,
         product_name="sulfidic tailings, generic",
-        producer_name="treatment of sulfidic tailings, generic, backfilling",
+        producer_name="treatment of sulfidic tailings, generic, backfilling",  # TODO: check difference with ecoivnent process: hazardous waste, for underground deposit
+        location="GLO",
     )
 
 
@@ -554,62 +670,21 @@ def apply_h2_plasma_reduction_feni(
         bg_db: Background database name or wurst list.
         parameter_name: Name of the applied parameter.
     """
-    _substitute_with_producer(
-        activity,
-        exchange,
-        activities,
-        parameter_value,
-        bg_db,
-        parameter_name,
+    original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
+
+    add_exchange_from_background_or_additional(
+        bg_db=bg_db,
+        activity=activity,
+        exchange=exchange,
+        activities=activities,
+        amount=original_amount * parameter_value,
+        parameter_name=parameter_name,
         product_name="ferronickel (FeNi)",
         producer_name=(
             "purification and refining of ferronickel (FeNi) - hydrogen-plasma smelting reduction (HPSR)"
         ),
+        location="GLO",
     )
-
-
-def _scale_electrolysis_for_low_consumable_anode(
-    electrolysis: dict[str, Any],
-    parameter_value: float,
-    parameter_name: str,
-) -> None:
-    """Scale the electrolysis to the low consumable anode cell.
-
-    The electricity demand is scaled and the fossil CO2 from carbon anode consumption is
-    reduced. The electrolysis activity is scaled only once, even if several activities consume
-    it.
-
-    Args:
-        electrolysis: Electrolysis activity, modified in place.
-        parameter_value: Share of Al produced with the low consumable anode.
-        parameter_name: Name of the applied parameter.
-    """
-    electricity_exchange = find_electricity_exchange(electrolysis)
-    if electricity_exchange is None:
-        print(
-            f"Warning: No electricity exchange found in '{electrolysis.get('name')}' "
-            f"({electrolysis.get('location')}); electricity not adjusted for {parameter_name}."
-        )
-        return
-
-    # Electrolysis activities shared by several consumers are scaled only once.
-    if was_modified_by(electricity_exchange, parameter_name):
-        print(
-            f"Warning: '{electrolysis.get('name')}' ({electrolysis.get('location')}) was "
-            f"already adjusted for {parameter_name}; skipping repeated scaling."
-        )
-        return
-
-    # Share p of Al uses the new cell, the rest (1 - p) keeps the conventional demand.
-    electricity_ratio = model_var("LOW_CONSUMABLE_ANODE_ELECTRICITY_RATIO")
-    scale_and_comment_exchange(
-        electricity_exchange, 1 + parameter_value * (electricity_ratio - 1), parameter_name
-    )
-
-    # TODO: carbon-anode related emissions need a more thorough treatment (SO2, PAH, PFCs, ...).
-    for exch in electrolysis.get("exchanges", []):
-        if exch.get("type") == "biosphere" and exch.get("name") == "Carbon dioxide, fossil":
-            scale_and_comment_exchange(exch, 1 - parameter_value, parameter_name)
 
 
 @register_handler("low consumable anode use")
@@ -625,7 +700,9 @@ def apply_low_consumable_anode(
 
     The NiFe2O4-NiO-Ni-Cu anode (Paz et al., 2026) increases the electricity demand of the
     electrolysis. The substitute is a usage dataset per kg of Al, so it is added per kg of Al
-    electrolysed (the amount of the activity's electrolysis exchange).
+    produced (the production amount of the activity). The electricity and CO2 emissions are
+    scaled in the electrolysis activity: the supplier of the activity's electrolysis exchange, or
+    the activity itself if its name contains "electrolysis".
 
     Args:
         activity: Activity to modify.
@@ -635,20 +712,10 @@ def apply_low_consumable_anode(
         bg_db: Background database name or wurst list.
         parameter_name: Name of the applied parameter.
     """
-    # TODO: make dataset agnostic - also handle datasets where the anode is a direct input
-    # to the electrolysis activity itself (e.g. China).
     scale_exchange_amount(exchange, 1 - parameter_value)
 
-    electrolysis_exchange = find_exchange_by_name(activity, "electrolysis")
-    if electrolysis_exchange is None:
-        print(
-            f"Warning: No electrolysis exchange found in '{activity.get('name')}' "
-            f"({activity.get('location')}); {parameter_name} is added per production "
-            "amount and electricity is not adjusted."
-        )
-        aluminium_amount = get_production_amount(activity)
-    else:
-        aluminium_amount = electrolysis_exchange.get("amount", 0)
+    # low consumable anode amount is per kg of Al produced (see addtional_inventories.xlsx)
+    aluminium_amount = get_production_amount(activity)
 
     add_exchange_from_background_or_additional(
         bg_db=bg_db,
@@ -662,19 +729,39 @@ def apply_low_consumable_anode(
         location="GLO",
     )
 
-    if electrolysis_exchange is None:
-        return
-
-    electrolysis = find_supplying_activity(activities, electrolysis_exchange)
-    if electrolysis is None:
+    # The electrolysis is either an input of the activity holding the anode (like in Lai et al.,
+    # 2025) or the activity itself, with the anode as its own input.
+    electrolysis_exchange = find_exchange_by_name(activity, "electrolysis")
+    if electrolysis_exchange is not None:
+        electrolysis = find_supplying_activity(activities, electrolysis_exchange)
+    elif "electrolysis" in activity.get("name", "").lower():
+        electrolysis = activity
+    else:
         print(
-            f"Warning: Electrolysis activity '{electrolysis_exchange.get('name')}' "
-            f"({electrolysis_exchange.get('location')}) not found; electricity not "
-            f"adjusted for {parameter_name}."
+            f"Warning: No electrolysis exchange found in '{activity.get('name')}' "
+            f"({activity.get('location')}); {parameter_name} is added per production "
+            "amount and electricity is not adjusted."
         )
         return
 
-    _scale_electrolysis_for_low_consumable_anode(electrolysis, parameter_value, parameter_name)
+    if electrolysis is None:
+        return
+
+    # Electrolysis activities shared by several consumers are scaled only once.
+    electricity_exchange = find_electricity_exchange(electrolysis)
+    if electricity_exchange is None or was_modified_by(electricity_exchange, parameter_name):
+        return
+
+    # Share p of Al uses the new cell, the rest (1 - p) keeps the conventional demand.
+    electricity_ratio = model_var("LOW_CONSUMABLE_ANODE_ELECTRICITY_RATIO")
+    scale_and_comment_exchange(
+        electricity_exchange, 1 + parameter_value * (electricity_ratio - 1), parameter_name
+    )
+
+    # TODO: carbon-anode related emissions need a more thorough treatment (SO2, PAH, PFCs, ...).
+    for exch in electrolysis.get("exchanges", []):
+        if exch.get("type") == "biosphere" and exch.get("name") == "Carbon dioxide, fossil":
+            scale_and_comment_exchange(exch, 1 - parameter_value, parameter_name)
 
 
 ###################################### Process Efficiency ######################################
@@ -714,37 +801,10 @@ _register_reduction_handlers()
 ######################################## Material Inputs ########################################
 
 
-def _existing_air_co2(activity: dict[str, Any]) -> tuple[float, dict[str, Any] | None, float]:
-    """Sum the fossil CO2 and CO air emissions of an activity.
-
-    Args:
-        activity: Activity whose biosphere exchanges are inspected.
-
-    Returns:
-        The summed fossil CO2 amount, the first fossil CO2 exchange (None if absent), and the
-        summed fossil CO amount expressed as CO2.
-    """
-    existing_co2 = 0.0
-    existing_co2_exchange = None
-    existing_co = 0.0
-    for exch in activity.get("exchanges", []):
-        if exch.get("type") != "biosphere" or not exch.get("categories"):
-            continue
-        if exch["categories"][0] != "air":
-            continue
-        if exch.get("name") == "Carbon dioxide, fossil":
-            existing_co2 += exch.get("amount", 0)
-            if existing_co2_exchange is None:
-                existing_co2_exchange = exch
-        elif exch.get("name") == "Carbon monoxide, fossil":
-            existing_co += exch.get("amount", 0)
-
-    existing_co_as_co2 = convert_mol(
-        convert_from="carbon monoxide",
-        convert_to="carbon dioxide",
-        amount_convert_from=existing_co,
-    )
-    return existing_co2, existing_co2_exchange, existing_co_as_co2
+# Parameters whose handlers can add whole activities to the database
+# Needed for superstrucutre mode
+# TODO: find better/more generic way
+ACTIVITY_CREATING_PARAMETERS: set[str] = {"biobased reductant"}
 
 
 @register_handler("biobased reductant")
@@ -758,6 +818,9 @@ def apply_biobased_reductant(
 ) -> None:
     """Substitute a fraction of a reductant with pelletized biocarbon.
 
+    Heat exchanges in megajoule (coal/coke heat) are moved to a copy of their heat dataset
+    with biocarbon instead of coke/coal; other exchanges are substituted directly.
+
     Args:
         activity: Activity to modify.
         exchange: Reductant exchange being processed, modified in place.
@@ -767,6 +830,46 @@ def apply_biobased_reductant(
         parameter_name: Name of the applied parameter.
     """
     unit = exchange.get("unit")
+
+    if unit == "megajoule" and "heat" in exchange.get("name", "").lower():
+        supplier = find_supplier_dataset(activities, bg_db, exchange)
+        biobased_heat = (
+            get_or_create_substituted_copy(
+                supplier,
+                activity.get("database"),
+                activities,
+                name_terms=("hard coal coke", "coal coke", "hard coal"),
+                new_term="bio-based coke",
+                names_included=("coke", "coal"),
+                names_excluded=("coal gas", "heat"),
+                units=("kilogram", "megajoule"),
+                substitute=lambda heat_copy, reductant: apply_biobased_reductant(
+                    heat_copy, reductant, activities, 1.0, bg_db, parameter_name=parameter_name
+                ),
+            )
+            if supplier is not None
+            else None
+        )
+        if biobased_heat is None:
+            print(
+                f"Warning: '{parameter_name}' skipped heat exchange '{exchange.get('name')}' of "
+                f"'{activity.get('name')}': supplier or coke/coal input not found."
+            )
+            return
+
+        original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
+        add_exchange_from_background_or_additional(
+            bg_db=bg_db,
+            activity=activity,
+            exchange=exchange,
+            activities=activities,
+            amount=original_amount * parameter_value,
+            parameter_name=parameter_name,
+            product_name=biobased_heat["reference product"],
+            producer_name=biobased_heat["name"],
+            location=biobased_heat["location"],
+        )
+        return
 
     # Only consider mass-based (kilogram) or energy-based (megajoule) exchanges.
     if unit not in ("kilogram", "megajoule"):
@@ -788,47 +891,6 @@ def apply_biobased_reductant(
     else:
         alternative_amount = replaced_amount
 
-    # Estimate the CO2-equivalent carbon content of the biocarbon added (i.e., what would be
-    # emitted if it were fully oxidised to CO2), and check whether the activity's existing
-    # CO2 + CO biosphere flows (the latter expressed as CO2-equivalent) already account for it.
-    calc_co2 = alternative_amount * model_var("PELLETIZED_BIOCARBON_CO2_UPTAKE")
-    existing_co2, existing_co2_exchange, existing_co_as_co2 = _existing_air_co2(activity)
-
-    # An activity can have more than one reductant exchange substituted by this same handler
-    # (e.g. both coke and hard coal), called once per exchange. A plain per-call comparison
-    # against the (already-mutated) running CO2 total would collapse to the max() of the calls'
-    # calc_co2 instead of their sum, since each call would see the previous call's own top-up as
-    # already-sufficient "existing" CO2. Track the true pre-substitution base (snapshotted once,
-    # on the first call for this activity) and the running required total across calls, and set
-    # -- not increment -- the CO2 exchange to the max of the two, recomputed fresh each call.
-    state = activity.get(_BIOBASED_REDUCTANT_STATE_KEY)
-    if state is None:
-        state = {"true_base_co2": existing_co2 + existing_co_as_co2, "cumulative_required": 0.0}
-        activity[_BIOBASED_REDUCTANT_STATE_KEY] = state
-
-    state["cumulative_required"] += calc_co2
-    target_co2_total = max(state["true_base_co2"], state["cumulative_required"])
-    final_diff_co2 = target_co2_total - existing_co2 - existing_co_as_co2
-
-    # If the dataset already reports at least as much CO2 (directly, or as CO expressed as
-    # CO2-equivalent) as the biocarbon's carbon content requires, there is nothing to add;
-    # skip straight to the reductant substitution.
-    if final_diff_co2 > 0:
-        if existing_co2_exchange is not None:
-            existing_co2_exchange["amount"] = (
-                existing_co2_exchange.get("amount", 0) + final_diff_co2
-            )
-            add_parameter_comment(existing_co2_exchange, final_diff_co2, parameter_name)
-        else:
-            add_biosphere_exchange(
-                activities=activities,
-                activity=activity,
-                name="Carbon dioxide, fossil",
-                categories=("air",),
-                amount=final_diff_co2,
-                parameter_name=parameter_name,
-            )
-
     add_exchange_from_background_or_additional(
         bg_db=bg_db,
         activity=activity,
@@ -840,26 +902,6 @@ def apply_biobased_reductant(
         producer_name="pelletized biocarbon production",
         location="GLO",
     )
-
-
-def _convert_water_amount(amount: float, from_unit: str | None, to_unit: str) -> float:
-    """Convert a water amount between kilogram and cubic meter using the water density.
-
-    Args:
-        amount: Water amount in from_unit.
-        from_unit: Unit of the amount, "kilogram" or "cubic meter".
-        to_unit: Target unit, "kilogram" or "cubic meter".
-
-    Returns:
-        The amount in to_unit.
-
-    Raises:
-        ValueError: If a unit is neither kilogram nor cubic meter.
-    """
-    kg_per_unit = {"kilogram": 1.0, "cubic meter": model_var("WATER_DENSITY")}
-    if from_unit not in kg_per_unit or to_unit not in kg_per_unit:
-        raise ValueError(f"Cannot convert water from '{from_unit}' to '{to_unit}'.")
-    return amount * kg_per_unit[from_unit] / kg_per_unit[to_unit]
 
 
 @register_handler("water circularity")
@@ -893,8 +935,8 @@ def apply_water_circularity(
     original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
 
     # Recovered water from slurry is given in cubic meter.
-    recirculated_amount = _convert_water_amount(
-        original_amount * parameter_value, exchange.get("unit"), "cubic meter"
+    recirculated_amount = convert_unit(
+        "water", original_amount * parameter_value, exchange.get("unit"), "cubic meter"
     )
     if recirculated_amount > 0:
         add_exchange_from_background_or_additional(
@@ -937,8 +979,8 @@ def apply_water_source(
         activity=activity,
         exchange=exchange,
         activities=activities,
-        amount=_convert_water_amount(
-            original_amount * parameter_value, exchange.get("unit"), "kilogram"
+        amount=convert_unit(
+            "water", original_amount * parameter_value, exchange.get("unit"), "kilogram"
         ),
         parameter_name=parameter_name,
         product_name="tap water",
@@ -973,15 +1015,18 @@ def apply_on_site_renewable_electricity(
         bg_db: Background database name or wurst list.
         parameter_name: Name of the applied parameter.
     """
-    _substitute_with_producer(
-        activity,
-        exchange,
-        activities,
-        parameter_value,
-        bg_db,
-        parameter_name,
+    original_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
+
+    add_exchange_from_background_or_additional(
+        bg_db=bg_db,
+        activity=activity,
+        exchange=exchange,
+        activities=activities,
+        amount=original_amount * parameter_value,
+        parameter_name=parameter_name,
         product_name="electricity, high voltage",
         producer_name=(
             "electricity production, renewable energy system, on-site, with LFP battery storage"
         ),
+        location="GLO",
     )

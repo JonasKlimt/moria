@@ -170,6 +170,12 @@ Sommerfeld and Friedrich (2021)
     Minerals, 11(11), Article 11.
     https://doi.org/10.3390/min11111286
 
+Steubing and de Koning (2021)
+    Steubing, B., & de Koning, D. (2021).
+    Making the use of scenarios in LCA easier: the superstructure approach.
+    The International Journal of Life Cycle Assessment, 26(11), 2248–2262.
+    https://doi.org/10.1007/s11367-021-01974-2
+
 Surup et al. (2020)
     Surup, G. R., Trubetskaya, A., & Tangstad, M. (2020).
     Charcoal as an Alternative Reductant in Ferroalloy Production: A Review.
@@ -193,6 +199,12 @@ Van der Voet et al. (2019)
     Environmental implications of future demand scenarios for metals: Methodology and application to the case of seven major metals.
     Journal of Industrial Ecology, 23(1), 141–155.
     https://doi.org/10.1111/jiec.12722
+
+Zeilerbauer et al. (2023)
+    Zeilerbauer, L., Hubmann, F., Puschnigg, S., & Lindorfer, J. (2023).
+    Life cycle assessment and shadow cost of steam produced by an industrial-sized high-temperature heat pump.
+    Sustainable Production and Consumption, 40, 48–62.
+    https://doi.org/10.1016/j.spc.2023.06.016
 
 Valero and Valero (2014)
     Valero, A., & Valero, A. (2014).

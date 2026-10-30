@@ -5,7 +5,7 @@ if "%SPHINXBUILD%" == "" (
 	set SPHINXBUILD=sphinx-build
 )
 set BUILDDIR=build
-set ALLSPHINXOPTS=-c . -d %BUILDDIR%/doctrees %SPHINXOPTS%
+set ALLSPHINXOPTS=-d %BUILDDIR%/doctrees %SPHINXOPTS%
 set SOURCEDIR=source
 
 if NOT "%PAPER%" == "" (

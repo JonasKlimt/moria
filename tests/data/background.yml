@@ -13,7 +13,14 @@ biosphere:
   - {name: "Methane, fossil", categories: ["air"], unit: "kilogram"}
   - {name: "Dinitrogen monoxide", categories: ["air"], unit: "kilogram"}
   - {name: "Carbon monoxide, fossil", categories: ["air"], unit: "kilogram"}
+  - {name: "Copper", categories: ["natural resource", "in ground"], unit: "kilogram"}
+  - {name: "Gangue", categories: ["natural resource", "in ground"], unit: "kilogram"}
+  - {name: "Silver", categories: ["natural resource", "in ground"], unit: "kilogram"}
+  - {name: "Gold", categories: ["natural resource", "in ground"], unit: "kilogram"}
+  - {name: "Lead", categories: ["natural resource", "in ground"], unit: "kilogram"}
+  - {name: "Zinc", categories: ["natural resource", "in ground"], unit: "kilogram"}
   # additional inventories
+  - {name: "1,1,1,2-Tetrafluoroethane", categories: ["air"], unit: "kilogram"}
   - {name: "Carbon dioxide, non-fossil", categories: ["air"], unit: "kilogram"}
   - {name: "Hydrogen", categories: ["air"], unit: "kilogram"}
   - {name: "Nitrogen oxides", categories: ["air", "non-urban air or from high stacks"], unit: "kilogram"}
@@ -31,9 +38,13 @@ technosphere:
   - {name: "market for electricity, medium voltage", reference product: "electricity, medium voltage", unit: "kilowatt hour", location: "ID"}
   - {name: "market group for tap water", reference product: "tap water", unit: "kilogram", location: "GLO"}
   - {name: "market for explosive, tovex", reference product: "explosive, tovex", unit: "kilogram", location: "GLO"}
+  - {name: "market for non-sulfidic overburden, off-site", reference product: "non-sulfidic overburden, off-site", unit: "kilogram", location: "GLO"}
+  - {name: "market for wastewater, average", reference product: "wastewater, average", unit: "cubic meter", location: "GLO"}
   - {name: "treatment of sulfidic tailings, generic, tailings impoundment", reference product: "sulfidic tailings, generic", unit: "kilogram", location: "GLO"}
+  - {name: "treatment of non-sulfidic tailings, generic, tailings impoundment", reference product: "non-sulfidic tailings, generic", unit: "kilogram", location: "GLO"}
   - {name: "heat production, light fuel oil, at industrial furnace 1MW", reference product: "heat, district or industrial, other than natural gas", unit: "megajoule", location: "RoW"}
   - {name: "market for liquefied petroleum gas", reference product: "liquefied petroleum gas", unit: "kilogram", location: "RoW"}
+  - {name: "market for compressed air, 800 kPa gauge", reference product: "compressed air, 800 kPa gauge", unit: "cubic meter", location: "RoW"}
   - {name: "market for lime", reference product: "lime", unit: "kilogram", location: "RoW"}
   - {name: "market for chemical, organic", reference product: "chemical, organic", unit: "kilogram", location: "GLO"}
   - {name: "market for electricity, high voltage", reference product: "electricity, high voltage", unit: "kilowatt hour", location: "CL"}
@@ -91,3 +102,24 @@ technosphere:
   - {name: "process-specific burdens, inert material landfill", reference product: "process-specific burdens, inert material landfill", unit: "kilogram", location: "RoW"}
   - {name: "treatment of electric arc furnace slag, residual material landfill", reference product: "electric arc furnace slag", unit: "kilogram", location: "RoW"}
   - {name: "zinc mine operation", reference product: "zinc concentrate", unit: "kilogram", location: "GLO"}
+  # steam via heat pump: foreground (conventional steam) and inventory providers
+  - {name: "steam production, as energy carrier, in chemical industry", reference product: "steam, in chemical industry", unit: "kilogram", location: "RER"}
+  - {name: "market for heat, from steam, industrial", reference product: "heat, from steam, industrial", unit: "megajoule", location: "GLO"}
+  - {name: "market for steam, electrically generated", reference product: "steam, electrically generated", unit: "kilowatt hour", location: "GLO"}
+  - {name: "market for heat, district or industrial, from steam", reference product: "heat, district or industrial, from steam", unit: "megajoule", location: "GLO"}
+  - {name: "market for steam turbine", reference product: "steam turbine", unit: "unit", location: "GLO"}
+  - {name: "market for water, deionised", reference product: "water, deionised", unit: "kilogram", location: "RoW"}
+  - {name: "market for tetrafluoroethane, R134a", reference product: "tetrafluoroethane, R134a", unit: "kilogram", location: "GLO"}
+  - {name: "market group for heat, district or industrial, natural gas", reference product: "heat, district or industrial, natural gas", unit: "megajoule", location: "GLO"}
+  - {name: "market for polyvinyl chloride, unspecified polymerisation, weighted average", reference product: "polyvinyl chloride, unspecified polymerisation, weighted average", unit: "kilogram", location: "RoW"}
+  - {name: "market for reinforcing steel", reference product: "reinforcing steel", unit: "kilogram", location: "GLO"}
+  - {name: "market for steel, low-alloyed, hot rolled", reference product: "steel, low-alloyed, hot rolled", unit: "kilogram", location: "GLO"}
+  - {name: "market for tube insulation, elastomere", reference product: "tube insulation, elastomere", unit: "kilogram", location: "GLO"}
+  - {name: "market for waste copper", reference product: "waste copper", unit: "kilogram", location: "RoW"}
+  - {name: "market for waste polyvinylchloride", reference product: "waste polyvinylchloride", unit: "kilogram", location: "RoW"}
+  - {name: "market for waste steel", reference product: "waste steel", unit: "kilogram", location: "RoW"}
+  - {name: "treatment of waste rubber, unspecified, municipal incineration", reference product: "waste rubber, unspecified", unit: "kilogram", location: "RoW"}
+  - {name: "refrigerant R134a production", reference product: "refrigerant R134a", unit: "kilogram", location: "RoW"}
+  - {name: "market for polyvinylidenchloride, granulate", reference product: "polyvinylidenchloride, granulate", unit: "kilogram", location: "RoW"}
+  - {name: "market for scrap copper", reference product: "scrap copper", unit: "kilogram", location: "RoW"}
+  - {name: "market for scrap steel", reference product: "scrap steel", unit: "kilogram", location: "RoW"}
