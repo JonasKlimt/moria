@@ -16,7 +16,7 @@ import bw2io as bi
 from ..utils.db_modification_utils import _get_bg_datasets
 from ..utils.parameter_value_utils import resolve_parameter_value
 
-# Additional inventories live in simpl_minerals/data
+# Additional inventories live in moria/data
 ADDITIONAL_LCI_PATH = Path(__file__).parent.parent / "data" / "additional_inventories.xlsx"
 
 # Parsed worksheets per (file path, modification time, Brightway background name), so each

@@ -1,4 +1,4 @@
-simpl_minerals
+moria
 ==============
 
 .. image:: https://img.shields.io/badge/python-3.11-blue.svg
@@ -7,7 +7,7 @@ simpl_minerals
 .. image:: https://img.shields.io/badge/license-BSD--3--Clause-green.svg
    :alt: License
 
-``simpl_minerals`` is an open-source, Python-based parametrized model for life cycle inventories (LCI) of mineral supply chains. It applies parameter assumptions (for example ore grade, electrification, efficiency or recycled water) to the mining, concentration, purification and refining activities of an existing LCI database and writes the modified database(s) for scenario analysis.
+``moria`` (MOdelling future mineral Raw material supply ImpActs) is an open-source, Python-based parametrized model for life cycle inventories (LCI) of mineral supply chains. It applies parameter assumptions (for example ore grade, electrification, efficiency or recycled water) to the mining, concentration, purification and refining activities of an existing LCI database and writes the modified database(s) for scenario analysis.
 
 Start here
 ----------
@@ -19,7 +19,7 @@ Start here
 Citation
 --------
 
-The SIMPL-M methodology for prospective LCA of mineral raw material supply is described in Klimt et al. (2026), https://doi.org/10.1007/s11367-026-02641-0. The model that operationalizes it is described in a publication that is yet to be published (*[placeholder: citation and DOI to be added]*). See :doc:`references` for the literature behind the parameters.
+The SIMPL-M methodology for prospective LCA of mineral raw material supply is described in Klimt et al. (2026), https://doi.org/10.1007/s11367-026-02641-0. moria operationalizes this methodology. The model is described in a publication that is yet to be published (*[placeholder: citation and DOI to be added]*). See :doc:`references` for the literature behind the parameters.
 
 .. toctree::
    :maxdepth: 2

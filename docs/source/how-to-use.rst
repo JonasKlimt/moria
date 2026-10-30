@@ -1,7 +1,7 @@
 How to use the model
 ====================
 
-``simpl_minerals`` applies parameter assumptions from an Excel workbook to an existing life cycle inventory (LCI) database and writes the modified database(s). It runs on **any database**, foreground or background (ecoinvent, a premise database or your own inventories), as long as the activity names follow the :doc:`inventories`.
+``moria`` applies parameter assumptions from an Excel workbook to an existing life cycle inventory (LCI) database and writes the modified database(s). It runs on **any database**, foreground or background (ecoinvent, a premise database or your own inventories), as long as the activity names follow the :doc:`inventories`.
 
 What you need from the user
 ---------------------------
@@ -23,7 +23,7 @@ The call
 
 .. code-block:: python
 
-   from simpl_minerals import parametrize_inventories
+   from moria import parametrize_inventories
 
    result = parametrize_inventories(
        fg_db="Nickel",                                   # Brightway database name or wurst list
@@ -81,9 +81,9 @@ Notebook: :repo:`01_brightway_example.ipynb <notebooks/01_brightway_example.ipyn
 .. code-block:: python
 
    import bw2data as bd
-   from simpl_minerals import parametrize_inventories
+   from moria import parametrize_inventories
 
-   bd.projects.set_current("simpl_minerals_showcase")
+   bd.projects.set_current("moria_showcase")
 
    parametrize_inventories(
        fg_db="Nickel",
@@ -103,9 +103,9 @@ Notebook: :repo:`02_wurst_example.ipynb <notebooks/02_wurst_example.ipynb>`
 
    import bw2data as bd
    import wurst as w
-   from simpl_minerals import parametrize_inventories
+   from moria import parametrize_inventories
 
-   bd.projects.set_current("simpl_minerals_showcase")
+   bd.projects.set_current("moria_showcase")
    data = w.extract_brightway2_databases(["ecoinvent-3.10.1-cutoff"])  # foreground and background in one list
 
    modified = parametrize_inventories(
@@ -113,7 +113,7 @@ Notebook: :repo:`02_wurst_example.ipynb <notebooks/02_wurst_example.ipynb>`
        excel_filepath="model_input/parameter_assumptions.xlsx",
        scenario_name="test all",
    )
-   w.write_brightway2_database(modified, "ecoinvent-3.10.1-cutoff & simpl_minerals")
+   w.write_brightway2_database(modified, "ecoinvent-3.10.1-cutoff & moria")
 
 Wurst mode runs exactly one scenario: pass ``scenario_name`` unless the workbook has only one scenario column. The input list is not changed.
 

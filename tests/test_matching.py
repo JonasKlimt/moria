@@ -2,7 +2,7 @@
 
 import pytest
 
-from simpl_minerals.transform.parametrization import (
+from moria.transform.parametrization import (
     _activity_selectors,
     _extract_flow_targets,
     _load_material_aliases,

@@ -12,10 +12,10 @@ The formulas below are the model rules (see docs/source/parameters.rst) written 
 """
 
 from conftest import FG_FILE, workbook_amounts
-from simpl_minerals.transform.handlers import model_var
-from simpl_minerals.utils.direct_emissions_utils import FUEL_EMISSION_FACTORS
-from simpl_minerals.utils.energy_conversion_utils import ENERGY_DENSITIES_KWH
-from simpl_minerals.utils.other_unit_conversion_utils import WATER_DENSITY
+from moria.transform.handlers import model_var
+from moria.utils.direct_emissions_utils import FUEL_EMISSION_FACTORS
+from moria.utils.energy_conversion_utils import ENERGY_DENSITIES_KWH
+from moria.utils.other_unit_conversion_utils import WATER_DENSITY
 
 D = 0.5  # applied parameter value of every only_<parameter> scenario (also in the workbook)
 

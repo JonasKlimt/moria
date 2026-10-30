@@ -5,8 +5,8 @@ import math
 import pandas as pd
 import pytest
 
-from simpl_minerals.extract.extract_parameters import extract_parameter_excel
-from simpl_minerals.utils.parameter_value_utils import resolve_parameter_value
+from moria.extract.extract_parameters import extract_parameter_excel
+from moria.utils.parameter_value_utils import resolve_parameter_value
 
 
 def _write_parameters(tmp_path, rows, scenarios=("scenario",)):

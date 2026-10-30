@@ -38,3 +38,7 @@ docs/build/
 # Output of superstructure mode (export/scenario diff files/) and premise logs
 export/
 notebooks/export/
+
+# Lockfile and Claude Code instructions (not needed in the repo)
+uv.lock
+CLAUDE.md

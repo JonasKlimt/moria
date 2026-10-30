@@ -6,7 +6,7 @@ A short overview for developers. To add a parameter, follow :doc:`add-parameter`
 Pipeline
 --------
 
-``parametrize_inventories()`` in :repo:`main.py <simpl_minerals/main.py>` is the only public entry point. It runs an extract, transform, load pipeline on **wurst format** (a list of activity dicts, each with an ``exchanges`` list). Brightway input is converted to wurst on the way in and written back on the way out; wurst input passes straight through.
+``parametrize_inventories()`` in :repo:`main.py <moria/main.py>` is the only public entry point. It runs an extract, transform, load pipeline on **wurst format** (a list of activity dicts, each with an ``exchanges`` list). Brightway input is converted to wurst on the way in and written back on the way out; wurst input passes straight through.
 
 .. list-table::
    :header-rows: 1
@@ -69,7 +69,7 @@ For multi-scenario Brightway runs, each scenario re-extracts the source database
 How activities and parameters are matched
 -----------------------------------------
 
-For each parameter, ``apply_parameters()`` walks :repo:`parameter_mapping.yml <simpl_minerals/config/parameter_mapping.yml>` and
+For each parameter, ``apply_parameters()`` walks :repo:`parameter_mapping.yml <moria/config/parameter_mapping.yml>` and
 
 1. selects candidate activities by material and stage (aliases from the naming convention file), activity name selectors and location,
 2. selects candidate exchanges by type and name selectors within these activities,
@@ -113,22 +113,22 @@ Data storage
    * - File
      - Content
      - Read by
-   * - :repo:`config/parameter_mapping.yml <simpl_minerals/config/parameter_mapping.yml>`
+   * - :repo:`config/parameter_mapping.yml <moria/config/parameter_mapping.yml>`
      - Which activities and exchanges each parameter targets
      - ``parametrization.py``
-   * - :repo:`config/mineral_dataset_naming_convention.yml <simpl_minerals/config/mineral_dataset_naming_convention.yml>`
+   * - :repo:`config/mineral_dataset_naming_convention.yml <moria/config/mineral_dataset_naming_convention.yml>`
      - Stage and material aliases (:doc:`inventories`)
      - ``extract_db.py``, ``parametrization.py``
-   * - :repo:`config/model_variables.yml <simpl_minerals/config/model_variables.yml>`
+   * - :repo:`config/model_variables.yml <moria/config/model_variables.yml>`
      - Baseline constants, read with ``model_var()``
      - ``handlers.py``
-   * - :repo:`config/ore_grade_flows.yml <simpl_minerals/config/ore_grade_flows.yml>`
+   * - :repo:`config/ore_grade_flows.yml <moria/config/ore_grade_flows.yml>`
      - Flows scaled with the generic ore-grade relation
      - ore-grade handlers
-   * - :repo:`config/iam_variable_mapping.yml <simpl_minerals/config/iam_variable_mapping.yml>`
+   * - :repo:`config/iam_variable_mapping.yml <moria/config/iam_variable_mapping.yml>`
      - IAM variables to parameters (premise input, not yet documented for users)
      - ``extract_iam_parameters.py``
-   * - :repo:`data/additional_inventories.xlsx <simpl_minerals/data/additional_inventories.xlsx>`
+   * - :repo:`data/additional_inventories.xlsx <moria/data/additional_inventories.xlsx>`
      - Extra inventories, one worksheet per parameter
      - ``extract_additional_lcis.py``
    * - Parameter workbook (:doc:`parameter-excel`)

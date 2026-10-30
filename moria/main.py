@@ -10,18 +10,18 @@ import time
 from typing import Any
 
 # TODO: is there a smarter way to import these?
-from simpl_minerals.extract.extract_additional_lcis import extract_additional_lcis
-from simpl_minerals.extract.extract_db import extract_activity_db
-from simpl_minerals.extract.extract_iam_parameters import extract_parameter_iam
-from simpl_minerals.extract.extract_parameters import extract_parameter_excel
-from simpl_minerals.load.export_db import export_activities
-from simpl_minerals.load.export_scenario_difference import (
+from moria.extract.extract_additional_lcis import extract_additional_lcis
+from moria.extract.extract_db import extract_activity_db
+from moria.extract.extract_iam_parameters import extract_parameter_iam
+from moria.extract.extract_parameters import extract_parameter_excel
+from moria.load.export_db import export_activities
+from moria.load.export_scenario_difference import (
     _default_sdf_path,
     build_scenario_difference,
     export_scenario_difference_file,
 )
-from simpl_minerals.transform.parametrization import apply_parameters, collect_created_activities
-from simpl_minerals.utils.profiling_utils import profile_enabled, timed
+from moria.transform.parametrization import apply_parameters, collect_created_activities
+from moria.utils.profiling_utils import profile_enabled, timed
 
 ACTIVITIES = list[dict[str, Any]]
 

@@ -1,4 +1,4 @@
-"""Parametrized LCI model for mineral supply chains (SIMPL-M)."""
+"""Parametrized LCI model for mineral supply chains (moria, based on SIMPL-M)."""
 
 from .main import parametrize_inventories
 

@@ -7,7 +7,7 @@ the same nested parameter dictionary as the Excel extraction, with one entry per
 from pathlib import Path
 from typing import Any
 
-from simpl_minerals.utils.load_utils import load_yaml
+from moria.utils.load_utils import load_yaml
 
 CONFIG_DIR = Path(__file__).parent.parent / "config"
 IAM_MAPPING_FILE = CONFIG_DIR / "iam_variable_mapping.yml"

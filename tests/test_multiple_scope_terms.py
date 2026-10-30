@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from simpl_minerals.extract.extract_parameters import extract_parameter_excel
+from moria.extract.extract_parameters import extract_parameter_excel
 from test_activity_location_scope import (  # noqa: F401  (scope_activities is a fixture)
     CU_CL,
     CU_CN,

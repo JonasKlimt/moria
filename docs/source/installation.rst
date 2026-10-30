@@ -14,20 +14,20 @@ Install
 
    .. code-block:: bash
 
-      conda create -n simpl_minerals python=3.11 -c conda-forge
-      conda activate simpl_minerals
+      conda create -n moria python=3.11 -c conda-forge
+      conda activate moria
 
 2. Install the package (this also installs Brightway 2.5, ``wurst``, ``pandas`` and the other dependencies):
 
    .. code-block:: bash
 
-      pip install simpl_minerals
+      pip install moria
 
 3. Check the installation:
 
    .. code-block:: bash
 
-      python -c "import simpl_minerals"
+      python -c "import moria"
 
 The model is ready for use. Continue with :doc:`how-to-use`.
 
@@ -38,10 +38,10 @@ To work on the model itself, install it from the repository instead:
 
 .. code-block:: bash
 
-   git clone https://github.com/JonasKlimt/simpl_minerals
-   cd simpl_minerals
+   git clone https://github.com/JonasKlimt/moria
+   cd moria
    conda env create -f environment.yml
-   conda activate simpl_minerals
+   conda activate moria
    pip install -e .
    python -m pytest tests
 

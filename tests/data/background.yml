@@ -2,7 +2,7 @@
 # technosphere entries become activities in Brightway database 'bg_test' with only a
 # production exchange (no inputs); biosphere entries become flows in 'biosphere3'.
 # Entries must match what tests/data/fg_test.xlsx and
-# simpl_minerals/data/additional_inventories.xlsx reference (name, product, unit, location /
+# moria/data/additional_inventories.xlsx reference (name, product, unit, location /
 # name, categories, unit). test_additional_inventories.py lists missing entries in this format.
 
 biosphere:

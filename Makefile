@@ -2,7 +2,7 @@
 # GLOBALS                                                                       #
 #################################################################################
 
-PROJECT_NAME = parametrized_lci_model_mineralsupplychain
+PROJECT_NAME = moria
 PYTHON_VERSION = 3.11
 PYTHON_INTERPRETER = python
 
@@ -29,15 +29,15 @@ clean:
 ## Lint using flake8, black, and isort (use `make format` to do formatting)
 .PHONY: lint
 lint:
-	flake8 parametrized_lci_model_mineralsupplychain
-	isort --check --diff parametrized_lci_model_mineralsupplychain
-	black --check parametrized_lci_model_mineralsupplychain
+	flake8 moria
+	isort --check --diff moria
+	black --check moria
 
 ## Format source code with black
 .PHONY: format
 format:
-	isort parametrized_lci_model_mineralsupplychain
-	black parametrized_lci_model_mineralsupplychain
+	isort moria
+	black moria
 
 
 
@@ -65,7 +65,7 @@ create_environment:
 ## Make dataset
 .PHONY: data
 data: requirements
-	$(PYTHON_INTERPRETER) parametrized_lci_model_mineralsupplychain/dataset.py
+	$(PYTHON_INTERPRETER) moria/dataset.py
 
 
 #################################################################################

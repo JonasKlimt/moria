@@ -6,7 +6,7 @@ A parameter is a mapping entry (which exchanges) plus a handler (what changes). 
 1. Add the mapping entry
 ------------------------
 
-In :repo:`parameter_mapping.yml <simpl_minerals/config/parameter_mapping.yml>`:
+In :repo:`parameter_mapping.yml <moria/config/parameter_mapping.yml>`:
 
 .. code-block:: yaml
 
@@ -39,7 +39,7 @@ Optional keys: ``share_group`` (per parameter) and ``resource_metals`` (ore grad
 2. Add the handler
 ------------------
 
-In :repo:`handlers.py <simpl_minerals/transform/handlers.py>`, in the section of the Klimt et al. (2026) classification the parameter belongs to:
+In :repo:`handlers.py <moria/transform/handlers.py>`, in the section of the Klimt et al. (2026) classification the parameter belongs to:
 
 .. code-block:: python
 
@@ -61,12 +61,12 @@ Keep the handler readable: all logic of the parameter in the handler, calling ge
 3. Put constants in the model variables
 ---------------------------------------
 
-Baseline constants go into :repo:`model_variables.yml <simpl_minerals/config/model_variables.yml>` and are read with ``model_var("NAME")``; do not hardcode them in the handler.
+Baseline constants go into :repo:`model_variables.yml <moria/config/model_variables.yml>` and are read with ``model_var("NAME")``; do not hardcode them in the handler.
 
 4. Add inventories (only if needed)
 -----------------------------------
 
-If the parameter adds activities that the background does not contain, add a worksheet named exactly like the parameter to :repo:`additional_inventories.xlsx <simpl_minerals/data/additional_inventories.xlsx>`. The sheet is imported when the parameter is active. A sheet that several parameters use is listed in ``DEPENDENT_SHEETS_BY_PARAMETER`` in ``extract_additional_lcis.py``.
+If the parameter adds activities that the background does not contain, add a worksheet named exactly like the parameter to :repo:`additional_inventories.xlsx <moria/data/additional_inventories.xlsx>`. The sheet is imported when the parameter is active. A sheet that several parameters use is listed in ``DEPENDENT_SHEETS_BY_PARAMETER`` in ``extract_additional_lcis.py``.
 
 5. Document the parameter
 -------------------------

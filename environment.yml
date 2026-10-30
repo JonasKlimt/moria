@@ -1,4 +1,4 @@
-name: simpl_minerals
+name: moria
 channels:
   - cmutel
   - conda-forge

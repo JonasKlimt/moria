@@ -18,7 +18,7 @@ import shutil
 import tempfile
 from typing import Any
 
-_BW_DIR = tempfile.mkdtemp(prefix="simpl_minerals_bw_")
+_BW_DIR = tempfile.mkdtemp(prefix="moria_bw_")
 os.environ["BRIGHTWAY2_DIR"] = _BW_DIR
 atexit.register(shutil.rmtree, _BW_DIR, ignore_errors=True)
 
@@ -27,17 +27,17 @@ import bw2io as bi  # noqa: E402
 import pytest  # noqa: E402
 import yaml  # noqa: E402
 
-from simpl_minerals.extract.extract_additional_lcis import extract_additional_lcis  # noqa: E402
-from simpl_minerals.extract.extract_db import extract_activity_db  # noqa: E402
-from simpl_minerals.extract.extract_parameters import extract_parameter_excel  # noqa: E402
-from simpl_minerals.transform.parametrization import apply_parameters  # noqa: E402
+from moria.extract.extract_additional_lcis import extract_additional_lcis  # noqa: E402
+from moria.extract.extract_db import extract_activity_db  # noqa: E402
+from moria.extract.extract_parameters import extract_parameter_excel  # noqa: E402
+from moria.transform.parametrization import apply_parameters  # noqa: E402
 
 DATA_DIR = Path(__file__).parent / "data"
 FG_FILE = DATA_DIR / "fg_test.xlsx"
 BACKGROUND_FILE = DATA_DIR / "background.yml"
 PARAMETER_FILE = DATA_DIR / "test_parameters.xlsx"
 
-PROJECT = "simpl_minerals_test"
+PROJECT = "moria_test"
 FG_DB = "fg_test"
 BG_DB = "bg_test"
 BIOSPHERE_DB = "biosphere3"

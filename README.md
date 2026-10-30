@@ -1,26 +1,30 @@
-# simpl_minerals
+<p align="center">
+  <img src="docs/source/_static/moria_logo.svg" alt="moria logo" width="400">
+</p>
+
+# moria
 
 ![Python](https://img.shields.io/badge/python-3.11-blue.svg)
 ![License](https://img.shields.io/badge/license-BSD--3--Clause-green.svg)
 
-`simpl_minerals` is an open-source, Python-based parametrized model for life cycle inventories (LCI) of mineral supply chains. It applies parameter assumptions (ore grade, electrification, efficiency, recycled water, ...) to the mining, concentration, purification and refining activities of an existing LCI database (Brightway or wurst) and writes the modified database(s) for scenario analysis.
+`moria` (**MO**delling future mineral **R**aw material supply Imp**A**cts) is an open-source, Python-based parametrized model for life cycle inventories (LCI) of mineral supply chains. It applies parameter assumptions (ore grade, electrification, efficiency, recycled water, ...) to the mining, concentration, purification and refining activities of an existing LCI database (Brightway or wurst) and writes the modified database(s) for scenario analysis.
 
-The SIMPL-M methodology for prospective LCA of mineral raw material supply is described in [Klimt et al. (2026)](https://doi.org/10.1007/s11367-026-02641-0). The model that operationalizes it is described in a publication that is yet to be published (*placeholder: citation and DOI to be added*).
+The SIMPL-M methodology for prospective LCA of mineral raw material supply is described in [Klimt et al. (2026)](https://doi.org/10.1007/s11367-026-02641-0). moria operationalizes this methodology. The model is described in a publication that is yet to be published (*placeholder: citation and DOI to be added*).
 
 ## Installation
 
 Python 3.11 is required (`wurst` does not support 3.12 yet).
 
 ```bash
-conda create -n simpl_minerals python=3.11 -c conda-forge
-conda activate simpl_minerals
-pip install simpl_minerals
+conda create -n moria python=3.11 -c conda-forge
+conda activate moria
+pip install moria
 ```
 
 ## Quick start
 
 ```python
-from simpl_minerals import parametrize_inventories
+from moria import parametrize_inventories
 
 parametrize_inventories(
     fg_db="Nickel",                                 # Brightway database to modify

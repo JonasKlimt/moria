@@ -6,8 +6,8 @@ import bw2data as bd
 import pytest
 
 from conftest import BG_DB, BIOSPHERE_DB
-from simpl_minerals.extract.extract_additional_lcis import extract_additional_lcis
-from simpl_minerals.extract.extract_db import extract_activity_db
+from moria.extract.extract_additional_lcis import extract_additional_lcis
+from moria.extract.extract_db import extract_activity_db
 
 ADDITIONAL_DB = "additional_inventories"  # database name in the workbook's metadata sheet
 

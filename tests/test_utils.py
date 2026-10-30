@@ -2,17 +2,17 @@
 
 import pytest
 
-from simpl_minerals.transform.handlers import apply_low_consumable_anode
-from simpl_minerals.utils.db_modification_utils import (
+from moria.transform.handlers import apply_low_consumable_anode
+from moria.utils.db_modification_utils import (
     add_exchange_from_background,
     add_exchange_from_background_or_additional,
     clear_lookup_caches,
     find_electricity_exchange,
     find_supplying_activity,
 )
-from simpl_minerals.utils.energy_conversion_utils import convert_energy
-from simpl_minerals.utils.mol_conversion_utils import convert_mol
-from simpl_minerals.utils.ore_grade_utils import calculate_ore_grade_scaling
+from moria.utils.energy_conversion_utils import convert_energy
+from moria.utils.mol_conversion_utils import convert_mol
+from moria.utils.ore_grade_utils import calculate_ore_grade_scaling
 
 
 @pytest.fixture(autouse=True)

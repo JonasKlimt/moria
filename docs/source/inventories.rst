@@ -11,7 +11,7 @@ The model selects activities by their **name**. For a parameter, an activity is 
 
 Matching is a case-insensitive substring test. Two-letter element symbols are matched at a word start (``" Al "`` matches ``Al ingot production`` but not ``Coal ingot``).
 
-The aliases are defined in :repo:`mineral_dataset_naming_convention.yml <simpl_minerals/config/mineral_dataset_naming_convention.yml>`. Examples (aliases with a leading or trailing space are shown in quotes):
+The aliases are defined in :repo:`mineral_dataset_naming_convention.yml <moria/config/mineral_dataset_naming_convention.yml>`. Examples (aliases with a leading or trailing space are shown in quotes):
 
 .. list-table::
    :header-rows: 1

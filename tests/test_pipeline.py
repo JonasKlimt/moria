@@ -8,9 +8,9 @@ import pytest
 
 from conftest import BG_DB, FG_DB, PARAMETER_FILE, changed_amounts, exchange_amounts
 from expected_changes import EXPECTED_CHANGES
-from simpl_minerals import parametrize_inventories
-from simpl_minerals.extract.extract_db import extract_activity_db
-from simpl_minerals.main import _resolve_mode
+from moria import parametrize_inventories
+from moria.extract.extract_db import extract_activity_db
+from moria.main import _resolve_mode
 
 SCENARIOS = ["only_mine electrification", "all"]
 

@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.abspath('../../'))
 
 # -- Project information -----------------------------------------------
 
-project = 'simpl_minerals'
+project = 'moria'
 copyright = '2026, Jonas Klimt, CML, Leiden University'
 author = 'Jonas Klimt, CML, Leiden University'
 release = '0.0.1'  # keep in sync with pyproject.toml
@@ -37,7 +37,7 @@ extensions = [
 ]
 
 # :repo:`title <path/in/repo>` links to a file on the main branch on GitHub
-extlinks = {'repo': ('https://github.com/JonasKlimt/simpl_minerals/blob/main/%s', '%s')}
+extlinks = {'repo': ('https://github.com/JonasKlimt/moria/blob/main/%s', '%s')}
 
 # List of patterns, relative to source directory, that should be excluded when
 # building the documentation. See the pattern matching documentation of the
@@ -48,6 +48,9 @@ exclude_patterns = []
 
 # The theme to use for HTML and PDF output.
 html_theme = 'sphinx_rtd_theme'
+html_static_path = ['_static']
+html_logo = '_static/moria_logo.svg'
+html_favicon = '_static/moria_logo.svg'
 
 # Theme options are theme-specific and depend on the theme you are using.
 html_theme_options = {

@@ -10,12 +10,12 @@ from typing import Any
 
 import pytest
 
-from simpl_minerals.transform.parametrization import (
+from moria.transform.parametrization import (
     apply_parameters,
     collect_created_activities,
 )
 from conftest import BG_DB
-from simpl_minerals.utils.db_modification_utils import clear_lookup_caches, find_supplier_dataset
+from moria.utils.db_modification_utils import clear_lookup_caches, find_supplier_dataset
 
 D = 0.5
 H2 = "high T heat generation via H2"

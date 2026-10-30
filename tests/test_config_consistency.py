@@ -6,13 +6,13 @@ These tests fail first when a parameter is added, renamed or removed in only one
 import openpyxl
 
 from expected_changes import EXPECTED_CHANGES
-from simpl_minerals.extract.extract_additional_lcis import (
+from moria.extract.extract_additional_lcis import (
     ADDITIONAL_LCI_PATH,
     DEPENDENT_SHEETS_BY_PARAMETER,
 )
-from simpl_minerals.transform.handlers import PARAMETER_HANDLERS
-from simpl_minerals.transform.parametrization import MAPPING_FILE
-from simpl_minerals.utils.load_utils import load_yaml
+from moria.transform.handlers import PARAMETER_HANDLERS
+from moria.transform.parametrization import MAPPING_FILE
+from moria.utils.load_utils import load_yaml
 
 MAPPED_PARAMETERS = set(load_yaml(MAPPING_FILE)["parameters"])
 

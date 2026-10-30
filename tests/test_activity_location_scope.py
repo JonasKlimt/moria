@@ -19,9 +19,9 @@ import pytest
 
 from conftest import BG_DB, changed_amounts, exchange_amounts
 from expected_changes import CU_MINE, DIESEL, MINE_ID, NI_MINING
-from simpl_minerals.extract.extract_additional_lcis import extract_additional_lcis
-from simpl_minerals.extract.extract_parameters import extract_parameter_excel
-from simpl_minerals.transform.parametrization import apply_parameters
+from moria.extract.extract_additional_lcis import extract_additional_lcis
+from moria.extract.extract_parameters import extract_parameter_excel
+from moria.transform.parametrization import apply_parameters
 
 PARAMETER = "mine electrification"
 CU_PROCESS = "Copper (Cu) cathode production"  # not mining/concentration: must never change
