@@ -30,6 +30,57 @@ DEPENDENT_SHEETS_BY_PARAMETER: dict[str, set[str]] = {
 }
 
 
+# Ways to resolve multifunctionality; datasets tagged "(<option>)" in their name are variants
+MULTIFUNCTIONALITY_OPTIONS: tuple[str, ...] = ("economic allocation", "substitution")
+DEFAULT_MULTIFUNCTIONALITY = MULTIFUNCTIONALITY_OPTIONS[0]
+
+
+def validate_multifunctionality(multifunctionality: str) -> None:
+    """Check that the multifunctionality option is supported.
+
+    Args:
+        multifunctionality: Requested way to resolve multifunctionality.
+
+    Raises:
+        ValueError: If the option is not in MULTIFUNCTIONALITY_OPTIONS.
+    """
+    if multifunctionality not in MULTIFUNCTIONALITY_OPTIONS:
+        raise ValueError(
+            f"Unknown multifunctionality '{multifunctionality}'. "
+            f"Supported options: {list(MULTIFUNCTIONALITY_OPTIONS)}"
+        )
+
+
+def _select_multifunctionality_variant(
+    additional_activities: list[dict[str, Any]],
+    multifunctionality: str,
+) -> list[dict[str, Any]]:
+    """Keep the datasets of the chosen multifunctionality variant and strip their tag.
+
+    Datasets tagged with another option are dropped; untagged datasets pass through.
+
+    Args:
+        additional_activities: Imported activities.
+        multifunctionality: The chosen option.
+
+    Returns:
+        Activities without the tag in their names. Modifies the kept activities in place.
+    """
+    selected: list[dict[str, Any]] = []
+    for activity in additional_activities:
+        name = activity.get("name", "")
+        tag = next((o for o in MULTIFUNCTIONALITY_OPTIONS if name.endswith(f" ({o})")), None)
+        if tag is None:
+            selected.append(activity)
+        elif tag == multifunctionality:
+            activity["name"] = name.removesuffix(f" ({tag})")
+            # The production exchange carries the name too and is used for linking
+            for exchange in activity.get("exchanges", []):
+                exchange["name"] = exchange.get("name", "").removesuffix(f" ({tag})")
+            selected.append(activity)
+    return selected
+
+
 def _match_to_wurst_format(additional_activities: list[dict[str, Any]]) -> None:
     """
     Normalize imported exchanges to the keys expected by wurst.
@@ -249,6 +300,7 @@ def extract_additional_lcis(
     excel_path: Path = ADDITIONAL_LCI_PATH,
     bg_db: str | list[dict[str, Any]] | None = None,
     parameters_dict: dict[str, Any] | None = None,
+    multifunctionality: str = DEFAULT_MULTIFUNCTIONALITY,
 ) -> list[dict[str, Any]]:
     """Extract additional LCI activities from the Excel file in wurst format.
 
@@ -264,11 +316,20 @@ def extract_additional_lcis(
             Sheets of parameters that are inactive are skipped; sheets not named after a
             parameter (e.g. the metadata sheet) are always imported. When None, all sheets
             are imported.
+        multifunctionality: How multifunctionality is resolved, one of
+            MULTIFUNCTIONALITY_OPTIONS. Selects among datasets tagged "(economic allocation)"
+            or "(substitution)" in their name and removes the tag from the selected one.
 
     Returns:
         Additional LCI activities in wurst format.
+
+    Raises:
+        ValueError: If multifunctionality is not a supported option.
     """
-    additional_activities = _import_worksheets(excel_path, bg_db)
+    validate_multifunctionality(multifunctionality)
+    additional_activities = _select_multifunctionality_variant(
+        _import_worksheets(excel_path, bg_db), multifunctionality
+    )
 
     if parameters_dict is not None:
         additional_activities = _filter_activities_by_parameters(

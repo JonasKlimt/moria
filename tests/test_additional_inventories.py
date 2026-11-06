@@ -31,10 +31,7 @@ def test_nothing_is_imported_without_active_parameters(parameters):
     [
         (
             "only_tailings bioleaching",
-            {
-                "treatment of sulfidic tailings, generic, bioleaching",
-                "treatment of sulfidic tailings, generic, bioleaching (substitution)",
-            },
+            {"treatment of sulfidic tailings, generic, bioleaching"},
         ),
         # Equipment electrification reuses the battery machines of the mine electrification sheet.
         (
@@ -142,3 +139,29 @@ def test_heat_pump_steam_datasets_link_to_the_heat_pump(all_additional):
         electricity = exchanges["market group for electricity, high voltage"]
         assert electricity["type"] == "technosphere"
         assert electricity["unit"] == "kilowatt hour"
+
+
+@pytest.mark.parametrize("multifunctionality", ["economic allocation", "substitution"])
+def test_multifunctionality_keeps_one_untagged_bioleaching_dataset(parameters, multifunctionality):
+    scenario = parameters["only_tailings bioleaching"]
+    imported = extract_additional_lcis(
+        bg_db=BG_DB, parameters_dict=scenario, multifunctionality=multifunctionality
+    )
+    assert _names(imported) == {"treatment of sulfidic tailings, generic, bioleaching"}
+
+
+def test_multifunctionality_variants_differ_and_default_is_economic_allocation(parameters):
+    scenario = parameters["only_tailings bioleaching"]
+
+    def exchanges(**kwargs):
+        imported = extract_additional_lcis(bg_db=BG_DB, parameters_dict=scenario, **kwargs)
+        return sorted((e["name"], e["amount"]) for e in imported[0]["exchanges"])
+
+    allocation = exchanges(multifunctionality="economic allocation")
+    assert exchanges() == allocation
+    assert exchanges(multifunctionality="substitution") != allocation
+
+
+def test_unknown_multifunctionality_raises():
+    with pytest.raises(ValueError, match="multifunctionality"):
+        extract_additional_lcis(bg_db=BG_DB, multifunctionality="mass allocation")

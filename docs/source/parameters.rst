@@ -427,7 +427,7 @@ Tailings Bioleaching
 **Handler:** ``apply_tailings_bioleaching()``
 
 Applies bioleaching treatment to sulfidic tailings in mining and concentration stages as an alternative processing method. The inventory for bioleaching is based on data from Di Maria et al. (2024) and can be found in :repo:`additional_inventories.xlsx <moria/data/additional_inventories.xlsx>`. 
-The multifunctionality of the co-products from the bioleaching process are handeled via economic allocation with an alternative dataset provided which handles subsitution as recommended by the ICMM (Berger, 2026) (see :doc:`references`).
+The multifunctionality of the co-products from the bioleaching process is resolved either via economic allocation (default) or via substitution as recommended by the ICMM (Berger, 2026) (see :doc:`references`). The dataset is chosen with the argument ``multifunctionality`` of ``parametrize_inventories`` (see :doc:`how-to-use`). So far, moria can only be run with these two options, and the choice only affects this bioleaching activity.
 The share of alternative tailings management routes (bioleaching and backfilling) can not be greater than 100%. Both parameters form the share group "sulfidic tailings": each share refers to the original tailings flow.
 
 - **Parameter Value**: Fraction of tailings to be treated with bioleaching

@@ -50,6 +50,8 @@ The call
      - ``True`` runs superstructure mode.
    * - ``path_to_scenario_difference_file``
      - Superstructure mode only: ``.csv`` path of the scenario difference file.
+   * - ``multifunctionality``
+     - How multifunctionality is resolved: ``"economic allocation"`` (default) or ``"substitution"``. So far this only selects the dataset of the bioleaching activity (see :doc:`parameters`).
 
 Choose a mode
 -------------

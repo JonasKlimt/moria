@@ -10,7 +10,11 @@ import time
 from typing import Any
 
 # TODO: is there a smarter way to import these?
-from moria.extract.extract_additional_lcis import extract_additional_lcis
+from moria.extract.extract_additional_lcis import (
+    DEFAULT_MULTIFUNCTIONALITY,
+    extract_additional_lcis,
+    validate_multifunctionality,
+)
 from moria.extract.extract_db import extract_activity_db
 from moria.extract.extract_iam_parameters import extract_parameter_iam
 from moria.extract.extract_parameters import extract_parameter_excel
@@ -133,6 +137,7 @@ def _parametrize_scenario(
     original_format: str,
     scenario: str,
     profile: bool,
+    multifunctionality: str,
     label: str = "",
 ) -> ACTIVITIES:
     """Add additional LCIs, apply the parameters and export one scenario.
@@ -145,6 +150,7 @@ def _parametrize_scenario(
         original_format: "brightway" or "wurst".
         scenario: Scenario name, used for the exported database name.
         profile: Whether to print timings.
+        multifunctionality: How multifunctionality is resolved for additional LCIs.
         label: Prefix for timing lines.
 
     Returns:
@@ -152,7 +158,9 @@ def _parametrize_scenario(
     """
     with timed(f"{label}extract_additional_lcis", profile):
         additional_activities = extract_additional_lcis(
-            bg_db=bg_db, parameters_dict=scenario_parameters
+            bg_db=bg_db,
+            parameters_dict=scenario_parameters,
+            multifunctionality=multifunctionality,
         )
 
     with timed(f"{label}merge additional activities", profile):
@@ -174,6 +182,7 @@ def _run_superstructure(
     parameters: dict[str, Any],
     original_format: str,
     path_to_scenario_difference_file: str | None,
+    multifunctionality: str,
 ) -> dict[str, Any]:
     """Write the superstructure base database and its scenario difference file (mode 4).
 
@@ -187,12 +196,17 @@ def _run_superstructure(
         parameters: Parameter assumptions per scenario.
         original_format: Format of the foreground database.
         path_to_scenario_difference_file: Destination '.csv' path, or None for the default.
+        multifunctionality: How multifunctionality is resolved for additional LCIs.
 
     Returns:
         Dict with 'superstructure_db', 'scenario_difference_file' and 'sdf'.
     """
     # The user foreground must not already contain the additional activities.
-    activities.extend(extract_additional_lcis(bg_db=bg_db, parameters_dict=None))
+    activities.extend(
+        extract_additional_lcis(
+            bg_db=bg_db, parameters_dict=None, multifunctionality=multifunctionality
+        )
+    )
     # Activities that handlers create (e.g. biobased heat) must exist in the base too.
     activities.extend(collect_created_activities(activities, parameters, bg_db))
 
@@ -225,6 +239,7 @@ def parametrize_inventories(
     bg_db: str | None = None,
     superstructure: bool = False,
     path_to_scenario_difference_file: str | None = None,
+    multifunctionality: str = DEFAULT_MULTIFUNCTIONALITY,
 ) -> ACTIVITIES | dict[str, ACTIVITIES] | dict[str, Any]:
     """Run the parametrization pipeline for the supported invocation modes.
 
@@ -245,6 +260,9 @@ def parametrize_inventories(
         path_to_scenario_difference_file: Destination '.csv' path for the scenario
             difference file (superstructure mode only). Defaults to
             '{fg_db}_scenario_difference_file.csv' in the caller's working directory.
+        multifunctionality: How multifunctionality is resolved, "economic allocation"
+            (default) or "substitution". Selects the matching dataset among additional
+            LCIs tagged with the option in their name (so far only the bioleaching dataset).
 
     Returns:
         Single scenario: list of parametrized activities. "all" scenarios: mapping from
@@ -254,10 +272,12 @@ def parametrize_inventories(
 
     Raises:
         ValueError: If arguments do not match one of the supported modes, or the requested
-            scenario does not exist.
+            scenario does not exist, or multifunctionality is not supported.
     """
+    validate_multifunctionality(multifunctionality)
     # (1) brightway + Excel, (2) wurst + Excel, (3) wurst + IAM, (4) brightway superstructure
     mode = _resolve_mode(fg_db, excel_filepath, iam_data, bg_db, superstructure)
+    print(f"Multifunctionality resolved via: {multifunctionality}")
 
     profile = profile_enabled()
     pipeline_started = time.perf_counter()
@@ -284,6 +304,7 @@ def parametrize_inventories(
             parameters,
             original_format,
             path_to_scenario_difference_file,
+            multifunctionality,
         )
 
     parameters, effective_scenario_name = _extract_parameters(
@@ -310,6 +331,7 @@ def parametrize_inventories(
             original_format,
             effective_scenario_name,
             profile,
+            multifunctionality,
         )
         if profile:
             print(
@@ -336,6 +358,7 @@ def parametrize_inventories(
             original_format,
             scenario,
             profile,
+            multifunctionality,
             label,
         )
 
