@@ -196,10 +196,12 @@ parameters:
           names_included: "all"
         technosphere exchange:
           names_included: [
-            "heat, district or industrial", # TODO: this applie sto all exchange product names but only to market for heat as the exchange name
+            "heat, district or industrial",
             "natural gas, high pressure",
             "natural gas, low pressure",
             "natural gas, liquefied",
+            "heat and power co-generation, natural gas",
+            "heat and power co-generation, oil",
             "heavy fuel oil",
             "heat production, natural gas",
           ]
@@ -208,6 +210,16 @@ parameters:
             "coke", # coal and coke heat is substituted by biobased reductant
             "coal"
           ]
+      # coal that is used for heat generation (no reductant) is also substiuted by high T heat via H2
+      - material: "all"
+        activity:
+          names_included: "all"
+          # Steel and RKEF activities use coal as reducants
+          names_excluded: ["ferro", "silico", "steel", "fe ",
+                           "iron", "rkef", "rotary-kiln electric furnace"]
+        technosphere exchange:
+          names_included: ["hard coal", "lignite"] # this also caputes hard-coal briquettes
+          names_excluded: ["ash", "coke", "gas"]
 
   steam via heat pump:
     flows:
@@ -321,8 +333,6 @@ parameters:
             "magnesium",
             "sulfur",
             "acid",
-            "coal",
-            "coke",
             "argon",
             "sodium",
             "chemical",
@@ -426,17 +436,34 @@ parameters:
       - material: "all"
         activity:
           names_included: ["purification", "refining"]
-          names_excluded: ["anode", "synthetic graphite"] # graphite and anode production keep their coke/coal
+          # Coke input to anode production/anode use in electrolysis, synthetic graphite, and sintering are not reductants.
+          names_excluded: ["anode", "electrolysis", "synthetic graphite", "sintering"]
         technosphere exchange: # this includes exchanges that produce heat via coal/coke
           names_included: [
             "coke",
+          ]
+          names_excluded: [
+            "ash",
+            "gas",
+            "co-generation",
+            "ferromanganese",
+          ]
+
+      - material: "all"
+        activity:
+        # Steel and RKEF activities use coal as reductant
+          names_included: ["ferro", "silico", "steel", "fe ",
+                           "iron", "rkef", "rotary-kiln electric furnace"]
+          names_excluded: ["coke" ]
+        technosphere exchange:
+          names_included: [
             "coal",
           ]
           names_excluded: [
+            "coke",
             "coal gas",
-            "coal gasification",
+            "coal ash",
             "co-generation",
-            "hard coal ash",
             "ferromanganese",
           ]
 

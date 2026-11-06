@@ -332,6 +332,29 @@ The inventory is either taken from the background database if it is premise or a
 The inventory can be found in :repo:`additional_inventories.xlsx <moria/data/additional_inventories.xlsx>`.
 If the fossil fuel heat carrier is a direct exchange in weight in the activity, then the hydrogen equivalent is in weight is added as an exchange and direct emissions from fossil fuel combustion are reduced.
 It is possible that natural gas is used as a reductant in some cases (e.g., anode furnace for copper smelting). In such cases we assume that hydrogen can be used as a drop-in solution as demonstrated by Aurubis with hydrogen ready furnaces from Metso (Aurubis, 2021) (see :doc:`references`).
+Heat from coal (e.g., "heat production, at hard coal industrial furnace 1-10MW") and direct inputs of hard coal or lignite are also replaced, because in most activities coal is used for heat generation and not as a reductant.
+This does not apply to ferro metal/alloy, steel and RKEF activities, where coal is a reductant and is substituted by the "biobased reductant" parameter instead (see the table below).
+Coke is never replaced by this parameter, because it is a reductant (handled by "biobased reductant").
+Heat and power co-generation (natural gas, oil, hard coal, lignite) is replaced as a whole, so only its heat share is meant to be substituted by hydrogen heat.
+If co-generation is substituted by hydrogen heat, the power part of the co-generation has to be addressed with the "on-site renewable electricity" parameter (see `On-Site Renewable Electricity`_).
+
+.. list-table:: Allocation of fossil heat carriers between "high T heat generation via H2" and "biobased reductant"
+   :header-rows: 1
+
+   * - Exchange
+     - Other activities
+     - Ferro/RKEF activities
+   * - Natural gas, heavy fuel oil, natural gas/oil heat
+     - H2
+     - H2
+   * - Coal heat, hard coal, lignite, coal co-generation
+     - H2
+     - biobased reductant
+   * - Coke heat, direct coke
+     - biobased reductant
+     - biobased reductant
+
+Ferro/RKEF activities are activities whose name contains \"ferro\", \"silico\", \"steel\", \"fe \", \"iron\", \"rkef\" or \"rotary-kiln electric furnace\".
 
 - **Parameter Value**: Fraction of high T heat supplied by fossil energy carriers to be replaced by hydrogen (e.g., 0.3 for 30% replacement)
 - **Effect**: Reduces high T heat exchange by multiplying by (1 - parameter_value), and adds equivalent heat from hydrogen combustion.
@@ -349,10 +372,15 @@ It is possible that natural gas is used as a reductant in some cases (e.g., anod
   - \"natural gas, low pressure\",
   - \"natural gas, liquefied\",
   - \"heavy fuel oil\",
+  - \"heat production, natural gas\",
+  - \"heat and power co-generation, natural gas\",
+  - \"heat and power co-generation, oil\",
+  - In activities that are not ferro/RKEF activities (see above): \"hard coal\" (this also captures hard coal briquettes and hard coal co-generation) and \"lignite\".
   - Exchanges containing \"steam\" are excluded; they are handled by "steam via heat pump".
-  - Exchanges containing \"coke\" or \"coal\" are excluded; heat from coal or coke is handled by "biobased reductant".
+  - Exchanges containing \"coke\" or \"coal\" are excluded from the first group; coke and coal in ferro/RKEF activities are handled by "biobased reductant". For the coal group, exchanges containing \"ash\", \"coke\" or \"gas\" (e.g., coal gas) are excluded.
 
 - **Modelling limitiations**:
+  - Co-generation datasets are replaced as a whole by hydrogen heat; the electricity they produce is not replaced and has to be handled by "on-site renewable electricity".
   - The inventory is based on gas turbine technology and may not be representative for other hydrogen heat generation technologies.
   - The heat generated may not be equivalent (can be higher or lower) to the heat from fossil fuel combustion that is needed for a specific process.
   - If natural gas is used as a reductant in a process, then hydrogen may not be a drop-in solution without further redesigned to use hydrogen as a reductant.
@@ -680,6 +708,9 @@ Biobased Reductant
 **Handler:** ``apply_biobased_reductant()``
 
 Substitutes a fraction of the reductant (either coal or coke) with a bio-based alternative in purification and refining processes.
+Coke is substituted in all purification and refining activities, except anode production, electrolysis, synthetic graphite and sintering, where coke is not a reductant.
+Coal is substituted only in ferro metal/alloy, steel and RKEF activities (name contains \"ferro\", \"silico\", \"steel\", \"fe \", \"iron\", \"rkef\" or \"rotary-kiln electric furnace\"), where it is a reductant. These activities also substitute coke.
+In all other activities coal is used for heat generation and is replaced by "high T heat generation via H2" (see the table in that section).
 Bio-based reductants can be a viable alternative to coal or coal derived reducants, but needs additional treatment to imporove properties to function as an alternative (Harvey et al., 2022). 
 Different treatment options are available to tailor bio-based reductants to the specific requirements of the pyrometallurgical processes (Surup et al., 2023).
 Here we use an inventory of a pelletized biocarbon reductant, produced to replace coke, from Gul et al. (2021) (see :doc:`references`), which can be found in :repo:`additional_inventories.xlsx <moria/data/additional_inventories.xlsx>` (including some additional information on modelling choices).
@@ -688,7 +719,7 @@ Heat from coal or coke is also substituted. If the exchange is in megajoule and 
 In the copy, all coke and coal inputs (in kilogram or megajoule) are substituted by the same mass of pelletized biocarbon, applying the same logic as for a direct reductant exchange at 100%.
 The copy is added to the database once and reused by all exchanges that need it. In the copy's name and reference product, "hard coal coke", "coal coke" and "hard coal" are replaced by "bio-based coke" (e.g., "heat production, at bio-based coke industrial furnace 1-10MW"). If none of these terms is in the name, ", bio-based coke" is appended.
 The original heat exchange is multiplied by (1 - parameter_value) and an exchange to the copy with the remaining share is added.
-Heat from coal or coke is therefore excluded from the "high T heat generation via H2" parameter. In superstructure mode, the copies are part of the base database.
+Heat from coke, and heat from coal in ferro/RKEF activities, is therefore excluded from the "high T heat generation via H2" parameter. In superstructure mode, the copies are part of the base database.
 
 - **Parameter Value**: Fraction of reductant to substitute (e.g., 0.3 for 30% substitution of coke/coal)
 - **Effect**: Reduces coke/coal exchange by multiplying by (1 - parameter_value), and adds the equivalent bio-based reductant.
@@ -698,16 +729,18 @@ Heat from coal or coke is therefore excluded from the "high T heat generation vi
 
   - Purification and refining stages
   - All raw materials/minerals/metals
+  - Coke: all activities except those containing \"anode\", \"electrolysis\", \"synthetic graphite\" or \"sintering\"
+  - Coal: ferro/RKEF activities only
 
 - **Exchanges modified (if exchange name contains):**
 
-  - \"coke\"
-  - \"coal\"
+  - \"coke\" (all applicable activities)
+  - \"coal\" (ferro/RKEF activities only)
 
 - **Exchanges excluded (if exchange name contains):**
 
-  - \"coal gas\" (e.g., coal gas used in the Magnesium Pidgeon process is not a solid reductant and should not be substituted)
-  - \"coal gasification\", \"co-generation\" (set in ``parameter_mapping.yml``)
+  - \"ash\", \"gas\", \"co-generation\", \"ferromanganese\" for coke
+  - \"coke\", \"coal gas\" (e.g., coal gas used in the Magnesium Pidgeon process is not a solid reductant and should not be substituted), \"coal ash\", \"co-generation\", \"ferromanganese\" for coal (set in ``parameter_mapping.yml``)
   - Inside the copied heat datasets, inputs containing \"coal gas\" or \"heat\" are not substituted.
 
 - **Modelling limitiations**:
@@ -715,6 +748,7 @@ Heat from coal or coke is therefore excluded from the "high T heat generation vi
   - Heat is only substituted if the activity links directly to a dataset with coke or coal inputs. Heat markets (e.g., "market for heat, district or industrial, other than natural gas") are not followed: they do not contain heat from coal or coke at industrial furnaces, so the parameter does not apply to them. Markets without "coal" or "coke" in their name are not matched by this parameter and are treated as any other heat market by "high T heat generation via H2". If a directly linked dataset whose name contains "coal" or "coke" has no coke or coal input, a warning is printed and the exchange is left unchanged.
   - Other heat exchanges of the copied dataset (e.g., infrastructure) are kept unchanged, and the heat is assumed to be generated by the same furnace technology when burning biocarbon.
   - The inventory is based on a specific feedstock (wood) and specific production process (pyrolysis). Other feedstocks and production processes may have different environmental impacts.
+  - Combustion emissions stay in the bio-based heat copy. It keeps, for example, 0.000625 kg SO\ :sub:`2` per MJ, as if the biocarbon contained the sulphur of coal.
 
 Hydrogen Reductant
 ~~~~~~~~~~~~~~~~~~

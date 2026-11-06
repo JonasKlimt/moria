@@ -47,12 +47,12 @@ def test_material(activity_name, material, expected):
         ("[M] Nickel (Ni) ore mining (for FeNi)", "mining", True),  # bracket tag
         ("Copper (Cu) ore mining and concentration", "mining", True),  # plain words
         ("Copper (Cu) ore mining and concentration", "concentration", True),
-        ("Nickel (Ni) smelting", "purification", True),
+        ("Nickel (Ni) smelting, RKEF", "purification", True),
         ("[P+R] Ferronickel (FeNi) production - RKEF", "purification", True),
         ("[P+R] Ferronickel (FeNi) production - RKEF", "refining", True),
         ("[P+R] Ferronickel (FeNi) production - RKEF", "mining", False),
         ("Unrelated process using diesel", "all", False),  # "all" needs some stage alias
-        ("Nickel (Ni) smelting", "all", True),
+        ("Nickel (Ni) smelting, RKEF", "all", True),
         ("Al ingot production in Europe", "Al ingot production", True),  # literal stage
         ("Al ingot production in Europe", "unknown stage", False),
         # " + " is AND, " | " is OR and binds tighter; stage keys expand to their aliases.

@@ -491,9 +491,12 @@ def apply_high_t_heat_generation_via_h2(
         bg_db: Background database name or wurst list.
         parameter_name: Name of the applied parameter.
     """
+    unit = exchange.get("unit")
+    if unit not in {"megajoule", "kilogram", "cubic meter"}:
+        return  # skip if exchange is not in energy or mass units
+    
     original_heat_amount, _ = scale_exchange_amount(exchange, 1 - parameter_value)
     replaced_amount = original_heat_amount * parameter_value
-    unit = exchange.get("unit")
 
     if unit == "megajoule":
         add_exchange_from_background_or_additional(
