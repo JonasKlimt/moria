@@ -396,7 +396,6 @@ def _apply_parameter_handlers(
     parameter_default_value: Any | None,
     bg_db: str,
     value_note: str = "",
-    resource_metals: list[str] | None = None,
 ) -> None:
     """
     Apply the parameter-specific handler to one exchange.
@@ -412,8 +411,6 @@ def _apply_parameter_handlers(
         bg_db (str): Background database name.
         value_note (str): Optional note on how the applied value was derived, added to
             the exchange comment.
-        resource_metals (list[str] | None): Metals of the mapping entry whose in-ground
-            resource flow follows the ore grade directly (ore grade parameters only).
 
     Returns:
         None: Modifications are made in place.
@@ -434,7 +431,6 @@ def _apply_parameter_handlers(
         bg_db,
         parameter_default_value=parameter_default_value,
         parameter_name=parameter_name,
-        resource_metals=resource_metals,
     )
     append_parameter_change_comment(exchange, parameter_name, original_amount, value_note)
 
@@ -668,7 +664,6 @@ def _apply_flow_target(
     candidate_indices: list[int],
     exchange_counts: list[int],
     flow_target: FlowTarget,
-    resource_metals: list[str] | None = None,
 ) -> None:
     """Apply the parameter handler to all matching exchanges of the candidate activities.
 
@@ -680,7 +675,6 @@ def _apply_flow_target(
             not reprocessed.
         flow_target: Exchange type (None for any), lowercase flow selector, lowercase
             exclusion selectors and lowercase allowed top-level categories.
-        resource_metals: Lowercase metals passed on to the handler (see parameter_mapping.yml).
     """
     flow_type, flow_name, excluded_names, categories = flow_target
     for activity_idx in candidate_indices:
@@ -719,7 +713,6 @@ def _apply_flow_target(
                 ctx.default_value,
                 ctx.bg_db,
                 ctx.value_note,
-                resource_metals,
             )
             if ctx.stats.profile:
                 ctx.stats.handler_seconds += time.perf_counter() - handler_started
@@ -756,10 +749,6 @@ def _apply_entry(
             for flow_type, name, excluded, categories in _extract_flow_targets(flow_spec)
         ]
 
-        resource_metals = [
-            str(metal).lower() for metal in _as_list(flow_spec.get("resource_metals"))
-        ]
-
         for material_name, stage_name, excluded_stages in _selector_combinations(flow_spec):
             candidates = [
                 idx
@@ -769,9 +758,7 @@ def _apply_entry(
                 if idx in allowed
             ]
             for flow_target in flow_targets:
-                _apply_flow_target(
-                    index, ctx, candidates, exchange_counts, flow_target, resource_metals
-                )
+                _apply_flow_target(index, ctx, candidates, exchange_counts, flow_target)
 
 
 def _active_entries(

@@ -14,16 +14,15 @@ Ore Grade
 Based on energy to ore grade relations from literature, the energy for a default ore grade value and a scenario ore grade value is calculated. 
 This allows to calculate the relative change in energy requirement for the scenario. The relative change is then applied to scale the exchanges of the activities.
 Eventhouhg the ore grade relation are based on energy, the scaling is applied to all energy and material exchanges in the activities (and their emissions) as ore grade effects material use as well (Magdalena et al., 2021).
-This assumes that the relative change in energy demand due to ore grade decline can be used as a proxy for the relative change in the energy and material inputs of the activities, which is a common approach in LCA studies to model ore grade decline (e.g., Harpprecht et al., 2021; Manjong et al., 2021; Van der Voet et al., 2016) (see :doc:`references`).
+This assumes that the relative change in energy demand due to ore grade decline can be used as a proxy for the relative change in the energy and material inputs of the activities, which is a common approach in LCA studies to model ore grade decline (e.g., Harpprecht et al., 2021; Manjong et al., 2021; Van der Voet et al., 2019) (see :doc:`references`).
 
 Flows that scale with the amount of ore handled rather than with the energy per kg of ore are scaled with the generic relation a = 1 and b = -1 instead
 (default ore grade / scenario ore grade, ``ORE_GRADE_GENERIC_RELATION``). They are listed in ``moria/config/ore_grade_flows.yml``:
 
 - **Technosphere**: names containing tailings, overburden, slag, sludge, landfill, waste, residue, used fluorescent lamp or used Li-ion battery (names containing wastewater are excluded; water is treated as a material).
-- **Biosphere**: land transformation and occupation (``natural resource::land``) and in-ground resource extraction (``natural resource::in ground``) except water flows.
+- **Biosphere**: land transformation and occupation (``natural resource::land``).
 
-The in-ground resource flow of the target metal itself (e.g., gold for a gold mine, lead and zinc for a lead/zinc mine) is the exception: it decreases at the same rate as the ore grade, i.e., it is scaled with scenario ore grade / default ore grade (a = 1 and b = 1, ``ORE_GRADE_METAL_RELATION``).
-The target metals are listed per parameter as ``resource_metals`` in ``parameter_mapping.yml``. Gangue, other in-ground resources, land use and residues keep the generic relation.
+In-ground resource extraction (``natural resource::in ground``, except water flows) is not affected by the ore grade and keeps its original amount.
 
 **Assumption:** By-product metals (e.g., silver in a copper mine) are not affected by the ore grade change of the host metal. They are listed under the ``names_excluded`` of the biosphere block of the parameter in ``parameter_mapping.yml`` and keep their original amount.
 
@@ -42,7 +41,7 @@ Ore Grade Copper
 **Handler:** ``_apply_ore_grade()`` (registered as ``"ore grade copper"``)
 
 Adjusts all exchanges in copper mining and concentration activities based on the ore grade-energy relationship taken from 
-Van der Voet et al. (2016), who base their analysis on Northey et al. (2014) (see :doc:`references`).
+Van der Voet et al. (2019), who base their analysis on Northey et al. (2014) (see :doc:`references`).
 
 - **Parameter Value**: Scenario ore grade value and default ore grade value.
 - **Effect**: Scales all exchange amounts using the relative change in energy demand, calculated from the ore grade-energy function, between the default and scenario ore grade values.
@@ -64,7 +63,7 @@ Ore Grade Nickel Sulfide
 **Handler:** ``_apply_ore_grade()`` (registered as ``"ore grade nickel sulfides"``)
 
 Adjusts all exchanges in nickel sulfide mining and concentration activities based on the ore grade-energy relationship taken from 
-Van der Voet et al. (2016), who base their analysis on Norgate and Jahanshahi (2006) (see :doc:`references`).
+Van der Voet et al. (2019), who base their analysis on Norgate and Jahanshahi (2006) (see :doc:`references`).
 
 - **Parameter Value**: Scenario ore grade value and default ore grade value.
 - **Effect**: Scales all exchange amounts using the relative change in energy demand, calculated from the ore grade-energy function, between the default and scenario ore grade values.
@@ -86,7 +85,7 @@ Ore Grade Nickel Laterite
 **Handler:** ``_apply_ore_grade()`` (registered as ``"ore grade nickel laterite"``)
 
 Adjusts all exchanges in nickel laterite mining and concentration activities based on the ore grade-energy relationship taken from 
-Van der Voet et al. (2016), who base their analysis on Norgate and Jahanshahi (2006) (see :doc:`references`).
+Van der Voet et al. (2019), who base their analysis on Norgate and Jahanshahi (2006) (see :doc:`references`).
 
 - **Parameter Value**: Scenario ore grade value and default ore grade value.
 - **Effect**: Scales all exchange amounts using the relative change in energy demand, calculated from the ore grade-energy function, between the default and scenario ore grade values.
@@ -130,7 +129,7 @@ Ore Grade Lead
 **Handler:** ``_apply_ore_grade()`` (registered as ``"ore grade lead"``)
 
 Adjusts all exchanges in lead mining and concentration activities based on the ore grade-energy relationship taken from 
-Van der Voet et al. (2016), who base their analysis on Valero and Valero (2014) (see :doc:`references`).
+Van der Voet et al. (2019), who base their analysis on Valero and Valero (2014) (see :doc:`references`).
 
 - **Parameter Value**: Scenario ore grade value and default ore grade value.
 - **Effect**: Scales all exchange amounts using the relative change in energy demand, calculated from the ore grade-energy function, between the default and scenario ore grade values.
@@ -173,7 +172,7 @@ Ore Grade Gold
 
 **Handler:** ``_apply_ore_grade()`` (registered as ``"ore grade gold"``)
 
-Adjusts all exchanges in gold mining, concentration, and purification activities based on the ore grade-energy relationship taken from 
+Adjusts all exchanges in gold mining and concentration activities based on the ore grade-energy relationship taken from 
 Calvo et al. (2016) (see :doc:`references`).
 
 - **Parameter Value**: Scenario ore grade value and default ore grade value.
@@ -183,7 +182,7 @@ Calvo et al. (2016) (see :doc:`references`).
 - **Applies to:**
 
   - Gold
-  - Mining, concentration, and purification stages
+  - Mining and concentration stages
 
 - **Exchanges modified (if exchange name contains):**
 
@@ -299,6 +298,7 @@ Low T Heat Electrification
 Electrifies thermal processes by replacing heat from fuel boilers or industrial heat sources with electric heating. Electric boilers and resistance furnaces are assumed to have 99% efficiency compared to 82% for fuel boilers (Schoeneberger et al., 2022; Frauenhofer ISI, 2024) (see :doc:`references`).
 We assume here that thermal processes that can be fully electrified are boilers and auxiliar/start-up heat sources for furnaces. These are typically operated on light fuel oil or liquified petroleum gas. Natural gas can also be used in boilers.
 Boilers can be electrified and pre-furnace heaters can be electrified using resistance furnaces (Frauenhofer ISI, 2024).
+If the fuel is a direct exchange in weight (kg), the direct combustion emissions (CO2, CH4, N2O; IPCC, 2006) of the fuel that is no longer burned are subtracted from the matching biosphere exchanges. This is based on the absolute fuel reduction, independent of the boiler and electric heating efficiencies.
 
 - **Parameter Value**: Fraction of thermal energy to be electrified (e.g., 0.5 for 50% electrification)
 - **Effect**: Reduces heat/fuel exchange by multiplying by (1 - parameter_value), and adds equivalent electricity based on efficiency conversions (99% for electric heating vs 82% for fuel boilers)
@@ -306,7 +306,7 @@ Boilers can be electrified and pre-furnace heaters can be electrified using resi
 - **Expected parameter name in parameter excels:** "low T heat electrification"
 - **Applies to:**
 
-  - All stages (mining, concentration, purification, refining)
+  - Concentration, purification and refining stages
   - All raw materials/minerals/metals
 
 - **Exchanges modified (if exchange name contains):**
@@ -568,6 +568,7 @@ This refers to energy efficiency improvements from process integration, automati
   - \"compressed air\"
 
 - **Modelling limitiations**:
+  - The parameter does not reduce direct emissions, as these are not attributable to the energy carriers alone but also stem from chemical reactions of the process.
   - The parameter is assumed to affect all energy exchanges in the same way, although in reality some exchanges may be more affected than others.
   - The parameter does not consider trade-offs between energy, material and recovery efficiencies.
 
@@ -595,8 +596,6 @@ Reduces material use in technosphere exchanges through improved efficiency measu
   - \"magnesium\"
   - \"sulfur\"
   - \"acid\"
-  - \"coal\"
-  - \"coke\"
   - \"argon\"
   - \"sodium\"
   - \"chemical\"
@@ -608,8 +607,10 @@ Reduces material use in technosphere exchanges through improved efficiency measu
   - \"hydrogen\"
   - \"silica\"
   - \"silicon\"
+  - \"coal\" and \"coke\" (only for the purification/refining parameter)
 
 - **Modelling limitiations**:
+  - The parameter does not reduce direct emissions, as these are not attributable to the materials alone but also stem from chemical reactions of the process.
   - The parameter is assumed to affect all material exchanges in the same way, although in reality some exchanges may be more affected than others.
   - The parameter does not consider trade-offs between energy, material and recovery efficiencies.
 
@@ -623,7 +624,7 @@ Exists separately for mining/concentration and purification/refining stages to a
 Activities that belong to both stage groups (e.g. ``[M+C+P+R]``) only receive the purification/refining (P/R) parameter, never the mining/concentration (M/C) one.
 Reduces all exchange amounts, as recovery efficiency increases, i.e., producing the same product amount with less exchanges.
 Here we assume that recovery efficiency improvements also affect outputs to the biosphere and technosphere.
-We also assume that recovery efficiency increases only apply to mining and concentration stages, as recovery efficiency improvements in purification and refining stages are usulally quite high already, leaving less room for improvement compared to mining and concentration stages (Nassar et al., 2022) (see :doc:`references`).
+Recovery efficiency improvements in purification and refining stages are usually quite high already, leaving less room for improvement compared to mining and concentration stages, so lower P/R values are expected (Nassar et al., 2022) (see :doc:`references`).
 
 - **Parameter Value**: Fractional reduction (e.g., 0.2 for 20% improvment of recovery efficiency)
 - **Effect**: Multiplies exchange amount by (1 - parameter_value)
@@ -799,7 +800,7 @@ Inventories for renewable generation and battery storage are based on Istrate et
 
 - **Exchanges modified (if exchange name contains):**
 
-  - \"electricity\"
+  - \"electricity\" (exchanges containing \"transport\" are excluded, e.g., freight train, electricity)
 
 - **Modelling limitiations**:
   - Renewable energy system on-site is a generic system with a wind/solar split of 0.64/0.36 based on average optimal system design from Tong et al. (2021) (see :doc:`references`). This does not consider regional differences in renewable energy potential.

@@ -21,7 +21,7 @@ FUEL_EMISSION_FACTORS: dict[str, dict[str, float]] = {
     "natural gas": {
         "carbon dioxide, fossil": 0.0561,
         "methane, fossil": 0.000001,
-        "dinitrogen monoxide": 0.0001,
+        "dinitrogen monoxide": 0.0000001,
     },
     "liquefied petroleum gas": {
         "carbon dioxide, fossil": 0.0631,
@@ -40,12 +40,12 @@ FUEL_EMISSION_FACTORS: dict[str, dict[str, float]] = {
     },
     "coke": {  # "Coke Oven Coke and Lignite Coke" in IPCC (2006)
         "carbon dioxide, fossil": 0.107,
-        "methane, fossil": 0.000001,
+        "methane, fossil": 0.00001,
         "dinitrogen monoxide": 0.0000015,
     },
-    "coal": {  # "Coaking Coal" in IPCC (2006)
+    "coal": {  # "Coking Coal" in IPCC (2006)
         "carbon dioxide, fossil": 0.0946,
-        "methane, fossil": 0.000001,
+        "methane, fossil": 0.00001,
         "dinitrogen monoxide": 0.0000015,
     },
 }

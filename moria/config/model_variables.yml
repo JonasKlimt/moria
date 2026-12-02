@@ -29,12 +29,6 @@ model:
       b: -1
     comment: Relative scaling with the ore mass handled per kg product (1 / G), used for flows listed in ore_grade_flows.yml and for commodities without a specific energy relation (parameter "ore grade other").
 
-  ORE_GRADE_METAL_RELATION:
-    baseline:
-      a: 1
-      b: 1
-    comment: Relative scaling of the in-ground resource flow of the target metal (G), i.e. it decreases at the same rate as the ore grade. Used for the metals listed under resource_metals in parameter_mapping.yml.
-
   COPPER_ORE_GRADE_ENERGY_RELATION:
     baseline:
       a: 15.63

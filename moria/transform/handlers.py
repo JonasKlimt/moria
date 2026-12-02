@@ -76,8 +76,7 @@ def register_handler(parameter: str) -> Callable[[Callable[..., None]], Callable
 
     A handler is called as handler(activity, exchange, activities, parameter_value, bg_db),
     mutates the exchange (and may add exchanges to the activity) and returns None. Only
-    handlers that declare ``parameter_default_value``, ``parameter_name`` or
-    ``resource_metals`` receive them.
+    handlers that declare ``parameter_default_value`` or ``parameter_name`` receive them.
 
     For Excel input, parameter_value of all non-ore-grade handlers is the difference between the
     scenario value and the default value (the inventories already embody the default), applied
@@ -95,7 +94,6 @@ def register_handler(parameter: str) -> Callable[[Callable[..., None]], Callable
         signature = inspect.signature(func).parameters
         accepts_default = "parameter_default_value" in signature
         accepts_parameter_name = "parameter_name" in signature
-        accepts_resource_metals = "resource_metals" in signature
         if accepts_default:
             DEFAULT_BASED_PARAMETERS.add(parameter)
 
@@ -108,11 +106,8 @@ def register_handler(parameter: str) -> Callable[[Callable[..., None]], Callable
             *,
             parameter_default_value: float | None = None,
             parameter_name: str,
-            resource_metals: list[str] | None = None,
         ) -> None:
             kwargs: dict[str, Any] = {}
-            if accepts_resource_metals:
-                kwargs["resource_metals"] = resource_metals
             if accepts_default:
                 kwargs["parameter_default_value"] = parameter_default_value
             if accepts_parameter_name:
@@ -130,7 +125,6 @@ def register_handler(parameter: str) -> Callable[[Callable[..., None]], Callable
 
 ORE_GRADE_FLOWS_FILE = Path(__file__).resolve().parents[1] / "config" / "ore_grade_flows.yml"
 ORE_GRADE_GENERIC_RELATION = "ORE_GRADE_GENERIC_RELATION"
-ORE_GRADE_METAL_RELATION = "ORE_GRADE_METAL_RELATION"
 
 
 @lru_cache(maxsize=None)
@@ -173,22 +167,21 @@ def _is_ore_scaled_flow(exchange: dict[str, Any]) -> bool:
     )
 
 
-def _is_resource_metal_flow(exchange: dict[str, Any], resource_metals: list[str] | None) -> bool:
-    """Check whether an exchange is the in-ground resource flow of a target metal.
+def _is_in_ground_resource(exchange: dict[str, Any]) -> bool:
+    """Check whether an exchange is an in-ground resource extraction (water excluded).
 
     Args:
         exchange: Technosphere or biosphere exchange.
-        resource_metals: Lower-case metal names from the parameter mapping.
 
     Returns:
-        True for in-ground biosphere flows whose name contains one of the metals.
+        True for biosphere flows of category ``natural resource::in ground`` that are not water.
     """
-    if not resource_metals or exchange.get("type") != "biosphere":
+    if exchange.get("type") != "biosphere":
         return False
     categories = "::".join(exchange.get("categories") or ()).lower()
-    return categories == "natural resource::in ground" and _contains_any(
-        exchange.get("name", "").lower(), resource_metals
-    )
+    return categories == "natural resource::in ground" and "water" not in exchange.get(
+        "name", ""
+    ).lower()
 
 
 def _apply_ore_grade(
@@ -197,15 +190,14 @@ def _apply_ore_grade(
     parameter_default_value: float | None,
     ore_grade_energy_relation: str,
     scale_all_with_ore_mass: bool = False,
-    resource_metals: list[str] | None = None,
 ) -> None:
     """Scale an input exchange with the ore-grade-driven change in energy demand.
 
     The relation is energy = a * (ore grade ^ b). Exchange inputs are multiplied with the
     relative change in energy demand based on the change from the default to the scenario
-    ore grade. Exchanges that scale with the ore mass handled (land use, in-ground resources,
-    residues) use the generic relation (a=1, b=-1) instead. In-ground flows of the target
-    metals decrease with the ore grade itself (a=1, b=1).
+    ore grade. Exchanges that scale with the ore mass handled (land use, residues) use the
+    generic relation (a=1, b=-1) instead. In-ground resource extraction is not affected by
+    the ore grade.
 
     Args:
         exchange: Exchange to scale, modified in place. Production exchanges are skipped.
@@ -213,14 +205,11 @@ def _apply_ore_grade(
         parameter_default_value: Default ore grade value.
         ore_grade_energy_relation: Name of the (a, b) relation in model_variables.yml.
         scale_all_with_ore_mass: Use the generic relation for every exchange.
-        resource_metals: Target metals whose in-ground flow scales with the ore grade.
     """
-    if exchange.get("type") == "production":
+    if exchange.get("type") == "production" or _is_in_ground_resource(exchange):
         return
 
-    if _is_resource_metal_flow(exchange, resource_metals):
-        ore_grade_energy_relation = ORE_GRADE_METAL_RELATION
-    elif scale_all_with_ore_mass or _is_ore_scaled_flow(exchange):
+    if scale_all_with_ore_mass or _is_ore_scaled_flow(exchange):
         ore_grade_energy_relation = ORE_GRADE_GENERIC_RELATION
 
     a, b = model_var(ore_grade_energy_relation)
@@ -251,16 +240,9 @@ def _register_ore_grade_handlers() -> None:
             parameter_value: float,
             bg_db: str | list[dict[str, Any]],
             parameter_default_value: float | None = None,
-            resource_metals: list[str] | None = None,
             _relation_key: str = relation_key,
         ) -> None:
-            _apply_ore_grade(
-                exchange,
-                parameter_value,
-                parameter_default_value,
-                _relation_key,
-                resource_metals=resource_metals,
-            )
+            _apply_ore_grade(exchange, parameter_value, parameter_default_value, _relation_key)
 
 
 _register_ore_grade_handlers()
@@ -461,13 +443,14 @@ def apply_low_t_heat_electrification(
     )
     add_to_electricity_exchange(activity, exchange, bg_db, electric_energy, parameter_name)
 
-    # Reduce biosphere exchanges if the heat source exchange is in mass units
-    # and biosphere flows exist in the activity.
+    # Reduce biosphere exchanges by the combustion emissions of the fuel that is no longer
+    # burned (absolute fuel reduction, independent of boiler and electric efficiencies) if
+    # the heat source exchange is in mass units and biosphere flows exist in the activity.
     if exchange.get("unit") == "kilogram" and activity.get("exchanges", []):
         reduce_environmental_exchanges(
             activity=activity,
             fuel=source_product,
-            amount=heat_energy,
+            amount=original_heat_amount * parameter_value,
             unit=exchange.get("unit"),
         )
 

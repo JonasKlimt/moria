@@ -9,7 +9,7 @@ build-backend = "flit_core.buildapi"
 # - keep `version` in sync with docs/source/conf.py (`release`)
 [project]
 name = "moria"
-version = "0.0.1"
+version = "1.0"
 description = "This is a open-source Python-based parametrized model for generating life cycle inventories for mineral supply chains."
 authors = [
   { name = "Jonas Klimt, CML, Leiden University" },

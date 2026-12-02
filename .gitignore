@@ -42,3 +42,7 @@ notebooks/export/
 # Lockfile and Claude Code instructions (not needed in the repo)
 uv.lock
 CLAUDE.md
+
+# IAM (premise) input, mode 3 -- not part of the current pipeline, kept local for later development
+moria/config/iam_variable_mapping.yml
+moria/extract/extract_iam_parameters.py

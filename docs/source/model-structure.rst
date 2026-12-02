@@ -125,8 +125,8 @@ Data storage
    * - :repo:`config/ore_grade_flows.yml <moria/config/ore_grade_flows.yml>`
      - Flows scaled with the generic ore-grade relation
      - ore-grade handlers
-   * - :repo:`config/iam_variable_mapping.yml <moria/config/iam_variable_mapping.yml>`
-     - IAM variables to parameters (premise input, not yet documented for users)
+   * - ``config/iam_variable_mapping.yml``
+     - IAM variables to parameters (premise input; not in the repository, kept local for later development)
      - ``extract_iam_parameters.py``
    * - :repo:`data/additional_inventories.xlsx <moria/data/additional_inventories.xlsx>`
      - Extra inventories, one worksheet per parameter

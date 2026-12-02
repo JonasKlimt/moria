@@ -28,7 +28,7 @@ stage_aliases:
     - "[R]"
     - "+R]"
 
-# TODO: if run on ecoinvent, the following are not yet considered:
+# If run on ecoinvent, the following are not yet considered:
 # - cobalt production
 # - processing of nickel-rich materials
 # - treatment of copper cake

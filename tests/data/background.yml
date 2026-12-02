@@ -38,6 +38,8 @@ technosphere:
   - {name: "market for electricity, medium voltage", reference product: "electricity, medium voltage", unit: "kilowatt hour", location: "ID"}
   - {name: "market group for tap water", reference product: "tap water", unit: "kilogram", location: "GLO"}
   - {name: "market for explosive, tovex", reference product: "explosive, tovex", unit: "kilogram", location: "GLO"}
+  - {name: "market for limestone, crushed, for mill", reference product: "limestone, crushed, for mill", unit: "kilogram", location: "RoW"}
+  - {name: "market for quicklime, milled, loose", reference product: "quicklime, milled, loose", unit: "kilogram", location: "RoW"}
   - {name: "market for non-sulfidic overburden, off-site", reference product: "non-sulfidic overburden, off-site", unit: "kilogram", location: "GLO"}
   - {name: "market for wastewater, average", reference product: "wastewater, average", unit: "cubic meter", location: "GLO"}
   - {name: "treatment of sulfidic tailings, generic, tailings impoundment", reference product: "sulfidic tailings, generic", unit: "kilogram", location: "GLO"}

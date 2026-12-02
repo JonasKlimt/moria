@@ -161,9 +161,9 @@ def emission(fuel: str, flow: str) -> float:
 DIESEL_MJ_PER_KG = fuel_mj("diesel", "kilogram", 1.0)
 DIESEL_CO2 = emission("diesel", CO2)
 
-# Ore grade: exchanges scale with E(1%) / E(2%) = 0.5 ** b; land use, in-ground resources and
-# residues (config/ore_grade_flows.yml) scale with the generic relation (b = -1); the in-ground
-# flow of the target metal (resource_metals) scales with the ore grade itself (b = 1)
+# Ore grade: exchanges scale with E(1%) / E(2%) = 0.5 ** b; land use and residues
+# (config/ore_grade_flows.yml) scale with the generic relation (b = -1); in-ground resources
+# (except water) do not change
 ORE_GRADE_VARIABLES = {
     "copper": "COPPER",
     "nickel sulfide": "NICKEL_SULFIDES",
@@ -180,7 +180,6 @@ ORE = {
 }
 ORE_MASS = 0.5 ** model_var("ORE_GRADE_GENERIC_RELATION")[1]
 ORE["other"] = ORE_MASS
-ORE_METAL = 0.5 ** model_var("ORE_GRADE_METAL_RELATION")[1]
 
 
 def _scaled(activity: str, location: str, factor: float) -> dict:
@@ -196,16 +195,15 @@ def _scaled_ore_grade(
     location: str,
     factor: float,
     ore_scaled: set[str],
-    metals: set[str] = frozenset(),
     unchanged: set[str] = frozenset(),
 ) -> dict:
-    """Ore grade: ore_scaled exchanges scale with ORE_MASS, metals with ORE_METAL, unchanged
-    stay, all others scale with factor."""
+    """Ore grade: ore_scaled exchanges scale with ORE_MASS, unchanged (by-products and in-ground
+    resources) stay, all others scale with factor."""
     changes = {}
     for name, amount in fg(activity, location).items():
         if name in unchanged:
             continue
-        scale = ORE_MASS if name in ore_scaled else ORE_METAL if name in metals else factor
+        scale = ORE_MASS if name in ore_scaled else factor
         changes[(activity, location, name)] = amount * scale
     return changes
 
@@ -239,9 +237,8 @@ EXPECTED_CHANGES: dict[str, dict[tuple[str, str, str], float]] = {
         CU_MINE,
         "CL",
         ORE["copper"],
-        {OVERBURDEN, LAND, GANGUE},
-        metals={CU_RESOURCE},
-        unchanged={SILVER},
+        {OVERBURDEN, LAND},
+        unchanged={SILVER, CU_RESOURCE, GANGUE},
     ),
     "ore grade nickel laterite": {
         **_scaled(NI_MINING, "ID", ORE["nickel laterite"]),
@@ -254,15 +251,18 @@ EXPECTED_CHANGES: dict[str, dict[tuple[str, str, str], float]] = {
         if material not in ("lead", "gold")
     },
     "ore grade lead": _scaled_ore_grade(
-        ORE_GRADE_TARGETS["lead"], "GLO", ORE["lead"], set(), metals={PB_RESOURCE, ZN_RESOURCE}
+        ORE_GRADE_TARGETS["lead"],
+        "GLO",
+        ORE["lead"],
+        set(),
+        unchanged={PB_RESOURCE, ZN_RESOURCE},
     ),
     "ore grade gold": _scaled_ore_grade(
         ORE_GRADE_TARGETS["gold"],
         "GLO",
         ORE["gold"],
-        {GANGUE, TAILINGS},
-        metals={AU_RESOURCE},
-        unchanged={SILVER},
+        {TAILINGS},
+        unchanged={SILVER, AU_RESOURCE, GANGUE},
     ),
     ########################################## New technology ##########################################
     "mine electrification": {
@@ -301,9 +301,9 @@ EXPECTED_CHANGES: dict[str, dict[tuple[str, str, str], float]] = {
         (NI_CONC, "ID", ELEC_MV): CONC[ELEC_MV]
         + CONC[LFO_HEAT] * D / ELEC_HEAT_EFF * KWH_PER_MJ
         + LPG_BURNED * KWH["liquefied petroleum gas"]["kilogram"],
-        # Only the kg fuel (LPG) cuts combustion CO2.
+        # Only the kg fuel (LPG) cuts combustion CO2, by the fuel no longer burned (CONC[LPG] * D).
         (NI_CONC, "ID", CO2): _combustion_cut(
-            CONC, [("liquefied petroleum gas", "kilogram", LPG_BURNED)], CO2
+            CONC, [("liquefied petroleum gas", "kilogram", CONC[LPG] * D)], CO2
         ),
     },
     "high T heat generation via H2": {

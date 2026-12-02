@@ -24,7 +24,7 @@ In :repo:`parameter_mapping.yml <moria/config/parameter_mapping.yml>`:
              names_included: "all"
              categories_included: ["natural resource"]   # optional
 
-Optional keys: ``share_group`` (per parameter) and ``resource_metals`` (ore grade flows). Parameters apply in the order of this file, so place a parameter after those whose added exchanges it should also modify.
+Optional key: ``share_group`` (per parameter). Parameters apply in the order of this file, so place a parameter after those whose added exchanges it should also modify.
 
 **Selecting activities and exchanges**
 
@@ -54,7 +54,7 @@ In :repo:`handlers.py <moria/transform/handlers.py>`, in the section of the Klim
        """Reduce the matched exchange by the parameter value."""
        scale_exchange_amount(exchange, 1 - parameter_value)
 
-The handler is called once per matched exchange and changes it in place; it returns ``None``. It may append exchanges to ``activity["exchanges"]`` or read ``activities``. Add the optional arguments ``parameter_default_value``, ``parameter_name`` or ``resource_metals`` to the signature only if needed. For all parameters except ore grade, ``parameter_value`` is the change from the default to the scenario value. The change comment on the exchange is appended automatically.
+The handler is called once per matched exchange and changes it in place; it returns ``None``. It may append exchanges to ``activity["exchanges"]`` or read ``activities``. Add the optional arguments ``parameter_default_value`` or ``parameter_name`` to the signature only if needed. For all parameters except ore grade, ``parameter_value`` is the change from the default to the scenario value. The change comment on the exchange is appended automatically.
 
 Keep the handler readable: all logic of the parameter in the handler, calling generic helpers from ``utils/`` (see :doc:`model-structure`). Parameter-specific names (dataset names, product names) are written in the handler. Exchanges added during one parameter pass are not processed again by that pass.
 

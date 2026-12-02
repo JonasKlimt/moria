@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.abspath('../../'))
 project = 'moria'
 copyright = '2026, Jonas Klimt, CML, Leiden University'
 author = 'Jonas Klimt, CML, Leiden University'
-release = '0.0.1'  # keep in sync with pyproject.toml
+release = '1.0'  # keep in sync with pyproject.toml
 
 
 # -- General configuration ---------------------------------------------------

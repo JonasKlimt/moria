@@ -18,10 +18,8 @@
 #   expand to their aliases.
 # - Terms are literal substrings: "rotary kiln" does not match "Rotary-Kiln".
 # Exchange blocks only match exchanges of that type, so production exchanges are never selected.
-# resource_metals (optional, ore grade parameters): metals whose in-ground resource flow (natural
-#   resource::in ground, name contains the term) scales with the ore grade itself (G1 / G0) instead of
-#   1 / G. Other in-ground metals (by-products of the host metal) are listed in biosphere
-#   names_excluded so that they are unaffected by the ore grade change of the host.
+# Ore grade parameters never change in-ground resource extraction (natural resource::in ground,
+#   except water); this is handled in the ore grade handlers.
 # share_group (optional, per parameter): parameters of one group split the SAME original flow, so
 #   0.5 + 0.5 leaves nothing of it, independent of the order below. Their scenario values must sum
 #   to at most 1 per location (checked when reading the Excel file). Substitutes added by one group
@@ -44,7 +42,6 @@ parameters:
           names_included: ["mining", "concentration"]
         technosphere exchange:
           names_included: "all"
-        resource_metals: ["copper"]
         biosphere exchange:
           names_included: "all"
           # By-products are excluded so that they are unaffected by the ore grade change of the host metal
@@ -57,7 +54,6 @@ parameters:
           names_included: ["mining", "concentration"]
         technosphere exchange:
           names_included: "all"
-        resource_metals: ["nickel"]
         biosphere exchange:
           names_included: "all"
           # By-products are excluded so that they are unaffected by the ore grade change of the host metal
@@ -70,7 +66,6 @@ parameters:
         names_included: ["mining", "concentration"]
       technosphere exchange:
         names_included: "all"
-      resource_metals: ["nickel"]
       biosphere exchange:
         names_included: "all"
         # By-products are excluded so that they are unaffected by the ore grade change of the host metal
@@ -83,7 +78,6 @@ parameters:
           names_included: ["mining", "concentration"]
         technosphere exchange:
           names_included: "all"
-        resource_metals: ["lithium"]
         biosphere exchange:
           names_included: "all"
           # By-products are excluded so that they are unaffected by the ore grade change of the host metal
@@ -96,7 +90,6 @@ parameters:
           names_included: ["mining", "concentration"]
         technosphere exchange:
           names_included: "all"
-        resource_metals: ["lead", "zinc"]
         biosphere exchange:
           names_included: "all"
           # By-products are excluded so that they are unaffected by the ore grade change of the host metal
@@ -109,7 +102,6 @@ parameters:
           names_included: ["mining", "concentration"]
         technosphere exchange:
           names_included: "all"
-        resource_metals: ["lead", "zinc"]
         biosphere exchange:
           names_included: "all"
           # By-products are excluded so that they are unaffected by the ore grade change of the host metal
@@ -119,10 +111,9 @@ parameters:
     flows:
       - material: "gold"
         activity:
-          names_included: ["mining", "concentration", "purification"]
+          names_included: ["mining", "concentration"]
         technosphere exchange:
           names_included: "all"
-        resource_metals: ["gold"]
         biosphere exchange:
           names_included: "all"
           # By-products are excluded so that they are unaffected by the ore grade change of the host metal
@@ -135,7 +126,6 @@ parameters:
           names_included: ["mining", "concentration"]
         technosphere exchange:
           names_included: "all"
-        resource_metals: ["manganese"]
         biosphere exchange:
           names_included: "all"
           # By-products are excluded so that they are unaffected by the ore grade change of the host metal
@@ -146,7 +136,7 @@ parameters:
   # it its own "ore grade <commodity>" parameter with an energy relation.
   ore grade other:
     flows:
-      - materials: ["aluminium", "PGM"] # TODO: add more materials here if needed
+      - materials: ["aluminium", "PGM"] # add more materials here if needed
         activity:
           names_included: ["mining", "concentration"]
         technosphere exchange:
@@ -240,7 +230,6 @@ parameters:
             "sulfidic tailing",
           ]
           names_excluded: ["bioleaching", "backfilling", "non-sulfidic"] # substitutes of the share group; sulfidic only
-          # TODO: is the bioleaching dataset missing land use exchanges?
 
   tailings backfilling:
     share_group: "sulfidic tailings"
@@ -467,7 +456,7 @@ parameters:
             "ferromanganese",
           ]
 
-          # TODO: resolve this issue: Combustion emissions stay in the bio-based heat copy. It keeps 0.000625 kg SO₂ per MJ, as if the biocarbon contained coal’s sulphur.
+          # Combustion emissions stay in the bio-based heat copy, e.g., sulfur dioxide
 
 
 ############## Energy Inputs ###############
@@ -478,6 +467,5 @@ parameters:
         activity:
           names_included: ["mining", "concentration"]
         technosphere exchange:
-          names_included: [
-            "electricity",
-          ]
+          names_included: ["electricity"]
+          names_excluded: ["transport"] # excludes e.g.: transport, freight train, electricity

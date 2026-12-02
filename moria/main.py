@@ -9,7 +9,6 @@ import copy
 import time
 from typing import Any
 
-# TODO: is there a smarter way to import these?
 from moria.extract.extract_additional_lcis import (
     DEFAULT_MULTIFUNCTIONALITY,
     extract_additional_lcis,
