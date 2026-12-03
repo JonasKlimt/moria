@@ -430,6 +430,44 @@ Applies bioleaching treatment to sulfidic tailings in mining and concentration s
 The multifunctionality of the co-products from the bioleaching process is resolved either via economic allocation (default) or via substitution as recommended by the ICMM (Berger, 2026) (see :doc:`references`). The dataset is chosen with the argument ``multifunctionality`` of ``parametrize_inventories`` (see :doc:`how-to-use`). So far, moria can only be run with these two options, and the choice only affects this bioleaching activity.
 The share of alternative tailings management routes (bioleaching and backfilling) can not be greater than 100%. Both parameters form the share group "sulfidic tailings": each share refers to the original tailings flow.
 
+*Economic allocation.* The environmental burdens of the process are multiplied by the revenue share of the tailings treatment (about 8.7%). Revenues are quantity times price from Di Maria et al. (2024): payable metal for Cu, Zn, Co and Ni, the produced mass for sand and gravel, and the avoided tailings for the treatment itself. The numbers are listed on the "description" worksheet.
+
+*Substitution.* Sand and gravel are always credited with ecoinvent datasets. The metal co-products are credited with datasets of the **foreground** database, so that the credits are parametrized together with the rest of the supply chain. For each metal, the dataset of the most important concentrate (for Co: intermediate and ore) supplier to the market is chosen, from the inventories of Lai et al. (2025):
+
+.. list-table::
+   :header-rows: 1
+
+   * - Foreground dataset (reference product, location)
+     - kg of dataset per kg payable metal
+     - kg per kg tailings
+     - ecoinvent substitute
+   * - [M+C] Zinc (Zn) ore mining and concentration (for Smelting) (Zn concentrate, CN)
+     - 0.54375 (Zn smelting route in China; the dataset is shared with Pb)
+     - -0.00365
+     - zinc mine operation
+   * - [M+C] Copper (Cu) ore mining and concentration (China) (Cu concentrate, CN)
+     - 6.4636 (pyrometallurgical Cu cathode route in China)
+     - -0.0129
+     - copper mine operation and beneficiation, sulfide ore
+   * - [M+C] Nickel (Ni) ore mining and concentration (for NPI) (Ni concentrate, ID)
+     - 10 (10% Ni, as 1 kg of the dataset is scaled to 1 kg NPI)
+     - -0.0359
+     - market for nickel concentrate, 16% Ni
+   * - [C+P] Cobalt hydroxide (Co(OH)2) production - Hydrometallurgy (Co(OH)2, CD)
+     - 2.8569 (Co metal route in DRC)
+     - -0.0175
+     - cobalt production
+   * - [M] Copper (Cu) ore mining (Cobalt production) (Cu ore, CD)
+     - 290.911 (Co metal route in DRC, share allocated to Co)
+     - -1.78
+     - cobalt production
+
+The amounts are the payable metal (Di Maria et al., 2024), multiplied by the amount of the dataset that the foreground route itself consumes per kg of that metal, and divided by the 167,900 t of tailings treated.
+
+- A foreground dataset is only used if name, reference product, location and unit (kilogram) match exactly.
+- The choice is made for the five datasets together: if any of them is missing in the foreground, moria uses the dataset "bioleaching (substitution w/ ecoinvent activities)", which credits all four metals with the ecoinvent substitutes listed above (ecoinvent grades: 59% Zn, 29.63% Cu, 16% Ni concentrate and cobalt metal). The missing datasets are printed.
+- The ecoinvent substitutes are **not parametrized**, unless moria is run on ecoinvent itself (the database passed as ``fg_db``).
+
 - **Parameter Value**: Fraction of tailings to be treated with bioleaching
 - **Effect**: Reduces tailings exchange by multiplying by (1 - parameter_value), and adds equivalent of tailings treated with bioleaching.
 
@@ -445,8 +483,11 @@ The share of alternative tailings management routes (bioleaching and backfilling
 
 - **Modelling limitiations**:
   - The inventory to model bioleaching is specific to one sulfidic tailings site and tailings composition (Di Maria et al., 2024) (see :doc:`references`) and may not be representative for other tailing compositions. This is also relevant as allocation of environmental impacts to co-products depends on the tailings composition and the resulting co-products quantity.
-  - Allocation of environmental impacts to co-products is based on economic allocation with average historic market prices, which may no be representative for future market prices.
+  - Allocation of environmental impacts to co-products is based on economic allocation with the prices reported by Di Maria et al. (2024), which may not be representative for future market prices.
   - Co-products are assumed to be sold and not recirculated in a closed-loop.
+  - With substitution, the amounts follow one foreground route per metal; other routes consume different amounts. They are constants copied from the inventories and do not follow later changes to them.
+  - The cobalt hydroxide and ore amounts carry the Cu/Co allocation of the inventories.
+  - A foreground dataset used as a credit can also send its tailings to bioleaching, which creates a loop between the two activities.
 
 Tailings Backfilling
 ~~~~~~~~~~~~~~~~~~~~

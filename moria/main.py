@@ -160,6 +160,7 @@ def _parametrize_scenario(
             bg_db=bg_db,
             parameters_dict=scenario_parameters,
             multifunctionality=multifunctionality,
+            fg_activities=activities,
         )
 
     with timed(f"{label}merge additional activities", profile):
@@ -203,7 +204,10 @@ def _run_superstructure(
     # The user foreground must not already contain the additional activities.
     activities.extend(
         extract_additional_lcis(
-            bg_db=bg_db, parameters_dict=None, multifunctionality=multifunctionality
+            bg_db=bg_db,
+            parameters_dict=None,
+            multifunctionality=multifunctionality,
+            fg_activities=activities,
         )
     )
     # Activities that handlers create (e.g. biobased heat) must exist in the base too.
@@ -262,6 +266,8 @@ def parametrize_inventories(
         multifunctionality: How multifunctionality is resolved, "economic allocation"
             (default) or "substitution". Selects the matching dataset among additional
             LCIs tagged with the option in their name (so far only the bioleaching dataset).
+            With "substitution", the bioleaching co-products are credited with foreground
+            datasets if fg_db holds all of them, otherwise with ecoinvent datasets.
 
     Returns:
         Single scenario: list of parametrized activities. "all" scenarios: mapping from

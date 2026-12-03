@@ -4,12 +4,73 @@ import copy
 
 import bw2data as bd
 import pytest
+from wurst import write_brightway2_database
 
-from conftest import BG_DB, BIOSPHERE_DB
+from conftest import BG_DB, BIOSPHERE_DB, FG_DB, PARAMETER_FILE
+from moria import parametrize_inventories
 from moria.extract.extract_additional_lcis import extract_additional_lcis
 from moria.extract.extract_db import extract_activity_db
 
 ADDITIONAL_DB = "additional_inventories"  # database name in the workbook's metadata sheet
+BIOLEACHING = "treatment of sulfidic tailings, generic, bioleaching"
+SUBSTITUTION_FG_DB = "fg_substitution"
+
+# (name, reference product, location) of each foreground credit -> kg per kg tailings:
+# payable metal (t) x kg of the dataset per kg of that metal / tailings treated (t)
+FG_CREDITS = {
+    (
+        "[M+C] Zinc (Zn) ore mining and concentration (for Smelting)",
+        "Zn concentrate",
+        "CN",
+    ): -(1126 * 0.54375)
+    / 167900,
+    ("[M+C] Copper (Cu) ore mining and concentration (China)", "Cu concentrate", "CN"): -(
+        335 * 6.4636
+    )
+    / 167900,
+    ("[M+C] Nickel (Ni) ore mining and concentration (for NPI)", "Ni concentrate", "ID"): -(
+        603 * 10
+    )
+    / 167900,
+    ("[C+P] Cobalt hydroxide (Co(OH)2) production - Hydrometallurgy", "Co(OH)2", "CD"): -(
+        1028 * 2.8569
+    )
+    / 167900,
+    ("[M] Copper (Cu) ore mining (Cobalt production)", "Cu ore", "CD"): -(1028 * 290.911) / 167900,
+}
+
+
+def _fg_providers():
+    """Stub foreground activities that supply the substituted co-products."""
+    return [
+        {
+            "name": name,
+            "reference product": product,
+            "location": location,
+            "unit": "kilogram",
+            "database": SUBSTITUTION_FG_DB,
+            "code": f"provider-{index}",
+            "exchanges": [
+                {
+                    "name": name,
+                    "product": product,
+                    "location": location,
+                    "unit": "kilogram",
+                    "amount": 1.0,
+                    "type": "production",
+                }
+            ],
+        }
+        for index, (name, product, location) in enumerate(FG_CREDITS)
+    ]
+
+
+def _bioleaching(parameters, **kwargs):
+    """The imported bioleaching dataset, with its exchanges by name."""
+    (activity,) = extract_additional_lcis(
+        bg_db=BG_DB, parameters_dict=parameters["only_tailings bioleaching"], **kwargs
+    )
+    return {exchange["name"]: exchange for exchange in activity["exchanges"]}
 
 
 def _names(activities):
@@ -165,3 +226,92 @@ def test_multifunctionality_variants_differ_and_default_is_economic_allocation(p
 def test_unknown_multifunctionality_raises():
     with pytest.raises(ValueError, match="multifunctionality"):
         extract_additional_lcis(bg_db=BG_DB, multifunctionality="mass allocation")
+
+
+def test_substitution_credits_foreground_datasets(parameters):
+    providers = _fg_providers()
+    exchanges = _bioleaching(
+        parameters, multifunctionality="substitution", fg_activities=providers
+    )
+
+    for provider, (key, amount) in zip(providers, FG_CREDITS.items()):
+        exchange = exchanges[key[0]]
+        assert exchange["amount"] == pytest.approx(amount)
+        assert exchange["input"] == (SUBSTITUTION_FG_DB, provider["code"])
+    assert "zinc mine operation" not in exchanges
+
+
+@pytest.mark.parametrize(
+    "change",
+    [None, {"location": "RoW"}, {"reference product": "other"}, {"unit": "ton"}],
+    ids=["missing", "other location", "other product", "other unit"],
+)
+def test_substitution_falls_back_to_ecoinvent_as_a_whole(parameters, change):
+    """One foreground dataset that is missing or only similar drops all of them."""
+    providers = _fg_providers()
+    if change is None:
+        providers.pop()
+    else:
+        providers[-1].update(change)
+    exchanges = _bioleaching(
+        parameters, multifunctionality="substitution", fg_activities=providers
+    )
+
+    assert not {name for name, _, _ in FG_CREDITS} & set(exchanges)
+    assert {"zinc mine operation", "cobalt production"} <= set(exchanges)
+
+
+def test_economic_allocation_uses_revenue_shares(parameters):
+    tailings_revenue = 167900 * 25
+    co_product_revenue = 335 * 5610 + 1126 * 2040 + 1028 * 29750 + 603 * 13600 + 2 * 52279 * 12.75
+    factor = tailings_revenue / (tailings_revenue + co_product_revenue)
+
+    allocated = _bioleaching(parameters)
+    unallocated = _bioleaching(parameters, multifunctionality="substitution")
+
+    for name in ("market for sulfuric acid", "process-specific burdens, inert material landfill"):
+        assert allocated[name]["amount"] == pytest.approx(unallocated[name]["amount"] * factor)
+        assert allocated[name]["amount"] > 0
+
+
+@pytest.fixture(scope="module")
+def substitution_fg_db(bw_project):
+    """Brightway foreground: the synthetic foreground plus the co-product suppliers."""
+    activities, _ = extract_activity_db(FG_DB)
+    write_brightway2_database(activities + _fg_providers(), SUBSTITUTION_FG_DB)
+    return SUBSTITUTION_FG_DB
+
+
+def _credit_databases(db_name):
+    """Databases of the co-product suppliers used by the bioleaching activity."""
+    bioleaching = next(a for a in bd.Database(db_name) if a["name"] == BIOLEACHING)
+    suppliers = {exc.input["name"]: exc.input.key[0] for exc in bioleaching.technosphere()}
+    return {suppliers[name] for name, _, _ in FG_CREDITS}
+
+
+def test_credits_link_to_the_parametrized_foreground(substitution_fg_db):
+    scenario = "only_tailings bioleaching"
+    parametrize_inventories(
+        substitution_fg_db,
+        excel_filepath=PARAMETER_FILE,
+        scenario_name=scenario,
+        bg_db=BG_DB,
+        multifunctionality="substitution",
+    )
+
+    exported = f"{substitution_fg_db}_{scenario}"
+    assert _credit_databases(exported) == {exported}
+
+
+def test_credits_link_within_the_superstructure_database(substitution_fg_db, tmp_path):
+    result = parametrize_inventories(
+        substitution_fg_db,
+        excel_filepath=PARAMETER_FILE,
+        bg_db=BG_DB,
+        superstructure=True,
+        path_to_scenario_difference_file=str(tmp_path / "scenario_difference.csv"),
+        multifunctionality="substitution",
+    )
+
+    superstructure_db = result["superstructure_db"]
+    assert _credit_databases(superstructure_db) == {superstructure_db}

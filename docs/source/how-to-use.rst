@@ -51,7 +51,7 @@ The call
    * - ``path_to_scenario_difference_file``
      - Superstructure mode only: ``.csv`` path of the scenario difference file.
    * - ``multifunctionality``
-     - How multifunctionality is resolved: ``"economic allocation"`` (default) or ``"substitution"``. So far this only selects the dataset of the bioleaching activity (see :doc:`parameters`).
+     - How multifunctionality is resolved: ``"economic allocation"`` (default) or ``"substitution"``. So far this only selects the dataset of the bioleaching activity. With ``"substitution"``, its metal co-products are credited with foreground datasets if ``fg_db`` holds all of them, otherwise with ecoinvent datasets (see :doc:`parameters`).
 
 Choose a mode
 -------------
