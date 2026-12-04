@@ -21,7 +21,7 @@ Install
 
    .. code-block:: bash
 
-      pip install moria
+      pip install moria-lci
 
 3. Check the installation:
 

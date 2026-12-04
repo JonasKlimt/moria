@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/source/_static/moria_logo.svg" alt="moria logo" width="400">
+  <img src="https://raw.githubusercontent.com/JonasKlimt/moria/main/docs/source/_static/moria_logo.svg" alt="moria logo" width="400">
 </p>
 
 # moria
@@ -18,7 +18,7 @@ Python 3.11 is required (`wurst` does not support 3.12 yet).
 ```bash
 conda create -n moria python=3.11 -c conda-forge
 conda activate moria
-pip install moria
+pip install moria-lci
 ```
 
 ## Quick start
@@ -40,17 +40,17 @@ This writes the database `Nickel_test all`. The model also runs on wurst lists a
 
 | Page | Content |
 | --- | --- |
-| [Installation](docs/source/installation.rst) | Install the model |
-| [How to use](docs/source/how-to-use.rst) | The three modes, with example notebooks |
-| [Parameter Excel](docs/source/parameter-excel.rst) | Fill in the parameter assumptions ([template](empty_parameter_template.xlsx), [example](notebooks/model_input/parameter_assumptions.xlsx)) |
-| [Inventory conventions](docs/source/inventories.rst) | How the model finds the activities to modify |
-| [Parameters](docs/source/parameters.rst) | All parameters and what they change |
-| [Model structure](docs/source/model-structure.rst), [Add a parameter](docs/source/add-parameter.rst) | For developers |
+| [Installation](https://github.com/JonasKlimt/moria/blob/main/docs/source/installation.rst) | Install the model |
+| [How to use](https://github.com/JonasKlimt/moria/blob/main/docs/source/how-to-use.rst) | The three modes, with example notebooks |
+| [Parameter Excel](https://github.com/JonasKlimt/moria/blob/main/docs/source/parameter-excel.rst) | Fill in the parameter assumptions ([template](https://github.com/JonasKlimt/moria/blob/main/empty_parameter_template.xlsx), [example](https://github.com/JonasKlimt/moria/tree/main/notebooks/model_input/parameter_assumptions.xlsx)) |
+| [Inventory conventions](https://github.com/JonasKlimt/moria/blob/main/docs/source/inventories.rst) | How the model finds the activities to modify |
+| [Parameters](https://github.com/JonasKlimt/moria/blob/main/docs/source/parameters.rst) | All parameters and what they change |
+| [Model structure](https://github.com/JonasKlimt/moria/blob/main/docs/source/model-structure.rst), [Add a parameter](https://github.com/JonasKlimt/moria/blob/main/docs/source/add-parameter.rst) | For developers |
 
 
 ## Example notebooks
 
-In [`notebooks/`](notebooks):
+In [`notebooks/`](https://github.com/JonasKlimt/moria/tree/main/notebooks):
 
 - `00_brightway_setup.ipynb`: set up a Brightway project with ecoinvent and the showcase foreground
 - `01_brightway_example.ipynb`: Brightway mode
@@ -59,4 +59,4 @@ In [`notebooks/`](notebooks):
 
 ## License
 
-BSD 3-Clause License, see [LICENSE](LICENSE).
+BSD 3-Clause License, see [LICENSE](https://github.com/JonasKlimt/moria/blob/main/LICENSE).

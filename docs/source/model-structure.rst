@@ -62,7 +62,7 @@ Invocation modes
 - ``mode_1_brightway_excel``: Brightway ``fg_db`` name, ``excel_filepath``, ``bg_db``. One database per scenario.
 - ``mode_2_wurst_excel``: wurst ``fg_db`` and ``excel_filepath``; the list is also the background. One scenario.
 - ``mode_4_brightway_superstructure``: mode 1 inputs and ``superstructure=True``. One base database with all additional inventories plus a scenario difference file.
-- ``mode_3_wurst_iam``: wurst ``fg_db`` and ``iam_data`` (premise input). Not yet documented for users.
+- ``mode_3_wurst_iam``: wurst ``fg_db`` and ``iam_data`` (premise input). Not yet documented for users and not included in the released package.
 
 For multi-scenario Brightway runs, each scenario re-extracts the source database instead of copying it.
 

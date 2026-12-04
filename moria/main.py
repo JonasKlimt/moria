@@ -15,7 +15,6 @@ from moria.extract.extract_additional_lcis import (
     validate_multifunctionality,
 )
 from moria.extract.extract_db import extract_activity_db
-from moria.extract.extract_iam_parameters import extract_parameter_iam
 from moria.extract.extract_parameters import extract_parameter_excel
 from moria.load.export_db import export_activities
 from moria.load.export_scenario_difference import (
@@ -109,6 +108,9 @@ def _extract_parameters(
         ValueError: If mode 2 has no single resolvable scenario.
     """
     if mode == "mode_3_wurst_iam":
+        # Imported here because the IAM extractor is not part of the released package yet
+        from moria.extract.extract_iam_parameters import extract_parameter_iam
+
         parameters = extract_parameter_iam(iam_data)
         return parameters, next(iter(parameters))
 

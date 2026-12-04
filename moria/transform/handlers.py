@@ -630,7 +630,7 @@ def apply_tailings_backfilling(
         amount=original_amount * parameter_value,
         parameter_name=parameter_name,
         product_name="sulfidic tailings, generic",
-        producer_name="treatment of sulfidic tailings, generic, backfilling",  # TODO: check difference with ecoivnent process: hazardous waste, for underground deposit
+        producer_name="treatment of sulfidic tailings, generic, backfilling",
         location="GLO",
     )
 

@@ -7,6 +7,7 @@
 # -- Path setup --------------------------------------------------------------
 
 import os
+import re
 import sys
 
 # If extensions (or modules to document with autodoc) are in another directory,
@@ -20,7 +21,9 @@ sys.path.insert(0, os.path.abspath('../../'))
 project = 'moria'
 copyright = '2026, Jonas Klimt, CML, Leiden University'
 author = 'Jonas Klimt, CML, Leiden University'
-release = '1.0'  # keep in sync with pyproject.toml
+# Single source of the version: moria/__init__.py
+with open(os.path.join(os.path.dirname(__file__), '../../moria/__init__.py'), encoding='utf-8') as f:
+    release = re.search(r'^__version__ = "(.+)"', f.read(), re.MULTILINE).group(1)
 
 
 # -- General configuration ---------------------------------------------------
