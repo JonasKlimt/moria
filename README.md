@@ -4,7 +4,8 @@
 
 # moria
 
-![Python](https://img.shields.io/badge/python-3.11-blue.svg)
+[![PyPI](https://img.shields.io/pypi/v/moria-lci.svg)](https://pypi.org/project/moria-lci/)
+![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11-blue.svg)
 ![License](https://img.shields.io/badge/license-BSD--3--Clause-green.svg)
 
 `moria` (**MO**delling future mineral **R**aw material supply Imp**A**cts) is an open-source, Python-based parametrized model for life cycle inventories (LCI) of mineral supply chains. It applies parameter assumptions (ore grade, electrification, efficiency, recycled water, ...) to the mining, concentration, purification and refining activities of an existing LCI database (Brightway or wurst) and writes the modified database(s) for scenario analysis.
@@ -13,7 +14,7 @@ The SIMPL-M methodology for prospective LCA of mineral raw material supply is de
 
 ## Installation
 
-Python 3.11 is required (`wurst` does not support 3.12 yet).
+moria is published on PyPI as [`moria-lci`](https://pypi.org/project/moria-lci/) and imported as `moria`. Python 3.10 or 3.11 is required (`wurst` does not support 3.12 yet).
 
 ```bash
 conda create -n moria python=3.11 -c conda-forge
