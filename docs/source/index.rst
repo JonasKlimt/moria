@@ -42,3 +42,8 @@ The SIMPL-M methodology for prospective LCA of mineral raw material supply is de
    :caption: Literature
 
    references
+
+.. toctree::
+   :caption: Links
+
+   GitHub repository <https://github.com/JonasKlimt/moria>
